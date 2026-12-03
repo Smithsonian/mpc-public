@@ -86,7 +86,7 @@ def write_markdown_table(rows: list[dict[str, Any]], basename: str):
             f"{datetime.now().strftime('%Y-%m-%d')} "
             f"from the relevant API endpoint at "
         )
-        f.write(f"[`/api/{basename}`](/docs/mpc-ops-docs/apis/{basename}.md). ")
+        f.write(f"[`/api/{basename}`](/mpc-ops-docs/apis/{basename}/). ")
 
         f.write("Please use the API for the most recent values. ")
 
