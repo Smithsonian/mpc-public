@@ -31,6 +31,7 @@ Each item in `response` contains:
 |-------|------|-------------|
 | `allowed` | Boolean | True if currently allowed in submissions |
 | `band` | String | Abbreviated name of band |
+| `deprecated` | Boolean | True if deprecated |
 | `notes` | String / Null | Brief description of band |
 | `v_conversion` | Float / Null | V-conversion parameter |
 
@@ -61,6 +62,7 @@ print(json.dumps(response.json(), indent=4))
         {
             "allowed": true,
             "band": "R",
+            "deprecated": true,
             "notes": "Red",
             "v_conversion": 0.4
         }
