@@ -2,7 +2,7 @@
 
 The tables below list all values accepted by the MPC for key fields in ADES (Astrometric Data Exchange Standard) submissions. Use of an unlisted value in any of these fields will cause a batch to be rejected.
 
-Deprecated values are shown in *italics*. These are accepted for historical data but should not be used in new submissions unless specifically noted.
+In the tables, deprecated values are formatted with *italics* or with an accompanying boolean column indicating deprecation status. These values are accepted for historical data but should not be used in new submissions unless specifically noted.
 
 
 ## mode (Instrumentation Type)
