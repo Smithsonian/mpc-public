@@ -6,7 +6,9 @@
 // Provides init/score/cleanup functions without threading or file I/O
 // for observations. Reuses existing d2math.c, d2model.c, d2modelio.c,
 // d2mpc.c, and common.c unchanged.
-
+#if !defined(_WIN32) && !defined(_POSIX_C_SOURCE)
+#define _POSIX_C_SOURCE 200809L
+#endif
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>

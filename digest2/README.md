@@ -58,15 +58,6 @@ These are a great starting point for new users.
 
 All classification methods accept `collect_orbits=True` to return individual trial orbit elements alongside scores (see Trial Orbit Collection below).
 
-**Satellite and roving observers** are supported in all input formats, matching the C CLI:
-ADES `sys`/`pos1`/`pos2`/`pos3` fields (`ICRF_KM` positions are converted from km to AU;
-`ICRF_AU` used as-is; `WGS84` roving positions converted to a geocentric vector) and
-MPC 80-column second lines (note2 `s`/`v`) are parsed into `Observation.spacebased` and
-`Observation.earth_obs` (geocentric equatorial vector in AU) and passed through to the
-scoring engine. Observations without position data fall back to the observatory's
-parallax constants; space telescopes with blank parallax entries in the obscodes file
-are scored from the geocenter.
-
 ### Development Setup
 
 ```bash
@@ -267,15 +258,6 @@ Notes:
 
 1. **MPC 80-column** (`.obs`): Fixed-width format with packed designation, date, RA/Dec, magnitude, observatory code
 2. **ADES XML** (`.xml`): Rich format with per-observation uncertainties (rmsRA, rmsDec), roving/satellite observer support
-
-Satellite/roving observations in the standard MPC 80-column form — an
-observation line followed by a separate `'s'`/`'v'` second line carrying the
-observer position — are fully handled by `parse_mpc80_file()`, which pairs
-sequential lines. Purely as a convenience, the Python `parse_mpc80()` also
-accepts the two lines **concatenated into a single 160-column record** (the
-form the MPC's database happens to store in its `obs80` column), applying the
-second segment's observer position automatically. Users are not required to
-use the concatenated form — sequential two-line input is equally supported.
 
 ### Config File Keywords
 
@@ -479,3 +461,25 @@ digest2/
 - **Python package:** Python >= 3.8, C99 compiler for building from source (no libxml2 or pthreads needed)
 - **Filters (optional):** pandas
 - **Runtime data:** `digest2.model.csv`, `MPC.config`, `digest2.obscodes` (auto-downloaded from MPC)
+
+
+## Experimental C accumulation
+
+An opt-in research diagnostic integrates population evidence on the existing C
+trial orbits without replacing operational scores. See
+[the C experiment guide](docs/c-accumulation-experiment.md) for the measure,
+usage, paired checks and validation limits.
+
+Paired discovery-tracklet counts, score changes and validation limits are recorded
+in [the results note](docs/c-integration-results.md).
+
+Use `--density-output FILE.csv` for a separate CSV containing calculated new Raw
+and NoID scores, evidence and status. Original standard output stays unchanged;
+unsupported new scores are blank.
+
+**Density output currently supports only NEO versus non-NEO (q <1.3 AU).**
+With `--density-output`, the configuration must request only `NEO`; configurations
+requesting other orbit classes are rejected. No density scores for other classes
+are implemented. Without a density output request, normal multi-class scoring
+continues to use `MPC.config` as before. See [OPERATIONS.md](OPERATIONS.md) for a
+minimal NEO-only configuration, run commands, CSV columns and status values.

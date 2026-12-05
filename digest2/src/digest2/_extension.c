@@ -7,6 +7,7 @@
 
 #define PY_SSIZE_T_CLEAN
 #include <Python.h>
+#include <limits.h>
 #include "d2lib.h"
 
 // --- Module state ---
@@ -72,7 +73,6 @@ static d2_observation *parse_obs_list(PyObject *obs_list, Py_ssize_t n_obs) {
         if (PyTuple_Check(item)) {
             // Tuple format: (mjd, ra_rad, dec_rad, vmag, site_int, rmsRA, rmsDec)
             // Optional 8th element: spacebased (int)
-            // Optional 9th-11th elements: earth_obs x, y, z (AU, geocentric)
             Py_ssize_t tlen = PyTuple_Size(item);
             if (tlen < 5) {
                 free(obs);
@@ -92,14 +92,8 @@ static d2_observation *parse_obs_list(PyObject *obs_list, Py_ssize_t n_obs) {
                 obs[i].rmsDec = PyFloat_AsDouble(PyTuple_GetItem(item, 6));
             if (tlen > 7)
                 obs[i].spacebased = (int)PyLong_AsLong(PyTuple_GetItem(item, 7));
-            if (tlen > 10) {
-                obs[i].earth_obs[0] = PyFloat_AsDouble(PyTuple_GetItem(item, 8));
-                obs[i].earth_obs[1] = PyFloat_AsDouble(PyTuple_GetItem(item, 9));
-                obs[i].earth_obs[2] = PyFloat_AsDouble(PyTuple_GetItem(item, 10));
-            }
         } else {
-            // Dict format with keys: mjd, ra, dec, vmag, site, rmsRA, rmsDec,
-            // spacebased, earth_obs
+            // Dict format with keys: mjd, ra, dec, vmag, site, rmsRA, rmsDec, spacebased
             PyObject *val;
             val = PyDict_GetItemString(item, "mjd");
             if (!val) { free(obs); PyErr_SetString(PyExc_KeyError, "mjd"); return NULL; }
@@ -128,23 +122,6 @@ static d2_observation *parse_obs_list(PyObject *obs_list, Py_ssize_t n_obs) {
 
             val = PyDict_GetItemString(item, "spacebased");
             obs[i].spacebased = val ? (int)PyLong_AsLong(val) : 0;
-
-            // Optional "earth_obs": sequence of 3 floats (AU, geocentric)
-            val = PyDict_GetItemString(item, "earth_obs");
-            if (val) {
-                if (!PySequence_Check(val) || PySequence_Size(val) != 3) {
-                    free(obs);
-                    PyErr_SetString(PyExc_ValueError,
-                        "earth_obs must be a sequence of 3 floats");
-                    return NULL;
-                }
-                for (int k = 0; k < 3; k++) {
-                    PyObject *comp = PySequence_GetItem(val, k);
-                    if (!comp) { free(obs); return NULL; }
-                    obs[i].earth_obs[k] = PyFloat_AsDouble(comp);
-                    Py_DECREF(comp);
-                }
-            }
         }
 
         if (PyErr_Occurred()) {
@@ -488,9 +465,68 @@ static PyObject *py_get_classes(PyObject *self, PyObject *noargs) {
     return list;
 }
 
+static PyObject *py_score_accumulation(PyObject *self, PyObject *args) {
+    PyObject *list;
+    int is_ades=0,weighted=1;
+    const char *trace_path=NULL;
+    if(!PyArg_ParseTuple(args,"O|iiz",&list,&is_ades,&weighted,&trace_path)) return NULL;
+    if(!module_initialized) {PyErr_SetString(PyExc_RuntimeError,"digest2 not initialized");return NULL;}
+    if(!PyList_Check(list) || PyList_Size(list)<2 || PyList_Size(list)>INT_MAX) {
+        PyErr_SetString(PyExc_ValueError,"Need a list of 2..INT_MAX observations");return NULL;
+    }
+    d2_observation *obs=parse_obs_list(list,PyList_Size(list));
+    if(!obs) return NULL;
+    d2_accumulation acc;memset(&acc,0,sizeof(acc));acc.weighted=weighted!=0;
+    if(trace_path) {
+        acc.trace=fopen(trace_path,"w");
+        if(!acc.trace) {free(obs);return PyErr_SetFromErrnoWithFilename(PyExc_OSError,trace_path);}
+    }
+    d2_result base=d2_score_observations_accum(obs,(int)PyList_Size(list),is_ades,&acc);
+    free(obs);
+    int trace_error=0;
+    if(acc.trace) {trace_error=ferror(acc.trace);if(fclose(acc.trace)) trace_error=1;}
+    if(trace_error) {PyErr_SetString(PyExc_OSError,"Failed writing accumulation trace");return NULL;}
+    if(base.status!=D2_OK) {raise_scoring_error(base.status);return NULL;}
+    PyObject *result=Py_BuildValue("{s:K,s:k,s:k,s:k,s:k,s:k,s:k,s:k,s:k,s:d,s:d,s:d}",
+        "fingerprint",(unsigned long long)acc.fingerprint,
+        "angle_nodes",acc.angle_nodes,"accepted_nodes",acc.accepted_nodes,
+        "angle_leaves",acc.angle_leaves,"distance_nodes",acc.distance_nodes,
+        "distance_leaves",acc.distance_leaves,"negative_second_ranges",acc.negative_second_ranges,
+        "singular_nodes",acc.singular_nodes,"numerical_failures",acc.numerical_failures,
+        "distance_width",acc.distance_width,"angle_partition_error",acc.angle_partition_error,
+        "rms",base.rms);
+    if(!result) return NULL;
+    if(add_score_lists(result,base.raw_scores,base.noid_scores)<0) {Py_DECREF(result);return NULL;}
+    PyObject *evidence=PyList_New(8);
+    if(!evidence) {Py_DECREF(result);return NULL;}
+    for(int j=0;j<8;j++) {
+        PyObject *v=PyFloat_FromDouble(acc.total[j]);
+        if(!v) {Py_DECREF(evidence);Py_DECREF(result);return NULL;}
+        PyList_SET_ITEM(evidence,j,v);
+    }
+    if(PyDict_SetItemString(result,"evidence",evidence)<0) {Py_DECREF(evidence);Py_DECREF(result);return NULL;}
+    Py_DECREF(evidence);
+    PyObject *voronoi=PyList_New(8);
+    if(!voronoi) {Py_DECREF(result);return NULL;}
+    for(int j=0;j<8;j++) {
+        PyObject *v=PyFloat_FromDouble(acc.voronoi_total[j]);
+        if(!v) {Py_DECREF(voronoi);Py_DECREF(result);return NULL;}
+        PyList_SET_ITEM(voronoi,j,v);
+    }
+    if(PyDict_SetItemString(result,"voronoi_evidence",voronoi)<0 ||
+       add_float_item(result,"voronoi_distance_width",acc.voronoi_distance_width)<0 ||
+       add_float_item(result,"voronoi_range_partition_error",acc.voronoi_range_partition_error)<0) {
+        Py_DECREF(voronoi);Py_DECREF(result);return NULL;
+    }
+    Py_DECREF(voronoi);return result;
+}
+
 // --- Module definition ---
 
 static PyMethodDef methods[] = {
+    {"score_accumulation",py_score_accumulation,METH_VARARGS,
+     "score_accumulation(observations,is_ades=0,weighted=1,trace_path=None) -> dict\n"
+     "Observe unchanged NEO-only adaptive trials; return legacy scores and terminal/all-probe quadrature evidence."},
     {"init",
     py_init,
     METH_VARARGS,
@@ -510,8 +546,7 @@ static PyMethodDef methods[] = {
     METH_VARARGS,
      "score(observations, classes=None, is_ades=0) -> dict\n"
      "Score a tracklet. observations is a list of tuples or dicts.\n"
-     "Tuple format: (mjd, ra_rad, dec_rad, vmag, site_int[, rmsRA, rmsDec,\n"
-     "spacebased, earth_obs_x, earth_obs_y, earth_obs_z])\n"
+     "Tuple format: (mjd, ra_rad, dec_rad, vmag, site_int[, rmsRA, rmsDec, spacebased])\n"
      "Returns dict with 'raw_scores', 'noid_scores', 'rms', 'rms_prime'."},
     {"score_orbits",
     py_score_orbits,
