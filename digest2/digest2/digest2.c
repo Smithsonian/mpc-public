@@ -9,12 +9,69 @@ compute probabilities that observed objects are of various orbit classes.
 See external file README for additional information.
 */
 
+#include <fcntl.h>
+#include <math.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 #include "digest2.h"
+#include "d2accum.h"
+
+// Explicit opt-in diagnostic sidecar. The native observation parser and stdout
+// remain untouched; refusing overwrite avoids clobbering a previous experiment.
+static FILE *accumulationOutput=NULL;
+static pthread_mutex_t accumulationMutex=PTHREAD_MUTEX_INITIALIZER;
+static int accumulationWriteError=0;
+
+static void accumulationSetup(void) {
+    // The explicit CLI filename takes precedence over the compatibility env var.
+    const char *path=fnDensityOutput ? fnDensityOutput : getenv("DIGEST2_ACCUMULATION_OUTPUT");
+    if (!path || !*path) return;
+    if(nClassCompute!=1 || classCompute[0]!=1)
+        fatal("Accumulation experiment requires a NEO-only configuration.");
+    int fd=open(path,O_WRONLY|O_CREAT|O_EXCL,0600);
+    if(fd<0) {perror(path);exit(1);}
+    accumulationOutput=fdopen(fd,"w");
+    if(!accumulationOutput) {close(fd);perror(path);exit(1);}
+    fputs("new_desig,legacy_raw,legacy_noid,fingerprint,angle_nodes,accepted_nodes,angle_leaves,distance_nodes,distance_leaves,negative_second_ranges,singular_nodes,numerical_failures,distance_width,angle_partition_error,range_all_neo,range_all_other,range_unk_neo,range_unk_other,density_all_neo,density_all_other,density_unk_neo,density_unk_other,voronoi_range_all_neo,voronoi_range_all_other,voronoi_range_unk_neo,voronoi_range_unk_other,voronoi_density_all_neo,voronoi_density_all_other,voronoi_density_unk_neo,voronoi_density_unk_other,voronoi_distance_width,voronoi_range_partition_error,density_raw,density_raw_status,density_noid,density_noid_status\n",accumulationOutput);
+}
+
+// Missing/flagged evidence stays explicitly missing, never a fallback score.
+// Entries 4/5 are All (Raw), 6/7 are Unk (NoID) element-density evidence.
+static void accumulationScore(d2_accumulation *s,int offset) {
+    double neo=s->voronoi_total[offset],other=s->voronoi_total[offset+1];
+    double total=neo+other;
+    if(s->numerical_failures) fputs(",,numerical_failure",accumulationOutput);
+    else if(!isfinite(neo) || !isfinite(other) || !isfinite(total) || neo<0 || other<0)
+        fputs(",,invalid_evidence",accumulationOutput);
+    else if(total==0) fputs(",,no_support",accumulationOutput);
+    else fprintf(accumulationOutput,",%.17g,ok",100*(neo/total));
+}
+
+static void accumulationWrite(tracklet *tk,d2_accumulation *s) {
+    pthread_mutex_lock(&accumulationMutex);
+    fputc('"',accumulationOutput);
+    for(int k=0;k<12 && tk->desig[k];k++) {
+        if(tk->desig[k]=='"') fputc('"',accumulationOutput);
+        fputc(tk->desig[k],accumulationOutput);
+    }
+    fprintf(accumulationOutput,"\",%.17g,%.17g,%llu,%lu,%lu,%lu,%lu,%lu,%lu,%lu,%lu,%.17g,%.17g",
+        tk->class[0].rawScore,tk->class[0].noIdScore,(unsigned long long)s->fingerprint,
+        s->angle_nodes,s->accepted_nodes,s->angle_leaves,s->distance_nodes,s->distance_leaves,
+        s->negative_second_ranges,s->singular_nodes,s->numerical_failures,
+        s->distance_width,s->angle_partition_error);
+    for(int j=0;j<8;j++) fprintf(accumulationOutput,",%.17g",s->total[j]);
+    for(int j=0;j<8;j++) fprintf(accumulationOutput,",%.17g",s->voronoi_total[j]);
+    fprintf(accumulationOutput,",%.17g,%.17g",s->voronoi_distance_width,s->voronoi_range_partition_error);
+    accumulationScore(s,4);
+    accumulationScore(s,6);
+    fputc('\n',accumulationOutput);
+    if(ferror(accumulationOutput)) accumulationWriteError=1;
+    pthread_mutex_unlock(&accumulationMutex);
+}
+
 // thread coordination
 //-----------------------------------------------------------------------------
 
@@ -330,7 +387,15 @@ void *scoreStaged(void *id) {
         if (repeatable)
             tk->rand64 = 3;
 
+        d2_accumulation experiment;
+        if(accumulationOutput) {
+            memset(&experiment,0,sizeof(experiment));experiment.weighted=1;
+            tk->accumulation=&experiment;
+        }
         score(tk);
+        if(accumulationOutput) {
+            accumulationWrite(tk,&experiment);tk->accumulation=NULL;
+        }
         ringAdd(tk);
     }
     return NULL;
@@ -499,6 +564,8 @@ void setup(char *fnObs) {
         if (limitRaw ? !raw : !noid)
             fatal(msgLimitScoreNotConfig);
     }
+    accumulationSetup();
+
     // thread setup
     if (!cpuSpec)
         cores = sysconf(_SC_NPROCESSORS_CONF);
@@ -636,5 +703,10 @@ int main(int argc, char** argv) {
         }
     }
 
+    if(accumulationOutput) {
+        if(fclose(accumulationOutput) || accumulationWriteError) {
+            fputs("Failed writing accumulation sidecar.\n",stderr);return 1;
+        }
+    }
     return 0;
 }

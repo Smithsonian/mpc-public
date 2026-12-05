@@ -74,6 +74,10 @@ typedef struct {
 typedef struct d2_orbit_buffer d2_orbit_buffer;
 #endif
 
+#ifndef D2ACCUM_H
+typedef struct d2_accumulation d2_accumulation;
+#endif
+
 // tracklet.  struct holds working variables and everything associated with
 // computing scores for a single tracklet.
 //
@@ -127,6 +131,7 @@ typedef struct {
 
   double rmsPrime;
   _Bool isAdes;
+  d2_accumulation *accumulation; // opt-in; NULL leaves legacy scoring unchanged
   d2_orbit_buffer *orbit_buf;   // NULL when not collecting (default via calloc)
   perClass *class;              // array, extent = nClassesComputed
   int *classFilter;             // per-tracklet class indices (NULL = use globals)
@@ -160,6 +165,7 @@ extern char *fnConfig;
 extern char *fnCSV;
 extern char *fnModel;
 extern char *fnOCD;
+extern char *fnDensityOutput; // native CLI only; NULL means no explicit request
 
 extern char msgAccess[];
 extern char msgCSVData[];
