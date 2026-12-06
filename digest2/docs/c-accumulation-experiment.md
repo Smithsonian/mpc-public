@@ -248,3 +248,13 @@ No density integration for the other configured classes is implemented or valida
 The optional density output rejects multi-class configurations. Without an output
 request, all configured classes retain ordinary original scoring. See
 [OPERATIONS.md](../OPERATIONS.md) for separate-run examples and CSV interpretation.
+
+## Compact NoID-only CSV
+
+`--density-noid-output FILE.csv` provides `trksub,density_noid` only. It shares
+the exact score formula and validity checks of the detailed output. Leading and
+trailing designation padding is stripped. Missing or flagged evidence is `NA`,
+not zero; recognized unscored tracklets also receive `NA`. A valid zero is `0`.
+The option requires the same NEO-only configuration, refuses overwrite, and can
+be combined with `--density-output` using distinct filenames. Normal stdout is
+unchanged. See [OPERATIONS.md](../OPERATIONS.md) for examples and selection policy.

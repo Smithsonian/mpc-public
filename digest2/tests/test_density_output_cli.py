@@ -1,5 +1,6 @@
 """Exercise the native density-output option with an independently built model."""
 import csv
+from collections import Counter
 import os
 from pathlib import Path
 import subprocess
@@ -101,8 +102,8 @@ def test_density_requires_neo_only_but_normal_multiclass_still_runs(native_run):
     assert not output.exists()
 
 
-def test_no_support_is_missing_not_a_computed_100(native_run):
-    run, folder, _ = native_run
+def _write_no_support_observations(folder):
+    """A moving tracklet with no accepted bound trial orbit."""
     def line(day, ra):
         chars = list(' ' * 80)
         chars[5:12] = 'TEST001'
@@ -117,6 +118,12 @@ def test_no_support_is_missing_not_a_computed_100(native_run):
         return ''.join(chars) + '\n'
     obs = folder / 'empty.obs'
     obs.write_text(line('2023 02 25.000000', '00 00 00.000') + line('2023 02 25.000010', '00 22 55.099'))
+    return obs
+
+
+def test_no_support_is_missing_not_a_computed_100(native_run):
+    run, folder, _ = native_run
+    obs = _write_no_support_observations(folder)
     output = folder / 'empty.csv'
     result = run('--density-output', str(output), input_path=obs)
     assert result.returncode == 0, result.stderr
@@ -133,3 +140,125 @@ def test_help_explains_optional_output(native_run):
     assert result.returncode == 0
     assert '--density-output' in result.stdout
     assert 'original digest2 scores' in result.stdout
+
+
+def test_simple_output_matches_full_scores_with_multiple_workers(native_run):
+    """A compact output is the same score, not a separately computed estimate."""
+    run, folder, _ = native_run
+    source = (folder / 'sample.obs').read_text()
+    batch = folder / 'batch.obs'
+    names = ['D000001', 'D000002', 'D000003']
+    batch.write_text(''.join(source.replace('K16S99K', name) for name in names))
+    baseline = run('-u', '4', input_path=batch)
+    simple = folder / 'simple.csv'
+    full = folder / 'full.csv'
+    result = run('-u', '4', '--density-output', str(full),
+                 '--density-noid-output', str(simple), input_path=batch)
+    assert result.returncode == baseline.returncode == 0, result.stderr
+    assert Counter(result.stdout.splitlines()) == Counter(baseline.stdout.splitlines())
+    with simple.open() as f:
+        reader = csv.DictReader(f)
+        assert reader.fieldnames == ['trksub', 'density_noid']
+        rows = list(reader)
+    full_rows = {r['new_desig'].strip(): r for r in csv.DictReader(full.open())}
+    assert len(rows) == len(full_rows) == len(names)
+    assert {r['trksub'] for r in rows} == set(names)
+    for row in rows:
+        other = full_rows[row['trksub']]
+        assert other['density_noid_status'] == 'ok'
+        assert row['density_noid'] == other['density_noid']
+        assert 0 <= float(row['density_noid']) <= 100
+
+
+def test_simple_only_output_preserves_original_stdout(native_run):
+    run, folder, _ = native_run
+    baseline = run()
+    output = folder / 'simple-only.csv'
+    result = run('--density-noid-output', str(output))
+    assert result.returncode == baseline.returncode == 0, result.stderr
+    assert result.stdout == baseline.stdout
+    row, = csv.DictReader(output.open())
+    assert row['trksub'] == 'K16S99K'
+    assert row['density_noid'] != 'NA'
+
+
+def test_simple_no_support_is_na(native_run):
+    run, folder, _ = native_run
+    obs = _write_no_support_observations(folder)
+    output = folder / 'missing.csv'
+    result = run('--density-noid-output', str(output), input_path=obs)
+    assert result.returncode == 0, result.stderr
+    row, = csv.DictReader(output.open())
+    assert row == {'trksub': 'TEST001', 'density_noid': 'NA'}
+
+
+def test_simple_unscored_tracklets_also_have_na_rows(native_run):
+    run, folder, _ = native_run
+    lines = (folder / 'sample.obs').read_text().splitlines()
+    single = lines[0].replace('K16S99K', 'SINGLE1')
+    still0 = lines[0].replace('K16S99K', 'STILL01')
+    still1 = still0[:15] + lines[1][15:32] + still0[32:]
+    backwards = [line.replace('K16S99K', 'BACK001') for line in [lines[2], lines[0]]]
+    obs = folder / 'unscored.obs'
+    obs.write_text('\n'.join([single, still0, still1, *backwards]) + '\n')
+    baseline = run(input_path=obs)
+    output = folder / 'unscored.csv'
+    result = run('--density-noid-output', str(output), input_path=obs)
+    assert result.returncode == baseline.returncode == 0, result.stderr
+    assert result.stdout == baseline.stdout
+    rows = list(csv.DictReader(output.open()))
+    assert len(rows) == 3
+    assert {r['trksub']: r['density_noid'] for r in rows} == {
+        'SINGLE1': 'NA', 'STILL01': 'NA', 'BACK001': 'NA'}
+
+
+def test_simple_zero_is_a_real_score_not_missing(native_run):
+    """An entirely non-NEO synthetic population must produce numeric zero."""
+    run, folder, env = native_run
+    shape = (29, 8, 11, 18)
+    all_ss = np.full(shape, 100.)
+    all_ss[np.asarray(QPART) <= 1.3] = 0
+    known = .3 * all_ss
+    classes = np.zeros((15,) + shape)
+    unk, unk_classes = _volume_scale(all_ss, known, classes, classes.copy())
+    write_model_csv(str(folder / 'digest2.model.csv'), all_ss, unk, classes, unk_classes)
+    binary = Path(__file__).resolve().parents[1] / 'digest2' / 'digest2'
+    # The native converter intentionally does not replace an existing binary.
+    (folder / 'model.bin').unlink()
+    built = subprocess.run([str(binary), '-m', str(folder / 'model.bin')],
+                           cwd=folder, env=env, capture_output=True, text=True, timeout=30)
+    assert built.returncode == 0, built.stderr
+    output = folder / 'zero.csv'
+    result = run('--density-noid-output', str(output))
+    assert result.returncode == 0, result.stderr
+    row, = csv.DictReader(output.open())
+    assert row['density_noid'] == '0'
+
+
+def test_simple_output_does_not_overwrite_or_share_full_filename(native_run):
+    run, folder, _ = native_run
+    existing = folder / 'keep-simple.csv'
+    existing.write_text('keep this\n')
+    assert run('--density-noid-output', str(existing)).returncode != 0
+    assert existing.read_text() == 'keep this\n'
+    same = folder / 'same.csv'
+    result = run('--density-output', str(same), '--density-noid-output', str(same))
+    assert result.returncode != 0
+    assert 'different filenames' in result.stderr
+    assert not same.exists()
+
+
+def test_simple_output_arguments_and_class_restriction(native_run):
+    run, folder, _ = native_run
+    assert run('--density-noid-output', '').returncode != 0
+    assert run('--density-noid-output').returncode != 0
+    config = folder / 'multiclass-simple.config'
+    config.write_text('repeatable\n')
+    output = folder / 'multi-simple.csv'
+    result = run('--density-noid-output', str(output), config_path=config)
+    assert result.returncode != 0
+    assert 'NEO-only' in result.stderr
+    assert not output.exists()
+    help_result = run('--help')
+    assert '--density-noid-output' in help_result.stdout
+    assert 'unavailable scores are NA' in help_result.stdout

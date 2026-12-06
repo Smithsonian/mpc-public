@@ -166,6 +166,7 @@ extern char *fnCSV;
 extern char *fnModel;
 extern char *fnOCD;
 extern char *fnDensityOutput; // native CLI only; NULL means no explicit request
+extern char *fnDensityNoidOutput; // optional two-column CSV
 
 extern char msgAccess[];
 extern char msgCSVData[];
