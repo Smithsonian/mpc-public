@@ -9,12 +9,116 @@ compute probabilities that observed objects are of various orbit classes.
 See external file README for additional information.
 */
 
+#include <fcntl.h>
+#include <math.h>
 #include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 #include "digest2.h"
+#include "d2accum.h"
+
+// Explicit opt-in diagnostic sidecar. The native observation parser and stdout
+// remain untouched; refusing overwrite avoids clobbering a previous experiment.
+static FILE *accumulationOutput=NULL;
+static FILE *densityNoidOutput=NULL;
+static pthread_mutex_t accumulationMutex=PTHREAD_MUTEX_INITIALIZER;
+static int accumulationWriteError=0;
+
+static FILE *accumulationOpen(const char *path) {
+    int fd=open(path,O_WRONLY|O_CREAT|O_EXCL,0600);
+    if(fd<0) {perror(path);exit(1);}
+    FILE *output=fdopen(fd,"w");
+    if(!output) {close(fd);perror(path);exit(1);}
+    return output;
+}
+
+static void accumulationSetup(void) {
+    // The explicit CLI filename takes precedence over the compatibility env var.
+    const char *path=fnDensityOutput ? fnDensityOutput : getenv("DIGEST2_ACCUMULATION_OUTPUT");
+    int full=path && *path;
+    if (!full && !fnDensityNoidOutput) return;
+    if(nClassCompute!=1 || classCompute[0]!=1)
+        fatal("Accumulation experiment requires a NEO-only configuration.");
+    if(full && fnDensityNoidOutput && !strcmp(path,fnDensityNoidOutput))
+        fatal("Full and simple density outputs require different filenames.\n");
+    if(full) {
+        accumulationOutput=accumulationOpen(path);
+        fputs("new_desig,legacy_raw,legacy_noid,fingerprint,angle_nodes,accepted_nodes,angle_leaves,distance_nodes,distance_leaves,negative_second_ranges,singular_nodes,numerical_failures,distance_width,angle_partition_error,range_all_neo,range_all_other,range_unk_neo,range_unk_other,density_all_neo,density_all_other,density_unk_neo,density_unk_other,voronoi_range_all_neo,voronoi_range_all_other,voronoi_range_unk_neo,voronoi_range_unk_other,voronoi_density_all_neo,voronoi_density_all_other,voronoi_density_unk_neo,voronoi_density_unk_other,voronoi_distance_width,voronoi_range_partition_error,density_raw,density_raw_status,density_noid,density_noid_status\n",accumulationOutput);
+    }
+    if(fnDensityNoidOutput) {
+        densityNoidOutput=accumulationOpen(fnDensityNoidOutput);
+        fputs("trksub,density_noid\n",densityNoidOutput);
+    }
+}
+
+// Share validity checks and the exact score formula between both CSV formats.
+// Entries 4/5 are All (Raw), 6/7 are Unk (NoID) element-density evidence.
+static const char *accumulationValue(d2_accumulation *s,int offset,double *value) {
+    if(!s) return "unscored";
+    double neo=s->voronoi_total[offset],other=s->voronoi_total[offset+1];
+    double total=neo+other;
+    if(s->numerical_failures) return "numerical_failure";
+    if(!isfinite(neo) || !isfinite(other) || !isfinite(total) || neo<0 || other<0)
+        return "invalid_evidence";
+    if(total==0) return "no_support";
+    *value=100*(neo/total);
+    return "ok";
+}
+
+static void accumulationScore(d2_accumulation *s,int offset) {
+    double value;
+    const char *status=accumulationValue(s,offset,&value);
+    if(!strcmp(status,"ok")) fprintf(accumulationOutput,",%.17g,%s",value,status);
+    else fprintf(accumulationOutput,",,%s",status);
+}
+
+// A separate writer also handles recognized tracklets skipped before scoring.
+// Trim MPC field padding, retaining any internal designation spaces and quoting.
+static void densityNoidWrite(tracklet *tk,d2_accumulation *s) {
+    if(!densityNoidOutput) return;
+    pthread_mutex_lock(&accumulationMutex);
+    int first=0,last=0;
+    while(last<12 && tk->desig[last]) last++;
+    while(first<last && tk->desig[first]==' ') first++;
+    while(last>first && tk->desig[last-1]==' ') last--;
+    fputc('"',densityNoidOutput);
+    for(int k=first;k<last;k++) {
+        if(tk->desig[k]=='"') fputc('"',densityNoidOutput);
+        fputc(tk->desig[k],densityNoidOutput);
+    }
+    double value;
+    const char *status=accumulationValue(s,6,&value);
+    if(!strcmp(status,"ok")) fprintf(densityNoidOutput,"\",%.17g\n",value);
+    else fputs("\",NA\n",densityNoidOutput);
+    if(ferror(densityNoidOutput)) accumulationWriteError=1;
+    pthread_mutex_unlock(&accumulationMutex);
+}
+
+static void accumulationWrite(tracklet *tk,d2_accumulation *s) {
+    if(!accumulationOutput) return;
+    pthread_mutex_lock(&accumulationMutex);
+    fputc('"',accumulationOutput);
+    for(int k=0;k<12 && tk->desig[k];k++) {
+        if(tk->desig[k]=='"') fputc('"',accumulationOutput);
+        fputc(tk->desig[k],accumulationOutput);
+    }
+    fprintf(accumulationOutput,"\",%.17g,%.17g,%llu,%lu,%lu,%lu,%lu,%lu,%lu,%lu,%lu,%.17g,%.17g",
+        tk->class[0].rawScore,tk->class[0].noIdScore,(unsigned long long)s->fingerprint,
+        s->angle_nodes,s->accepted_nodes,s->angle_leaves,s->distance_nodes,s->distance_leaves,
+        s->negative_second_ranges,s->singular_nodes,s->numerical_failures,
+        s->distance_width,s->angle_partition_error);
+    for(int j=0;j<8;j++) fprintf(accumulationOutput,",%.17g",s->total[j]);
+    for(int j=0;j<8;j++) fprintf(accumulationOutput,",%.17g",s->voronoi_total[j]);
+    fprintf(accumulationOutput,",%.17g,%.17g",s->voronoi_distance_width,s->voronoi_range_partition_error);
+    accumulationScore(s,4);
+    accumulationScore(s,6);
+    fputc('\n',accumulationOutput);
+    if(ferror(accumulationOutput)) accumulationWriteError=1;
+    pthread_mutex_unlock(&accumulationMutex);
+}
+
 // thread coordination
 //-----------------------------------------------------------------------------
 
@@ -234,6 +338,7 @@ Notes:
 */
 void eval(tracklet *tk) {
     if (tk->status == INVALID) {
+        densityNoidWrite(tk,NULL);
         printf("%d lines skipped for %s.\n", tk->lines, tk->desig);
 //        snprintf(outputLine, outputLineSize,
 //                 "              %d lines skipped.", tk->lines);
@@ -259,6 +364,7 @@ void eval(tracklet *tk) {
         }
     }
     if (tk->lines == 1) {
+        densityNoidWrite(tk,NULL);
         printf("%s single observation. skipped.\n", strtok(tk->desig, " "));
 //        snprintf(outputLine, outputLineSize,
 //                 "%s  single observation.  skipped.", tk->desig + 5);
@@ -272,6 +378,7 @@ void eval(tracklet *tk) {
 
     // sanity check on time
     if (obsLast->mjd < obsFirst->mjd) {
+        densityNoidWrite(tk,NULL);
         printf("%s observations out of order.\n", strtok(tk->desig, " "));
 //        snprintf(outputLine, outputLineSize,
 //                 "%s  observations out of order.", tk->desig + 5);
@@ -280,6 +387,7 @@ void eval(tracklet *tk) {
     }
     // sanity check on movement
     if (obsFirst->ra == obsLast->ra && obsFirst->dec == obsLast->dec) {
+        densityNoidWrite(tk,NULL);
         printf("%s tracklet shows no motion.\n", strtok(tk->desig, " "));
 //        snprintf(outputLine, outputLineSize,
 //                 "%s  tracklet shows no motion.", tk->desig + 5);
@@ -330,7 +438,17 @@ void *scoreStaged(void *id) {
         if (repeatable)
             tk->rand64 = 3;
 
+        d2_accumulation experiment;
+        if(accumulationOutput || densityNoidOutput) {
+            memset(&experiment,0,sizeof(experiment));experiment.weighted=1;
+            tk->accumulation=&experiment;
+        }
         score(tk);
+        if(accumulationOutput || densityNoidOutput) {
+            accumulationWrite(tk,&experiment);
+            densityNoidWrite(tk,&experiment);
+            tk->accumulation=NULL;
+        }
         ringAdd(tk);
     }
     return NULL;
@@ -499,6 +617,8 @@ void setup(char *fnObs) {
         if (limitRaw ? !raw : !noid)
             fatal(msgLimitScoreNotConfig);
     }
+    accumulationSetup();
+
     // thread setup
     if (!cpuSpec)
         cores = sysconf(_SC_NPROCESSORS_CONF);
@@ -636,5 +756,11 @@ int main(int argc, char** argv) {
         }
     }
 
+    int densityWriteFailed=accumulationWriteError;
+    if(accumulationOutput && fclose(accumulationOutput)) densityWriteFailed=1;
+    if(densityNoidOutput && fclose(densityNoidOutput)) densityWriteFailed=1;
+    if(densityWriteFailed) {
+        fputs("Failed writing density output.\n",stderr);return 1;
+    }
     return 0;
 }
