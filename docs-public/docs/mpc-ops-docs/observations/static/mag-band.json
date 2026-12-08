@@ -1,0 +1,408 @@
+[
+  {
+    "allowed": true,
+    "band": "Ac",
+    "deprecated": false,
+    "notes": "ATLAS c",
+    "v_conversion": null
+  },
+  {
+    "allowed": true,
+    "band": "Ao",
+    "deprecated": false,
+    "notes": "ATLAS o",
+    "v_conversion": null
+  },
+  {
+    "allowed": true,
+    "band": "B",
+    "deprecated": true,
+    "notes": "Blue",
+    "v_conversion": -0.8
+  },
+  {
+    "allowed": true,
+    "band": "Bj",
+    "deprecated": false,
+    "notes": "Johnson-Cousins B",
+    "v_conversion": null
+  },
+  {
+    "allowed": true,
+    "band": "c",
+    "deprecated": true,
+    "notes": "ATLAS c, deprecated",
+    "v_conversion": -0.05
+  },
+  {
+    "allowed": true,
+    "band": "C",
+    "deprecated": true,
+    "notes": "Clear",
+    "v_conversion": 0.4
+  },
+  {
+    "allowed": true,
+    "band": "g",
+    "deprecated": true,
+    "notes": "Green ~475 nm",
+    "v_conversion": -0.28
+  },
+  {
+    "allowed": true,
+    "band": "G",
+    "deprecated": false,
+    "notes": "Gaia G",
+    "v_conversion": 0.28
+  },
+  {
+    "allowed": true,
+    "band": "Gb",
+    "deprecated": false,
+    "notes": "Gaia G_BP",
+    "v_conversion": null
+  },
+  {
+    "allowed": true,
+    "band": "Gr",
+    "deprecated": false,
+    "notes": "Gaia G_RP",
+    "v_conversion": null
+  },
+  {
+    "allowed": true,
+    "band": "H",
+    "deprecated": true,
+    "notes": "Infrared 1.6 microns",
+    "v_conversion": 1.4
+  },
+  {
+    "allowed": true,
+    "band": "i",
+    "deprecated": true,
+    "notes": "Near-Infrared",
+    "v_conversion": 0.39
+  },
+  {
+    "allowed": true,
+    "band": "I",
+    "deprecated": true,
+    "notes": "Near Infrared",
+    "v_conversion": 0.8
+  },
+  {
+    "allowed": true,
+    "band": "Ic",
+    "deprecated": false,
+    "notes": "Johnson-Cousins I",
+    "v_conversion": null
+  },
+  {
+    "allowed": true,
+    "band": "IR",
+    "deprecated": false,
+    "notes": null,
+    "v_conversion": null
+  },
+  {
+    "allowed": true,
+    "band": "J",
+    "deprecated": true,
+    "notes": "Infrared 1.3 microns",
+    "v_conversion": 1.2
+  },
+  {
+    "allowed": true,
+    "band": "K",
+    "deprecated": true,
+    "notes": "Infrared 2.1 microns",
+    "v_conversion": 1.7
+  },
+  {
+    "allowed": true,
+    "band": "L",
+    "deprecated": true,
+    "notes": null,
+    "v_conversion": 0.2
+  },
+  {
+    "allowed": true,
+    "band": "Lg",
+    "deprecated": false,
+    "notes": "LSST g",
+    "v_conversion": -0.372312
+  },
+  {
+    "allowed": true,
+    "band": "Li",
+    "deprecated": false,
+    "notes": "LSST i",
+    "v_conversion": 0.315239
+  },
+  {
+    "allowed": true,
+    "band": "Lr",
+    "deprecated": false,
+    "notes": "LSST r",
+    "v_conversion": 0.160365
+  },
+  {
+    "allowed": true,
+    "band": "Lu",
+    "deprecated": false,
+    "notes": "LSST u",
+    "v_conversion": -1.886848
+  },
+  {
+    "allowed": true,
+    "band": "Lx",
+    "deprecated": false,
+    "notes": "LSST x",
+    "v_conversion": null
+  },
+  {
+    "allowed": true,
+    "band": "Ly",
+    "deprecated": false,
+    "notes": "LSST y",
+    "v_conversion": 0.31526
+  },
+  {
+    "allowed": true,
+    "band": "Lz",
+    "deprecated": false,
+    "notes": "LSST z",
+    "v_conversion": 0.305652
+  },
+  {
+    "allowed": false,
+    "band": "N",
+    "deprecated": false,
+    "notes": "Comet nuclear magnitude",
+    "v_conversion": null
+  },
+  {
+    "allowed": true,
+    "band": "o",
+    "deprecated": true,
+    "notes": "ATLAS o, deprecated",
+    "v_conversion": 0.33
+  },
+  {
+    "allowed": true,
+    "band": "Pg",
+    "deprecated": false,
+    "notes": "Pan-STARRS g",
+    "v_conversion": null
+  },
+  {
+    "allowed": true,
+    "band": "Pi",
+    "deprecated": false,
+    "notes": "Pan-STARRS i",
+    "v_conversion": null
+  },
+  {
+    "allowed": true,
+    "band": "Pr",
+    "deprecated": false,
+    "notes": "Pan-STARRS r",
+    "v_conversion": null
+  },
+  {
+    "allowed": true,
+    "band": "Pw",
+    "deprecated": false,
+    "notes": "Pan-STARRS w",
+    "v_conversion": null
+  },
+  {
+    "allowed": true,
+    "band": "Py",
+    "deprecated": false,
+    "notes": "Pan-STARRS y",
+    "v_conversion": null
+  },
+  {
+    "allowed": true,
+    "band": "Pz",
+    "deprecated": false,
+    "notes": "Pan-STARRS z",
+    "v_conversion": null
+  },
+  {
+    "allowed": true,
+    "band": "r",
+    "deprecated": true,
+    "notes": "Red",
+    "v_conversion": 0.23
+  },
+  {
+    "allowed": true,
+    "band": "R",
+    "deprecated": true,
+    "notes": "Red",
+    "v_conversion": 0.4
+  },
+  {
+    "allowed": true,
+    "band": "Rc",
+    "deprecated": false,
+    "notes": "Johnson-Cousins R",
+    "v_conversion": null
+  },
+  {
+    "allowed": true,
+    "band": "Sg",
+    "deprecated": false,
+    "notes": "Sloan g",
+    "v_conversion": null
+  },
+  {
+    "allowed": true,
+    "band": "Si",
+    "deprecated": false,
+    "notes": "Sloan i",
+    "v_conversion": null
+  },
+  {
+    "allowed": true,
+    "band": "Sr",
+    "deprecated": false,
+    "notes": "Sloan r",
+    "v_conversion": null
+  },
+  {
+    "allowed": true,
+    "band": "Su",
+    "deprecated": false,
+    "notes": "Sloan u",
+    "v_conversion": null
+  },
+  {
+    "allowed": true,
+    "band": "Sz",
+    "deprecated": false,
+    "notes": "Sloan z",
+    "v_conversion": null
+  },
+  {
+    "allowed": false,
+    "band": "T",
+    "deprecated": false,
+    "notes": "Comet total magnitude",
+    "v_conversion": null
+  },
+  {
+    "allowed": true,
+    "band": "u",
+    "deprecated": true,
+    "notes": "Ultraviolet",
+    "v_conversion": -2.5
+  },
+  {
+    "allowed": true,
+    "band": "U",
+    "deprecated": true,
+    "notes": "Ultraviolet",
+    "v_conversion": -1.3
+  },
+  {
+    "allowed": true,
+    "band": "Uj",
+    "deprecated": false,
+    "notes": "Johnson-Cousins U",
+    "v_conversion": null
+  },
+  {
+    "allowed": true,
+    "band": "UNK",
+    "deprecated": false,
+    "notes": "Unknown",
+    "v_conversion": null
+  },
+  {
+    "allowed": true,
+    "band": "v",
+    "deprecated": false,
+    "notes": "Visual",
+    "v_conversion": 0.0
+  },
+  {
+    "allowed": true,
+    "band": "V",
+    "deprecated": true,
+    "notes": "Visual",
+    "v_conversion": 0.0
+  },
+  {
+    "allowed": true,
+    "band": "Vj",
+    "deprecated": false,
+    "notes": "Johnson-Cousins V",
+    "v_conversion": null
+  },
+  {
+    "allowed": true,
+    "band": "VR",
+    "deprecated": false,
+    "notes": "DECam wide",
+    "v_conversion": null
+  },
+  {
+    "allowed": true,
+    "band": "w",
+    "deprecated": true,
+    "notes": "Wide",
+    "v_conversion": 0.16
+  },
+  {
+    "allowed": true,
+    "band": "W",
+    "deprecated": false,
+    "notes": "Wide",
+    "v_conversion": 0.4
+  },
+  {
+    "allowed": true,
+    "band": "W2",
+    "deprecated": false,
+    "notes": null,
+    "v_conversion": null
+  },
+  {
+    "allowed": true,
+    "band": "W3",
+    "deprecated": false,
+    "notes": null,
+    "v_conversion": null
+  },
+  {
+    "allowed": true,
+    "band": "W4",
+    "deprecated": false,
+    "notes": null,
+    "v_conversion": null
+  },
+  {
+    "allowed": true,
+    "band": "y",
+    "deprecated": true,
+    "notes": "Near Infrared",
+    "v_conversion": 0.36
+  },
+  {
+    "allowed": true,
+    "band": "Y",
+    "deprecated": true,
+    "notes": "Near-Infrared 1.0 microns",
+    "v_conversion": 0.7
+  },
+  {
+    "allowed": true,
+    "band": "z",
+    "deprecated": true,
+    "notes": "Near Infrared",
+    "v_conversion": 0.37
+  }
+]
