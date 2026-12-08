@@ -479,3 +479,34 @@ digest2/
 - **Python package:** Python >= 3.8, C99 compiler for building from source (no libxml2 or pthreads needed)
 - **Filters (optional):** pandas
 - **Runtime data:** `digest2.model.csv`, `MPC.config`, `digest2.obscodes` (auto-downloaded from MPC)
+
+
+## Experimental C accumulation
+
+An opt-in research diagnostic integrates population evidence on the existing C
+trial orbits without replacing operational scores. See
+[the C experiment guide](docs/c-accumulation-experiment.md) for the measure,
+usage, paired checks and validation limits.
+
+Paired discovery-tracklet counts, score changes and validation limits are recorded
+in [the results note](docs/c-integration-results.md).
+
+Use `--density-output FILE.csv` for a separate CSV containing calculated new Raw
+and NoID scores, evidence and status. Original standard output stays unchanged;
+unsupported new scores are blank.
+
+**Density output currently supports only NEO versus non-NEO (q <1.3 AU).**
+With `--density-output`, the configuration must request only `NEO`; configurations
+requesting other orbit classes are rejected. No density scores for other classes
+are implemented. Without a density output request, normal multi-class scoring
+continues to use `MPC.config` as before. See [OPERATIONS.md](OPERATIONS.md) for a
+minimal NEO-only configuration, run commands, CSV columns and status values.
+
+### Compact density NoID output
+
+`--density-noid-output FILE.csv` writes only `trksub,density_noid`, with the same
+new NoID scores as the detailed output. Unavailable scores and recognized
+unscored tracklets are written as `NA`; a valid zero remains `0`. A NEO-only
+configuration is required. Standard output retains original scores. Both output
+options can be combined with different filenames. See [OPERATIONS.md](OPERATIONS.md)
+for commands, missing-value handling and the distinction from the detailed CSV.

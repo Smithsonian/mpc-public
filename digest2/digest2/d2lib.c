@@ -6,7 +6,9 @@
 // Provides init/score/cleanup functions without threading or file I/O
 // for observations. Reuses existing d2math.c, d2model.c, d2modelio.c,
 // d2mpc.c, and common.c unchanged.
-
+#if !defined(_WIN32) && !defined(_POSIX_C_SOURCE)
+#define _POSIX_C_SOURCE 200809L
+#endif
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -511,4 +513,22 @@ const char *d2_get_class_abbr(int index) {
 const char *d2_get_class_name(int index) {
     if (index < 0 || index >= D2CLASSES) return NULL;
     return classHeading[index];
+}
+
+
+// Experimental observer of the legacy adaptive traversal. Only NEO is requested
+// so its adaptive decisions match the NEO-only operational configuration.
+d2_result d2_score_observations_accum(d2_observation *obs, int n_obs,
+                                     int is_ades, d2_accumulation *accumulation) {
+    d2_result result;memset(&result,0,sizeof(result));result.n_classes=D2CLASSES;
+    if (!lib_initialized) {result.status=D2_ERR_NOINIT;return result;}
+    if (!accumulation || n_obs<2) {result.status=D2_ERR_INPUT;return result;}
+    int status,neo=1;
+    tracklet *tk=lib_alloc_tracklet(obs,n_obs,&neo,1,is_ades,&status);
+    if(!tk) {result.status=status;return result;}
+    tk->accumulation=accumulation;
+    if(accumulation->trace)
+        fputs("kind,column,rho,rho_low,rho_high,distance_leaf,ra_offset,dec_offset,angle,angle_low,angle_high,angle_leaf,accepted,new_tag,q,e,i,H,rho2,range_jacobian,element_factor,area_all_neo,area_all_other,area_unk_neo,area_unk_other,density_all_neo,density_all_other,density_unk_neo,density_unk_other\n",accumulation->trace);
+    score(tk);lib_extract_scores(tk,&result);lib_free_tracklet(tk);
+    return result;
 }
