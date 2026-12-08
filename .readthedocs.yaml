@@ -23,4 +23,5 @@ build:
       - pip install -r docs-public/requirements.txt
     build:
       html:
+        # --strict fails on broken internal links, missing nav entries, bad anchors, etc.
         - cd docs-public && mkdocs build --strict --site-dir $READTHEDOCS_OUTPUT/html
