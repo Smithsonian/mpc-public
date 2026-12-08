@@ -68,7 +68,10 @@ Please note that the SARC members are volunteering their time to help the commun
 | PanSTARRS | F51, F52 | [Rob Weryk](mailto:weryk@hawaii.edu) |
 | Spitzer | 245 | [Joe Masiero](mailto:jmasiero@ipac.caltech.edu) |
 | TESS | C57 | [SARC Chair](mailto:sarc_committee@googlegroups.com) |
-| Vera Rubin Observatory / LSST | X05 | [Rubin SARC Guidance](https://lsst-ssp.github.io/sarc-guidance/) |
+| Vera Rubin Observatory / LSST | X05 | [Rubin X05 SARC Guidance](https://lsst-ssp.github.io/sarc-guidance/) |
 | VLT Survey Telescope (VST) | X11 | [Marco Micheli](mailto:marco.bs.it@gmail.com) |
 | WISE/NEOWISE | C51 | [Joe Masiero](mailto:jmasiero@ipac.caltech.edu) |
 | ZTF | I41 | [Joe Masiero](mailto:jmasiero@ipac.caltech.edu) |
+
+!!! note 
+    The Vera Rubin Observatory (X05) is adopting an automated approach to vetting archival observations, so the SARC contact for this archive is the [Rubin X05 SARC Guidance](https://lsst-ssp.github.io/sarc-guidance/) page.
