@@ -43,7 +43,8 @@ jobs:
 
       - name: Build site
         run: |
-          mkdocs build -f mkdocs.yml -d site
+          # --strict fails on broken internal links, missing nav entries, bad anchors, etc.
+          mkdocs build --strict -f mkdocs.yml -d site
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
