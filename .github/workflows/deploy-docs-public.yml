@@ -48,7 +48,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: site
+          path: docs-public/site
 
       - name: Deploy to GitHub Pages
         id: deployment
