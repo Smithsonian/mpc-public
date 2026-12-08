@@ -76,7 +76,7 @@ def write_markdown_table(rows: list[dict[str, Any]], basename: str):
                     f"| {row.get('notes')} "
                     f"| `{row.get('v_conversion', 'None')}` "
                     f"| {row.get('allowed')} "
-                    f"| `{row.get('deprecated', '')}` |\n"
+                    f"| {row.get('deprecated', '')} |\n"
                 )
 
         f.write(
@@ -92,6 +92,15 @@ def write_markdown_table(rows: list[dict[str, Any]], basename: str):
 
         f.write("A JSON representation of this table is also available "
                 f"[here](/mpc-ops-docs/observations/static/{basename}.json).")
+
+        if basename == 'mag-band':
+            f.write(
+                "\n"
+                "!!! warning\n"
+                "    While bands such as `C`, `L`, and `u` are technically allowed, "
+                "    their use is restricted to submissions of historic astrometry. "
+                "    For new observations, please use one of the other allowed and not deprecated bands."
+            )
 
     logging.info(f"Wrote Markdown table to {static_files_dir}")
 
