@@ -13,7 +13,7 @@ To address the issues, the MPC and the [MPC User Group (MUG)](https://mpcmug.ast
 - Tyler Linder, chair of the committee
 - Steve Chesley from JPL
 - Larry Denneau from ATLAS
-- Mario Juric from the Vera Rubin Observatory / LSST
+- Mario Jurić from the Vera Rubin Observatory / LSST
 - Joe Masiero from WISE/NEOWISE and NEO Surveyor
 - Rob Weryk from PanSTARRS
 - David Rankin from Catalina Sky Survey
@@ -68,7 +68,7 @@ Please note that the SARC members are volunteering their time to help the commun
 | PanSTARRS | F51, F52 | [Rob Weryk](mailto:weryk@hawaii.edu) |
 | Spitzer | 245 | [Joe Masiero](mailto:jmasiero@ipac.caltech.edu) |
 | TESS | C57 | [SARC Chair](mailto:sarc_committee@googlegroups.com) |
-| Vera Rubin Observatory / LSST | X05 | [Mario Juric](mailto:mario.juric@gmail.com) |
+| Vera Rubin Observatory / LSST | X05 | [Mario Jurić](mailto:mjuric@astro.washington.edu) |
 | VLT Survey Telescope (VST) | X11 | [Marco Micheli](mailto:marco.bs.it@gmail.com) |
 | WISE/NEOWISE | C51 | [Joe Masiero](mailto:jmasiero@ipac.caltech.edu) |
 | ZTF | I41 | [Joe Masiero](mailto:jmasiero@ipac.caltech.edu) |
