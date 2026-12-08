@@ -33,7 +33,7 @@ pytest tests/test_parse.py::test_MPCORB_A -v
 ### docs-public (Documentation Site)
 
 ```bash
-# Install dependencies (pinned; shared by GitHub Actions and Read the Docs)
+ # Install dependencies (shared by GitHub Actions and Read the Docs)
 pip install -r requirements.txt
 
 # Strict build (same check Read the Docs runs on PRs)
