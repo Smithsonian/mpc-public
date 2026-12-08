@@ -20,6 +20,9 @@ defaults:
 
 jobs:
   deploy:
+    # Just in case something starts hanging ...
+    timeout-minutes: 20
+
     runs-on: ubuntu-latest
     permissions:
       contents: read
