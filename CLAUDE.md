@@ -33,8 +33,11 @@ pytest tests/test_parse.py::test_MPCORB_A -v
 ### docs-public (Documentation Site)
 
 ```bash
-# Install dependencies
-pip install mkdocs mkdocs-material mkdocs-jupyter
+# Install dependencies (pinned; shared by GitHub Actions and Read the Docs)
+pip install -r requirements.txt
+
+# Strict build (same check Read the Docs runs on PRs)
+mkdocs build --strict
 
 # Local development (from docs-public directory)
 mkdocs serve
@@ -97,6 +100,8 @@ The `iau-ades` pip package is used for local ADES validation and PSV/XML convers
 
 - **mpc_orb_pytest.yml**: Runs tests across Python 3.6-3.11 on Ubuntu, macOS, Windows
 - **release.yml**: Publishes to PyPI on release creation
+- **.readthedocs.yaml**: Read the Docs strict build + hosted preview for PRs that change `docs-public/` (other PRs are cancelled via exit code 183)
+- **deploy-docs-public.yml**: Strict build + deploy to GitHub Pages on push to `main`
 
 ## Key Dependencies
 
