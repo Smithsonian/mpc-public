@@ -1,0 +1,10 @@
+access_url,s_ra,s_dec,ra1,dec1,ra2,dec2,ra3,dec3,ra4,dec4,date_obs,exptime,prodtype
+https://datalab.noirlab.edu/svc/cutout?col=nsc_dr2&siaRef=c4d_140428_080440_ooi_VR_v1.fits.fz&extn=33,227.641,-27.2057,227.473,-27.13,227.472,-27.2797,227.809,-27.2813,227.81,-27.1316,2014-04-28T08:03:00.841877,40,image
+https://datalab.noirlab.edu/svc/cutout?col=nsc_dr2&siaRef=c4d_140428_080931_ooi_VR_v1.fits.fz&extn=33,227.641,-27.205,227.473,-27.1294,227.472,-27.2791,227.809,-27.2807,227.81,-27.1309,2014-04-28T08:07:52.434684,40,image
+https://datalab.noirlab.edu/svc/cutout?col=nsc_dr2&siaRef=c4d_140428_075947_ooi_VR_v1.fits.fz&extn=33,227.641,-27.2041,227.473,-27.1285,227.472,-27.2781,227.809,-27.2798,227.81,-27.13,2014-04-28T07:58:04.506088,40,image
+https://datalab.noirlab.edu/svc/cutout?col=nsc_dr2&siaRef=c4d_140428_080440_ooi_VR_v1.fits.fz&extn=19,227.469,-26.8755,227.302,-26.7998,227.3,-26.9493,227.636,-26.9512,227.637,-26.8015,2014-04-28T08:03:00.841877,40,image
+https://datalab.noirlab.edu/svc/cutout?col=nsc_dr2&siaRef=c4d_140428_080931_ooi_VR_v1.fits.fz&extn=19,227.469,-26.8748,227.302,-26.7991,227.301,-26.9486,227.636,-26.9505,227.637,-26.8009,2014-04-28T08:07:52.434684,40,image
+https://datalab.noirlab.edu/svc/cutout?col=nsc_dr2&siaRef=c4d_140428_075947_ooi_VR_v1.fits.fz&extn=19,227.469,-26.8739,227.302,-26.7982,227.301,-26.9477,227.636,-26.9496,227.637,-26.7999,2014-04-28T07:58:04.506088,40,image
+https://datalab.noirlab.edu/svc/cutout?col=nsc_dr2&siaRef=c4d_140428_080440_ooi_VR_v1.fits.fz&extn=26,227.642,-27.041,227.474,-26.9654,227.473,-27.115,227.81,-27.1167,227.81,-26.9669,2014-04-28T08:03:00.841877,40,image
+https://datalab.noirlab.edu/svc/cutout?col=nsc_dr2&siaRef=c4d_140428_080931_ooi_VR_v1.fits.fz&extn=26,227.642,-27.0403,227.475,-26.9647,227.474,-27.1144,227.81,-27.116,227.811,-26.9662,2014-04-28T08:07:52.434684,40,image
+https://datalab.noirlab.edu/svc/cutout?col=nsc_dr2&siaRef=c4d_140428_075947_ooi_VR_v1.fits.fz&extn=26,227.643,-27.0394,227.475,-26.9638,227.474,-27.1135,227.81,-27.1151,227.811,-26.9653,2014-04-28T07:58:04.506088,40,image

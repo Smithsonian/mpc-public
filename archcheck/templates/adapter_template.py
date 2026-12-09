@@ -33,7 +33,7 @@ class TODOArchiveAdapter(ArchiveAdapter):
     time_scale: ClassVar[str] = "UTC"  # UTC | TAI | TT
     time_convention: ClassVar[str] = "START"  # START | MID
     exptime_unit: ClassVar[str] = "s"
-    footprint_precision: ClassVar[str] = "ccd"  # ccd | exposure | pointing
+    footprint_precision: ClassVar[str] = "ccd"  # ccd | exposure | pointing | server
 
     # --- courtesy -------------------------------------------------------------
     rate_limit_per_s: ClassVar[float] = 1.0
