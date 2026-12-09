@@ -4,7 +4,7 @@ import tomllib
 from pathlib import Path
 
 import pytest
-from astropy.time import Time
+from astropy.time import Time, TimeDelta
 
 from archcheck import Checker
 
@@ -21,7 +21,10 @@ def test_fixture_cases_live(path):
             f"{path.name} is a placeholder; verify it against the live archive first"
         )
     start = Time(exp["start_native"], scale=exp["time_scale"].lower()).utc
-    times = {"start": start.isot, "mid": (start + exp["exptime_s"] / 2 / 86400).isot}
+    times = {
+        "start": start.isot,
+        "mid": (start + TimeDelta(exp["exptime_s"] / 2, format="sec")).isot,
+    }
     checker = Checker()
     for case in fx["case"]:
         r = checker.check_observation(

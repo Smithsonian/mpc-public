@@ -25,6 +25,17 @@ package, see ``tests/adapters/cassettes/datalab_nsc/README.md``):
 SIA v1 has no time constraint, so the query is bounded by a small sky box and
 MAXREC, and rows outside the time window are dropped (that is the window
 bound, not match filtering).
+
+How the live service reads SIZE (measured 2026-12-09, see the cassette README):
+it returns the CCDs whose box contains POS, but only among CCDs whose *centre*
+lies within SIZE/2 of POS. A box sized to the region alone (20 arcsec) finds
+nothing unless POS sits on a CCD centre. SIZE is therefore padded by
+``CCD_REACH_DEG``, more than a DECam CCD's half-diagonal (0.167 deg), so every
+CCD that could contain POS is a candidate. Only POS is tested, so for a group
+with a non-zero radius a CCD that covers another member but not POS is not
+returned; that costs a confirmation, never a rejection, since fallback misses
+do not count. The service also answers ``QUERY_STATUS=ERROR`` with "Cannot
+connect to database" now and then; that is raised as SourceUnavailable.
 """
 
 from __future__ import annotations
@@ -45,6 +56,7 @@ from archcheck.adapters.base import (
     Exposure,
     ResultTruncated,
     SkyRegion,
+    SourceUnavailable,
     TimeWindow,
 )
 from archcheck.models import Footprint
@@ -52,6 +64,7 @@ from archcheck.models import Footprint
 SIA_URL = "https://datalab.noirlab.edu/sia/nsc_dr2"
 CCD_HALF_RA_DEG = 0.145  # along-sky half-width, east-west (long axis)
 CCD_HALF_DEC_DEG = 0.070  # half-height, north-south
+CCD_REACH_DEG = 0.2  # > DECam CCD half-diagonal (0.167 deg); pads the SIA SIZE
 REQUIRED = ("access_url", "s_ra", "s_dec", "exptime", "date_obs", "prodtype")
 
 
@@ -70,7 +83,7 @@ class DatalabNscAdapter(ArchiveAdapter):
     max_concurrency: ClassVar[int] = 1
     max_rows_per_query: ClassVar[int] = 5_000
     max_window_days: ClassVar[float] = 1.0
-    max_region_deg: ClassVar[float] = 0.1
+    max_region_deg: ClassVar[float] = 0.1  # region diameter; SIZE adds the CCD reach
     max_exptime_s: ClassVar[float] = 1200.0
 
     requires_credential: ClassVar[bool] = False
@@ -82,7 +95,7 @@ class DatalabNscAdapter(ArchiveAdapter):
 
     def build_params(self, region: SkyRegion) -> dict[str, str | int]:
         """SIA v1 query parameters for one sky box (public so tests can check bounds)."""
-        side = 2.0 * region.radius_deg + 2.0 * 10.0 / 3600.0
+        side = 2.0 * (region.radius_deg + CCD_REACH_DEG + 10.0 / 3600.0)
         return {
             "POS": f"{region.ra_deg},{region.dec_deg}",
             "SIZE": f"{side},{side}",
@@ -120,7 +133,10 @@ def _parse_votable(text: str) -> list[dict[str, str]]:
     for resource in vot.resources:
         for info in resource.infos:
             if info.name == "QUERY_STATUS" and info.value != "OK":
-                raise ArchiveAPIError(f"NSC SIA query status {info.value}")
+                message = (info.content or "").strip()
+                if "connect to database" in message.lower():
+                    raise SourceUnavailable(f"NSC SIA: {message}")
+                raise ArchiveAPIError(f"NSC SIA query status {info.value}: {message}")
     tables = list(vot.iter_tables())
     if not tables:
         raise ArchiveAPIError("NSC SIA returned no table")

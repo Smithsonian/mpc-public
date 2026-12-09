@@ -57,39 +57,49 @@ claim to be measured from public archive images.
 | DECam adapter (authoritative) | `archcheck/adapters/noirlab_archive.py` | W84, NOIRLab Astro Data Archive `adv_search/find`, raw exposures |
 | DECam fallback | `archcheck/adapters/datalab_nsc.py` | W84, Data Lab NSC DR2 SIA; CCD boxes; keeps the cutout URL for Part B; added with Matt's approval |
 | Adapter template | `templates/adapter_template.py` | starting point for contributors |
-| Tests | `tests/` | 111 offline tests; one live fixture test (`-m integration`) |
+| Tests | `tests/` | 115 offline tests; live tests for the fixture and the NSC fallback (`-m integration`) |
 | CI | `../.github/workflows/archcheck_pytest.yml` | path-filtered, no network, no secrets |
 
-## What is NOT verified yet (do this first)
+## Live verification (2026-12-09, local session)
 
-The sandbox could not reach `astroarchive.noirlab.edu` or `datalab.noirlab.edu`
-(egress blocked). The NSC fallback is tested on a **real** SIA response recorded
-by the Asteroid Institute (BSD-3, credited in its cassette README). The
-authoritative DECam adapter has only been tested against **synthetic**
-responses whose shape comes from astroquery's recorded NOIRLab payloads. The
-fixture `tests/fixtures/noirlab_archive.toml` is a real exposure taken from the
-NSC recording; `uv run pytest -m integration` checks it against the live
-archive and currently fails here only because the host is blocked (it returns
-UNVERIFIED, as it should). Before trusting any REJECT:
+Both services were queried live. `uv run pytest -m integration` now passes for
+the DECam fixture (MID_MATCH, START_TIME and NO_EXPOSURE cases), and END_TIME
+was checked by hand. Findings, with details in the cassette READMEs:
 
-1. Run one live query and look at the raw JSON:
-   ```bash
-   curl -s -X POST 'https://astroarchive.noirlab.edu/api/adv_search/find/?rectype=file&limit=5&format=json' \
-     -H 'Content-Type: application/json' \
-     -d '{"outfields":["md5sum","archive_filename","proc_type","obs_type","dateobs_min","dateobs_max","exposure","ra_center","dec_center","release_date"],
-          "search":[["instrument","decam"],["proc_type","raw"],["caldat","2019-03-04","2019-03-05"]]}'
-   ```
-2. Confirm: (a) the response keys (prefixed `file:` or not; the parser accepts both); (b) that `dateobs_min` of a raw file equals the header DATE-OBS, the shutter-open time in UTC, and not a mid-time; (c) the format of `dateobs_min` (timezone suffix handling is in `_strip_utc_suffix`); (d) that `exposure` is seconds; (e) that `obs_type` for science frames is `object`; (f) that range searches like `["dateobs_min", t0, t1]` and `["ra_center", lo, hi]` work as assumed.
-3. Download one raw file header and compare DATE-OBS, EXPTIME, TIMESYS with the API values.
-4. Fill in the raw file name in `tests/fixtures/noirlab_archive.toml`, and re-record the cassettes in `tests/adapters/cassettes/noirlab_archive/` from live answers (scrub nothing secret; there is none for this public archive).
-5. Run `uv run pytest -m integration`.
+- **NOIRLab Astro Data Archive.** Response shape, `Z`-suffixed `dateobs_min`,
+  seconds in `exposure` and `obs_type` `object` were as assumed, and
+  `dateobs_min` equals the raw header DATE-OBS (TIMESYS UTC), checked on the
+  fixture's raw file. Two assumptions were wrong and are fixed:
+  1. A range on `dateobs_min` is refused (HTTP 400, the field is searched as a
+     string). The adapter now ranges over `dateobs_center` (mid-time, a real
+     datetime field) on a superset window and keeps rows whose start lies in
+     the requested window.
+  2. A timestamp sent without a zone is read as UTC-7, and the archive then
+     answers with the wrong rows or none, which would have caused wrong
+     REJECTs. Every timestamp is now sent with `Z`.
+  The fixture now names its raw file. The adapter cassettes were re-recorded
+  live, apart from the two synthetic ones the core tests need (see the README).
+- **Data Lab NSC DR2 SIA (fallback).** The service now matches only CCDs that
+  contain POS and whose centre lies within about SIZE/2 of it, so the adapter's
+  20-arcsec box never found a CCD. SIZE is now padded by 0.2 degree (more than a
+  CCD half-diagonal). Its database was down for much of the afternoon
+  ("Cannot connect to database"); that answer now raises SourceUnavailable.
+
+Still to do:
+
+1. Record a live OK NSC answer with the padded SIZE and run
+   `tests/integration/test_live_datalab_nsc.py`, which skips while the
+   service is down. The padding was measured live (SIZE 0.35 or more returned
+   all 156 rows), but the adapter's exact request has not yet had an OK answer.
+2. Consider telling NOIRLab and Data Lab about the UTC-7 reading of naive
+   timestamps and the SIZE behaviour, and ask whether they are intended.
 
 ## Known limitations of this first pass
 
 - **Footprint is exposure-level:** a 1.1 degree circle round the pointing centre. It ignores chip gaps and the hexagonal outline, so it can PASS a position in a chip gap or just outside a corner. It will not wrongly REJECT inside the field. Next step: CCD footprints from HDU records (`rectype=hdu`, `ra_min/ra_max/dec_min/dec_max` per HDU, which may exist only for processed `instcal` products).
 - **RA wrap:** regions crossing RA 0/360 drop the RA constraint (still bounded by time, dec and row limit).
 - **Proprietary data:** archive metadata may list exposures still in their proprietary period. Part A treats them as existing; `release_date` is kept in `Exposure.extra` for policy later.
-- **NSC fallback footprint** is a box round the CCD centre, slightly smaller than a DECam CCD and aligned with RA/Dec (the service gives no corners). That is deliberately conservative, since a fallback can only confirm. SIA v1 has no time filter, so its queries are small sky boxes (0.1 degree) and the executor splits wide groups into several of them, only while the official archive is down.
+- **NSC fallback footprint** is a box round the CCD centre, slightly smaller than a DECam CCD and aligned with RA/Dec (the service gives no corners). That is deliberately conservative, since a fallback can only confirm. SIA v1 has no time filter, so its queries are small sky boxes (0.1 degree) and the executor splits wide groups into several of them, only while the official archive is down. The service tests only the query position (POS), so in a group with a non-zero radius a CCD covering another member but not POS is not returned; that loses a confirmation, never causes a rejection.
 - **Cache** is in-memory only.
 - **No ADES/MPC80 readers yet:** build `Tracklet`s with `make_tracklet`.
 - Defaults (1 s time tolerance, 10 arcsec margin, 6 h retry-after) are starting points for the MPC to tune in `config.Settings`.
@@ -116,7 +126,7 @@ UNVERIFIED, as it should). Before trusting any REJECT:
 ```bash
 cd archcheck
 uv sync --all-groups --locked
-uv run pytest -m "not integration and not credentialed"    # 111 pass
+uv run pytest -m "not integration and not credentialed"    # 115 pass
 uv run pytest -m integration                                # live; needs network
 uv run ruff check . && uv run ruff format --check . && uv run mypy archcheck
 ```

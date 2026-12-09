@@ -1,22 +1,23 @@
 # Fixture for noirlab_archive (DECam, W84).
 #
-# A real DECam exposure, taken from Data Lab's NSC DR2 SIA response recorded
-# by the Asteroid Institute (tests/adapters/cassettes/datalab_nsc/): CCD 26 of
-# the InstCal product c4d_140428_080931_ooi_VR_v1, DATE-OBS
-# 2014-04-28T08:07:52.434684 UTC, 40 s. It has NOT yet been looked up in the
-# NOIRLab Astro Data Archive itself (the sandbox could not reach it); the
-# nightly integration test does exactly that. When it passes, fill in the raw
-# file name and archive_link below.
+# A real DECam exposure, first found in Data Lab's NSC DR2 SIA response
+# recorded by the Asteroid Institute (tests/adapters/cassettes/datalab_nsc/)
+# as CCD 26 of the InstCal product c4d_140428_080931_ooi_VR_v1, then looked up
+# in the NOIRLab Astro Data Archive on 2026-12-09: raw file
+# c4d_140428_080931_ori.fits.fz (md5 782fe4d679d87d50590ea5cc1fcb4148,
+# proposal 2013B-0536, released 2015-10-19). Its primary header gives
+# DATE-OBS 2014-04-28T08:07:52.434684, TIMESYS UTC, EXPTIME 40.0, equal to the
+# archive's dateobs_min and exposure fields.
 
 [exposure]
 obscode       = "W84"
-exposure_id   = "raw file for c4d_140428_080931_ooi_VR_v1 (name to fill in)"
+exposure_id   = "c4d_140428_080931_ori"
 start_native  = "2014-04-28T08:07:52.434684"
 time_scale    = "UTC"
 exptime_s     = 40.0
-verified_by   = "cross-checked in NSC DR2 only"
+verified_by   = "live NOIRLab Astro Data Archive query and raw header"
 verified_on   = "2026-12-09"
-archive_link  = ""
+archive_link  = "https://astroarchive.noirlab.edu/api/header/782fe4d679d87d50590ea5cc1fcb4148/"
 
 [[case]]  # position the Asteroid Institute used for this exposure
 name = "positive"

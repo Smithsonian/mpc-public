@@ -7,19 +7,20 @@ import pytest
 from conftest import FakeResponse, FakeTransport, make_client
 
 from archcheck import Checker, Decision, Reason
-from archcheck.adapters.base import ArchiveAPIError
-from archcheck.adapters.datalab_nsc import DatalabNscAdapter
+from archcheck.adapters.base import ArchiveAPIError, SourceUnavailable
+from archcheck.adapters.datalab_nsc import CCD_REACH_DEG, DatalabNscAdapter
 from archcheck.adapters.noirlab_archive import NoirlabArchiveAdapter
 from archcheck.models import SkyRegion, TimeWindow
 from archcheck.registry import load_registry
 from archcheck.timing import parse_utc
 
-XML = (
+XML_PATH = (
     Path(__file__).parent
     / "cassettes"
     / "datalab_nsc"
     / "sia_nsc_dr2_227.525_-27.026.xml"
-).read_text()
+)
+XML = XML_PATH.read_text()
 RA, DEC = 227.5251615214173, -27.026013823449265
 # CCD 26 of c4d_140428_080931_ooi_VR_v1: DATE-OBS 2014-04-28T08:07:52.434684, 40 s
 START = "2014-04-28T08:07:52.434684"
@@ -67,7 +68,9 @@ def test_query_is_bounded_box_with_maxrec():
     assert t.requests[0]["url"] == "https://datalab.noirlab.edu/sia/nsc_dr2"
     assert p["INTERSECT"] == "OVERLAPS" and p["MAXREC"] == a.max_rows_per_query
     side = float(p["SIZE"].split(",")[0])
-    assert side <= a.max_region_deg
+    # The service only searches CCDs whose centre is within SIZE/2 of POS, so
+    # SIZE must reach past a CCD half-diagonal (0.167 deg), and stay small.
+    assert 2 * 0.167 < side <= a.max_region_deg + 2 * CCD_REACH_DEG + 0.01
 
 
 def test_window_returns_every_exposure_that_night():
@@ -94,6 +97,16 @@ def test_query_status_error_raises():
     )
     a, _ = nsc(FakeResponse(200, raw_text=bad))
     with pytest.raises(ArchiveAPIError):
+        a.find_exposures(
+            "W84", window_around(MID), SkyRegion(ra_deg=RA, dec_deg=DEC, radius_deg=0)
+        )
+
+
+def test_live_database_outage_is_source_unavailable():
+    # Recorded live on 2026-12-09: QUERY_STATUS=ERROR "Cannot connect to database".
+    down = (XML_PATH.parent / "sia_nsc_dr2_db_error.xml").read_text()
+    a, _ = nsc(FakeResponse(200, raw_text=down))
+    with pytest.raises(SourceUnavailable):
         a.find_exposures(
             "W84", window_around(MID), SkyRegion(ra_deg=RA, dec_deg=DEC, radius_deg=0)
         )

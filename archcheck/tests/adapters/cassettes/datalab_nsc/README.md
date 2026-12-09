@@ -12,7 +12,21 @@ https://github.com/B612-Asteroid-Institute/cutouts). It was produced with:
 
 It holds 156 rows (52 CCD images plus their masks and weight maps) at that
 position. The archcheck sandbox could not reach Data Lab, so this file was
-reused rather than recorded afresh. Re-record from the live service when you can.
+reused rather than recorded afresh.
+
+`sia_nsc_dr2_db_error.xml` is a live answer recorded on 2026-12-09 while the
+service's database was down (`QUERY_STATUS` ERROR, "Cannot connect to
+database"). The service gave this answer to most requests that afternoon.
+
+What the live service showed (2026-12-09). Its table `ivoa_nsc_dr2.siav1`
+(queried through Data Lab TAP) still holds the 156 rows above, with the same
+fields and `date_obs` format. The SIA endpoint, though, returns only CCDs
+whose box contains POS and whose centre lies within about SIZE/2 of POS: at
+this position SIZE 0.0056 gave 0 rows, 0.1 gave 21, 0.2 gave 96, 0.3 gave 153,
+and 0.35 and above gave all 156. The QUERY string it reports does not change
+with SIZE. The adapter therefore pads SIZE by more than a CCD half-diagonal.
+A fresh OK recording with the padded SIZE is still to be made once the
+database is back.
 
 The file is redistributed under the cutouts package's licence:
 

@@ -5,19 +5,34 @@ Endpoint used:        POST https://astroarchive.noirlab.edu/api/adv_search/find/
 Field docs:           https://astroarchive.noirlab.edu/api/adv_search/fadoc/
 Published rate limit: none published; 1 request/s, 1 at a time.
 
-Conventions (to be confirmed against the live archive, see HANDOFF.md):
+Conventions (checked against the live archive on 2026-12-09, see the cassette README):
 
 * ``dateobs_min`` of a raw single-exposure file is the header DATE-OBS, which for
-  DECam is the shutter-open time in UTC. Declared START / UTC.
-* ``exposure`` is the exposure time in seconds.
+  DECam is the shutter-open time in UTC (header TIMESYS = UTC). It is returned
+  with a ``Z`` suffix. Declared START / UTC.
+* ``dateobs_center`` is the mid-time and ``dateobs_max`` the end
+  (``dateobs_min + exposure``).
+* ``exposure`` is the exposure time in seconds (header EXPTIME).
 * ``ra_center`` / ``dec_center`` of a raw file are the pointing centre. The
   footprint is the DECam field as a circle of radius ``FOV_RADIUS_DEG``
   (footprint_precision = "exposure"). CCD-level footprints from HDU records
   are a later step.
 
-The query asks for raw object exposures whose start lies in the window and
-whose pointing lies within the region grown by the field radius, so every
-exposure whose field could touch the region is returned.
+Two server quirks shape the query (both found live, 2026-12-09):
+
+* ``dateobs_min`` is searchable only as a string, so a range on it is refused
+  (HTTP 400, ``BADQUERY``). The query therefore ranges over ``dateobs_center``,
+  a real datetime field, using a window wide enough to hold the mid-time of
+  every exposure whose start lies in the requested window. Rows whose start
+  falls outside the requested window are then left out: that applies the
+  window the server cannot apply, it is not match filtering.
+* A timestamp without a zone is read as Tucson local time (UTC-7), and the
+  search then silently answers with the wrong rows or none. Every timestamp
+  sent carries an explicit ``Z``.
+
+The query asks for raw object exposures in that window whose pointing lies
+within the region grown by the field radius, so every exposure whose field
+could touch the region is returned.
 """
 
 from __future__ import annotations
@@ -42,6 +57,10 @@ from archcheck.models import Footprint
 BASE_URL = "https://astroarchive.noirlab.edu"
 FIND_PATH = "/api/adv_search/find/"
 FOV_RADIUS_DEG = 1.1
+# Longest exposure the mid-time search allows for. The search reaches this
+# exposure's half-length beyond the window, so no exposure of up to this length
+# whose start lies in the window can be missed. Generous for DECam on purpose.
+LONGEST_EXPTIME_S = 3600.0
 
 OUTFIELDS = [
     "md5sum",
@@ -86,8 +105,10 @@ class NoirlabArchiveAdapter(ArchiveAdapter):
 
     def build_query(self, window: TimeWindow, region: SkyRegion) -> dict[str, Any]:
         """The JSON body for one bounded search (public so tests can check bounds)."""
-        t0 = Time(window.start_mjd, format="mjd", scale="utc").isot
-        t1 = Time(window.end_mjd, format="mjd", scale="utc").isot
+        # Mid-time of an exposure starting in [start, end] lies in
+        # [start, end + exptime / 2].
+        c0 = _utc_iso(window.start_mjd)
+        c1 = _utc_iso(window.end_mjd + LONGEST_EXPTIME_S / 2.0 / 86400.0)
         reach = region.radius_deg + FOV_RADIUS_DEG
         dec_lo = max(-90.0, region.dec_deg - reach)
         dec_hi = min(90.0, region.dec_deg + reach)
@@ -95,7 +116,7 @@ class NoirlabArchiveAdapter(ArchiveAdapter):
             ["instrument", "decam"],
             ["proc_type", "raw"],
             ["obs_type", "object"],
-            ["dateobs_min", t0, t1],
+            ["dateobs_center", c0, c1],
             ["dec_center", dec_lo, dec_hi],
         ]
         if max(abs(dec_lo), abs(dec_hi)) < 89.0:
@@ -123,7 +144,8 @@ class NoirlabArchiveAdapter(ArchiveAdapter):
             raise ResultTruncated(
                 f"{len(rows)} rows hit the limit of {self.max_rows_per_query}"
             )
-        return [self._exposure(r) for r in rows]
+        exposures = [self._exposure(r) for r in rows]
+        return [e for e in exposures if _start_in_window(e, window)]
 
     def _exposure(self, row: dict[str, Any]) -> Exposure:
         start = row.get("dateobs_min")
@@ -184,6 +206,21 @@ def _rows(data: Any) -> list[dict[str, Any]]:
             raise ArchiveAPIError("row is not an object")
         rows.append({k.split(":", 1)[-1]: v for k, v in raw.items()})
     return rows
+
+
+def _utc_iso(mjd: float) -> str:
+    """An ISO timestamp with an explicit UTC zone: naive ones are read as UTC-7."""
+    return str(Time(mjd, format="mjd", scale="utc").isot) + "Z"
+
+
+def _start_in_window(exposure: Exposure, window: TimeWindow) -> bool:
+    try:
+        mjd = float(Time(exposure.time_native, format="isot", scale="utc").mjd)
+    except ValueError as exc:
+        raise ArchiveAPIError(
+            f"unreadable dateobs_min {exposure.time_native!r} for {exposure.exposure_id}"
+        ) from exc
+    return window.start_mjd <= mjd <= window.end_mjd
 
 
 def _strip_utc_suffix(value: str) -> str:

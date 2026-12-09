@@ -1,28 +1,90 @@
 [
-  {
-    "META": {"endpoint": "adv_search/find"},
-    "PARAMETERS": {"rectype": "file", "format": "json", "limit": 5000},
-    "HEADER": {
-      "file:md5sum": "str", "file:archive_filename": "str", "file:instrument": "category",
-      "file:proc_type": "category", "file:obs_type": "category", "file:dateobs_min": "datetime64",
-      "file:exposure": "np.float64", "file:ra_center": "np.float64", "file:dec_center": "np.float64",
-      "file:release_date": "datetime64", "file:proposal": "str", "file:caldat": "datetime64"
-    }
+ {
+  "META": {
+   "endpoint": "adv_search/find"
   },
-  {
-    "file:md5sum": "00000000000000000000000000000001",
-    "file:archive_filename": "/net/archive/mtn/20170815/ct4m/2017B-0110/c4d_170816_095757_ori.fits.fz",
-    "file:instrument": "decam", "file:proc_type": "raw", "file:obs_type": "object",
-    "file:dateobs_min": "2017-08-16T09:57:57.000000+00:00", "file:exposure": 90.0,
-    "file:ra_center": 351.0, "file:dec_center": -1.5,
-    "file:release_date": "2019-02-16", "file:proposal": "2017B-0110", "file:caldat": "2017-08-15"
+  "PARAMETERS": {
+   "rectype": "file",
+   "format": "json",
+   "limit": 5000
   },
-  {
-    "file:md5sum": "00000000000000000000000000000002",
-    "file:archive_filename": "/net/archive/mtn/20170815/ct4m/2017B-0110/c4d_170816_100002_ori.fits.fz",
-    "file:instrument": "decam", "file:proc_type": "raw", "file:obs_type": "object",
-    "file:dateobs_min": "2017-08-16T10:00:02.000000+00:00", "file:exposure": 90.0,
-    "file:ra_center": 353.5, "file:dec_center": -1.5,
-    "file:release_date": "2019-02-16", "file:proposal": "2017B-0110", "file:caldat": "2017-08-15"
+  "HEADER": {
+   "md5sum": "str",
+   "archive_filename": "str",
+   "instrument": "category",
+   "proc_type": "category",
+   "obs_type": "category",
+   "dateobs_min": "str",
+   "exposure": "np.float64",
+   "ra_center": "np.float64",
+   "dec_center": "np.float64",
+   "release_date": "datetime64",
+   "proposal": "str",
+   "caldat": "datetime64",
+   "file:md5sum": "str",
+   "file:archive_filename": "str",
+   "file:instrument": "category",
+   "file:proc_type": "category",
+   "file:obs_type": "category",
+   "file:dateobs_min": "str",
+   "file:exposure": "np.float64",
+   "file:ra_center": "np.float64",
+   "file:dec_center": "np.float64",
+   "file:release_date": "datetime64",
+   "file:proposal": "str",
+   "file:caldat": "datetime64"
   }
+ },
+ {
+  "md5sum": "00000000000000000000000000000001",
+  "archive_filename": "/net/archive/mtn/20170815/ct4m/2017B-0110/c4d_170816_095757_ori.fits.fz",
+  "instrument": "decam",
+  "proc_type": "raw",
+  "obs_type": "object",
+  "dateobs_min": "2017-08-16T09:57:57.000000Z",
+  "exposure": 90.0,
+  "ra_center": 351.0,
+  "dec_center": -1.5,
+  "release_date": "2019-02-16",
+  "proposal": "2017B-0110",
+  "caldat": "2017-08-15",
+  "file:md5sum": "00000000000000000000000000000001",
+  "file:archive_filename": "/net/archive/mtn/20170815/ct4m/2017B-0110/c4d_170816_095757_ori.fits.fz",
+  "file:instrument": "decam",
+  "file:proc_type": "raw",
+  "file:obs_type": "object",
+  "file:dateobs_min": "2017-08-16T09:57:57.000000Z",
+  "file:exposure": 90.0,
+  "file:ra_center": 351.0,
+  "file:dec_center": -1.5,
+  "file:release_date": "2019-02-16",
+  "file:proposal": "2017B-0110",
+  "file:caldat": "2017-08-15"
+ },
+ {
+  "md5sum": "00000000000000000000000000000002",
+  "archive_filename": "/net/archive/mtn/20170815/ct4m/2017B-0110/c4d_170816_100002_ori.fits.fz",
+  "instrument": "decam",
+  "proc_type": "raw",
+  "obs_type": "object",
+  "dateobs_min": "2017-08-16T10:00:02.000000Z",
+  "exposure": 90.0,
+  "ra_center": 353.5,
+  "dec_center": -1.5,
+  "release_date": "2019-02-16",
+  "proposal": "2017B-0110",
+  "caldat": "2017-08-15",
+  "file:md5sum": "00000000000000000000000000000002",
+  "file:archive_filename": "/net/archive/mtn/20170815/ct4m/2017B-0110/c4d_170816_100002_ori.fits.fz",
+  "file:instrument": "decam",
+  "file:proc_type": "raw",
+  "file:obs_type": "object",
+  "file:dateobs_min": "2017-08-16T10:00:02.000000Z",
+  "file:exposure": 90.0,
+  "file:ra_center": 353.5,
+  "file:dec_center": -1.5,
+  "file:release_date": "2019-02-16",
+  "file:proposal": "2017B-0110",
+  "file:caldat": "2017-08-15"
+ }
 ]

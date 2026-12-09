@@ -1,10 +1,89 @@
 [
-  {
-    "META": {"endpoint": "adv_search/find"},
-    "PARAMETERS": {"rectype": "file", "format": "json", "limit": 5000},
-    "HEADER": {
-      "file:md5sum": "str", "file:archive_filename": "str", "file:dateobs_min": "datetime64",
-      "file:exposure": "np.float64", "file:ra_center": "np.float64", "file:dec_center": "np.float64"
-    }
+ {
+  "META": {
+   "endpoint": "adv_search/find"
+  },
+  "PARAMETERS": {
+   "rectype": "file",
+   "limit": 5000,
+   "format": "json",
+   "default_limit": 1000,
+   "default_offset": 0,
+   "default_sort": "md5sum",
+   "oldest": null,
+   "previd": null,
+   "last": 5000,
+   "json_payload": {
+    "outfields": [
+     "md5sum",
+     "archive_filename",
+     "instrument",
+     "proc_type",
+     "obs_type",
+     "dateobs_min",
+     "exposure",
+     "ra_center",
+     "dec_center",
+     "release_date",
+     "proposal",
+     "caldat"
+    ],
+    "search": [
+     [
+      "instrument",
+      "decam"
+     ],
+     [
+      "proc_type",
+      "raw"
+     ],
+     [
+      "obs_type",
+      "object"
+     ],
+     [
+      "dateobs_center",
+      "2014-04-28T18:00:00.000Z",
+      "2014-04-28T18:51:40.000Z"
+     ],
+     [
+      "dec_center",
+      -28.126013823449266,
+      -25.926013823449264
+     ],
+     [
+      "ra_center",
+      226.27787284784725,
+      228.77245019498733
+     ]
+    ]
+   }
+  },
+  "HEADER": {
+   "ra_center": "np.float64",
+   "md5sum": "str",
+   "dateobs_min": "str",
+   "exposure": "np.float64",
+   "archive_filename": "str",
+   "obs_type": "category",
+   "caldat": "datetime64",
+   "instrument": "category",
+   "proposal": "category",
+   "dec_center": "np.float64",
+   "release_date": "datetime64",
+   "proc_type": "category",
+   "file:ra_center": "np.float64",
+   "file:md5sum": "str",
+   "file:dateobs_min": "str",
+   "file:exposure": "np.float64",
+   "file:archive_filename": "str",
+   "file:obs_type": "category",
+   "file:caldat": "datetime64",
+   "file:instrument": "category",
+   "file:proposal": "category",
+   "file:dec_center": "np.float64",
+   "file:release_date": "datetime64",
+   "file:proc_type": "category"
   }
+ }
 ]

@@ -230,7 +230,8 @@ def test_second_identical_check_uses_cache(ok_two):
 
 def test_truncated_result_is_split(ok_two, ok_empty):
     # First answer fills the 5,000-row limit, so the executor splits the window
-    # in two and asks again: one half finds the exposure, the other is empty.
+    # in two and asks again: the earlier half is empty, the later half holds the
+    # exposure (its start, 09:57:57, lies in the later half of the window).
     header = {
         k: "str"
         for k in (
@@ -242,7 +243,7 @@ def test_truncated_result_is_split(ok_two, ok_empty):
         )
     }
     full = FakeResponse(200, [{"HEADER": header}] + [{}] * 5000)
-    c, t = checker(full, ok_two, ok_empty)
+    c, t = checker(full, ok_empty, ok_two)
     r = one(c, MID)
     assert r.decision is Decision.PASS and len(t.requests) == 3
 
