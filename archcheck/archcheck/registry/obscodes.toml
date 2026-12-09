@@ -1,32 +1,37 @@
 # archcheck source registry.
 #
-# One [[source]] per (obscode, adapter). Exactly one authoritative entry
-# (priority 0) per obscode and date range; fallbacks take priority 1, 2, ...
-# Contributors add entries with status = "proposed"; only MPC staff set
+# There is one [[source]] for each (obscode, adapter). There is exactly one
+# authoritative entry (priority 0) for each obscode and date range. Fallbacks
+# have priority 1, 2, ...
+# Contributors add entries with status = "proposed". Only MPC staff set
 # "shadow", "active", "suspended" or "retired".
 #
-# [[route]] rules decide, per observation, whether and where to check it.
-# They key on obscode + program code + observation date (absolute window
-# and/or age at receipt). Rules for an obscode are tried in file order and
-# the first match wins. Actions:
-#   check         against `sources` (adapter names; empty = all the obscode's
-#                 sources), authoritative first, fallbacks only while it is down
-#   exempt        accepted without an archive check (e.g. a survey's own live
-#                 pipeline, whose data cannot be in its archive yet)
-#   not_accepted  optionally with resubmit_after_age_days, which tells the
-#                 submitter when the data could be checked
-# An obscode with sources but no [[route]] gets one implicit rule,
-# "<obscode>:default", that checks every program against all its sources.
-# No matching rule, or a check rule with no active authoritative source
-# covering the date: NOT_ACCEPTED. Every result records the matched rule id.
+# [[route]] rules decide, for each observation, whether to check it and where.
+# They depend on obscode + program code + observation date (an absolute window,
+# an age at receipt, or both). The rules for an obscode are tried in file
+# order, and the first match wins. Actions:
+#   check         check against `sources` (adapter names; empty means all the
+#                 obscode's sources). The authoritative source is asked first.
+#                 Fallbacks are asked only while it is down.
+#   exempt        accept without an archive check. For example, a survey's own
+#                 live pipeline, whose data cannot be in its archive yet.
+#   not_accepted  optionally with resubmit_after_age_days. This tells the
+#                 submitter when the data could be checked.
+# An obscode may have sources but no [[route]]. Then it gets one implicit
+# rule, "<obscode>:default", that checks every program against all its
+# sources.
+# The result is NOT_ACCEPTED when no rule matches. It is also NOT_ACCEPTED
+# when a check rule has no active authoritative source that covers the date.
+# Every result records the id of the matched rule.
 #
-# SECURITY: program codes are self-asserted in submissions. An exempt rule is
-# only safe once the MPC binds program codes to authenticated submitters.
+# SECURITY: submitters state their own program codes in each submission. An
+# exempt rule is only safe once the MPC links program codes to authenticated
+# submitters.
 #
 # Examples (not active; obscodes, program codes and adapters are placeholders):
 #
-#   # ATLAS: the survey's own live submissions are exempt; anyone else's data,
-#   # or anything older than the archive horizon, is checked.
+#   # ATLAS: the survey's own live submissions are exempt. Data from anyone
+#   # else, and anything older than the archive horizon, is checked.
 #   [[route]]
 #   id           = "T08:survey-live"
 #   obscode      = "T08"
@@ -46,8 +51,8 @@
 #   action                  = "not_accepted"
 #   resubmit_after_age_days = 30
 #
-#   # Rubin: program code 1 checked against archive 1, program code 2 against
-#   # archive 2 (both authoritative, each selected by its own rule).
+#   # Rubin: program code 1 is checked against archive 1, and program code 2
+#   # against archive 2. Both are authoritative. Each is chosen by its own rule.
 #   [[route]]
 #   id       = "X05:prog1"
 #   obscode  = "X05"
@@ -70,8 +75,8 @@ adapter            = "noirlab_archive"
 role               = "authoritative"
 priority           = 0
 tier               = "public"
-# "active" here so the first pass is usable end to end; the MPC may prefer
-# "shadow" until the adapter has been validated against the live archive.
+# This is "active" so that the first pass can be used end to end. The MPC may
+# prefer "shadow" until the adapter has been validated against the live archive.
 status             = "active"
 coverage_start     = "2012-09-01"
 coverage_end       = "open"
@@ -87,8 +92,9 @@ adapter            = "datalab_nsc"
 role               = "fallback"
 priority           = 1
 tier               = "public"
-# Derived copy: consulted only while noirlab_archive is unreachable, and only
-# to confirm. Added to the first bundle with Matt's approval (2026-12-09).
+# A copy made from the archive. It is asked only while noirlab_archive is
+# unreachable, and only to confirm. Added to the first bundle with Matt's
+# approval (2026-12-09).
 status             = "active"
 coverage_start     = "2012-09-01"
 coverage_end       = "open"
@@ -103,10 +109,11 @@ adapter            = "cadc_ssois"
 role               = "fallback"
 priority           = 2
 tier               = "public"
-# Derived index: consulted only while noirlab_archive is unreachable, and only
-# to confirm. Third in the W84 order from the design (NOIRLab, NSC, SSOIS);
-# added with Matt's approval (2026-12-09). Its DECam index lags NOIRLab (at
-# COSMOS it ended 2026-01-05 when checked on 2026-12-09).
+# An index made from the archive. It is asked only while noirlab_archive is
+# unreachable, and only to confirm. It is third in the W84 order from the
+# design (NOIRLab, NSC, SSOIS). Added with Matt's approval (2026-12-09). Its
+# DECam index is behind NOIRLab. At COSMOS it ended 2026-01-05, when checked
+# on 2026-12-09.
 status             = "active"
 coverage_start     = "2012-09-01"
 coverage_end       = "open"

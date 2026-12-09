@@ -1,10 +1,11 @@
 # Archives: what archcheck can check, in what order, and what is wanted
 
-This page is for anyone who wants to know which archives archcheck can check
-against today, the order it asks them in, and where help is most useful. The
-source of truth is the registry, `archcheck/registry/obscodes.toml`; a test
-(`tests/unit/test_archives_doc.py`) fails if this page and the registry drift
-apart.
+This page answers three questions. Which archives can archcheck check against
+today? In what order does it ask them? Where is help most useful?
+
+The registry, `archcheck/registry/obscodes.toml`, is the source of truth. A
+test (`tests/unit/test_archives_doc.py`) fails if this page and the registry
+stop agreeing.
 
 Contents:
 
@@ -34,20 +35,24 @@ flowchart TD
 
 The rules behind the diagram:
 
-- **Only the official (authoritative) archive can reject.** If it answers and
-  the exposure is not there, the observation is rejected; data not yet in the
+- **Only the official (authoritative) archive can reject.** The official
+  archive is the primary archive that holds the data. If it answers and the exposure
+  is not there, the observation is rejected. Data that are not yet in the
   official archive cannot have come from it.
 - **Fallbacks only confirm, and only while the official archive cannot be
-  asked.** They are derived copies or indexes that lag the archive, so their
-  silence proves nothing. An outage never rejects anything.
-- **Times must be the UTC mid-time of the exposure.** A time that matches the
-  exposure start or end is rejected with a reason that says so; an offset
-  equal to TAI−UTC (35 to 37 s for DECam-era data) or TT−UTC (about 67 to
-  69 s) also gets a hint that the time may be in TAI or TT.
+  asked.** A fallback is a copy or an index made from the archive. Fallbacks
+  are updated later than the archive, so if a fallback finds nothing, this
+  proves nothing. An outage never rejects anything.
+- **Times must be the UTC mid-time of the exposure.** If a time matches the
+  start or the end of the exposure, it is rejected, and the reason says so.
+  Sometimes the offset is equal to TAI−UTC (35 to 37 s for DECam-era data) or
+  to TT−UTC (about 67 to 69 s). Then the result also has a hint that the time
+  may be in TAI or TT.
 - **Positions within 10 arcsec of a footprint edge count as covered**
-  (`Settings.edge_margin_deg`).
-- Observations are grouped by obscode, night and field, so a submission of
-  thousands of observations costs tens of archive queries, not thousands.
+  (`Settings.edge_margin_deg`). The footprint is the area of sky that an
+  exposure covers.
+- Observations are grouped by obscode, night and field. So a submission of
+  thousands of observations needs tens of archive queries, not thousands.
 
 ## 2. Archives with adapters today
 
@@ -59,13 +64,14 @@ The rules behind the diagram:
 
 Every other obscode is NOT_ACCEPTED until an adapter is registered for it.
 
-What each service is like in practice (all checked live on 2026-12-09):
+What each service is like in practice. All of this was checked live on
+2026-12-09.
 
 | Adapter | Holds | Lag behind the official archive | Query cost | Known quirks |
 | --- | --- | --- | --- | --- |
-| `noirlab_archive` | Every DECam exposure, including proprietary ones (metadata are public) | none: it is the archive | one query per night and field, about 1 s | the start-time field cannot be range-searched; times without a zone are read as UTC-7 (both handled) |
-| `datalab_nsc` | Public DECam InstCal CCD images in NSC DR2 | fixed snapshot (NSC DR2) | one query per night and field, about 2 s | the SIA interface to the same table misbehaved, so TAP is used |
-| `cadc_ssois` | DECam images in CADC's index | about 11 months at COSMOS | one query per observation position; up to about 7 MB for a deep field, because it ignores dates | mid-time truncated to whole seconds; footprint not exposed |
+| `noirlab_archive` | Every DECam exposure, including proprietary ones (metadata are public) | none: it is the archive | one query per night and field, about 1 s | the start-time field cannot be searched by range. Times without a time zone are read as UTC-7. Both are handled. |
+| `datalab_nsc` | Public DECam InstCal CCD images in NSC DR2 | fixed snapshot (NSC DR2) | one query per night and field, about 2 s | the SIA interface to the same table did not work correctly, so TAP is used |
+| `cadc_ssois` | DECam images in CADC's index | about 11 months at COSMOS | one query per observation position. Up to about 7 MB for a deep field, because it ignores dates. | mid-time is truncated to whole seconds. It does not give a footprint. |
 
 ## 3. Order of sources for W84 (DECam)
 
@@ -82,14 +88,15 @@ flowchart LR
 ```
 
 **What the order changes today, and what it does not.** While the official
-archive is down, every fallback is asked and the first one in priority order
-that confirms is credited (`decided_by`, and the cutout link that Part B will
-use). The order therefore does not change whether an observation passes, nor
-how many queries are made. It would start to matter for cost if the MPC chose
-to stop at the first confirming fallback; that is an open policy question
-(it would be a change to `archcheck/executor.py`).
+archive is down, archcheck asks every fallback. More than one fallback may
+confirm the observation. The first of these in priority order gets the credit.
+That fallback is named in `decided_by`, and its cutout link is the one that
+Part B will use. So the order does not change whether an observation passes.
+It also does not change how many queries are made. The order would matter for
+cost if the MPC chose to stop at the first fallback that confirms. That is an
+open policy question. It would need a change to `archcheck/executor.py`.
 
-**Why NSC before SSOIS.** Ranked on the criteria below:
+**Why NSC comes before SSOIS.** We ranked them on the criteria below:
 
 | Criterion | `datalab_nsc` | `cadc_ssois` |
 | --- | --- | --- |
@@ -100,20 +107,27 @@ to stop at the first confirming fallback; that is an open policy question
 | Freshness | fixed DR2 snapshot | updated, about 11 months behind at COSMOS |
 | Part B value | per-CCD cutout URL | link to the whole archive file |
 
-SSOIS can confirm exposures newer than NSC DR2, which is its main reason to be
-in the list.
+SSOIS can confirm exposures that are newer than NSC DR2. This is the main
+reason it is in the list.
 
-**To argue for a different order**, open an issue with the obscode, the
-sources and the reason, using these criteria: footprint precision, time
-precision, freshness, reliability (outages you have seen), cost to the
-service, and what each source offers for Part B. Evidence such as a known
-exposure one source has and another lacks is the most persuasive.
+**To argue for a different order**, open an issue. Give the obscode, the
+sources and the reason. Use these criteria:
+
+- footprint precision;
+- time precision;
+- freshness;
+- reliability (outages you have seen);
+- cost to the service;
+- what each source offers for Part B.
+
+The strongest evidence is a known exposure that one source has and another
+source does not have.
 
 ## 4. Archives we would like adapters for
 
-From the MPC's research survey (December 2026). Obscodes are from the MPC list
-where checked; check them again before registering an adapter. "Effort" is a
-rough guide.
+This list comes from the MPC's research survey (December 2026). Where we
+checked the obscodes, they come from the MPC list. Check them again before you
+register an adapter. "Effort" is only a rough guide.
 
 ### Survey archives (high volume of submissions)
 
@@ -148,19 +162,23 @@ rough guide.
 | ADAM::Precovery (Asteroid Institute) | NSC/DECam, ZTF, ATLAS, SkyMapper, Rubin alerts | today takes an orbit, not a point; a point-and-epoch query would make it usable |
 | Legacy Surveys DR10 CCD tables | W84, 695, V00 | downloadable per-CCD tables with corners and `mjd_obs`; an offline index |
 
-Surveys with no public exposure-level archive found (LS4, GOTO, WFST,
-BlackGEM, KMTNet, LINEAR, MOA, Subaru HSC, Tomo-e) cannot be checked until
-their teams publish one, or supply the MPC with a credential and an adapter.
+For some surveys we found no public archive at the level of single
+exposures: LS4, GOTO, WFST, BlackGEM, KMTNet, LINEAR, MOA, Subaru HSC and
+Tomo-e. These surveys cannot be checked until their teams publish such an
+archive. Another way is for a team to give the MPC a credential and an
+adapter.
 
 ## 5. How to help
 
-- **Write an adapter.** Start from `templates/adapter_template.py` and read
-  `CLAUDE.md` ("Hard rules for adapters"). Register it in
-  `archcheck/registry/obscodes.toml` with `status = "proposed"`; MPC staff
-  move it through `shadow` to `active`.
-- **Supply a fixture.** Each adapter needs one real exposure checked against
-  the live archive (`tests/fixtures/`), never an invented one.
-- **Suggest a reorder or a new fallback** as an issue, using the criteria in
-  section 3.
-- **Report archive behaviour** you have seen (outages, lag, field meanings):
-  the cassette READMEs under `tests/adapters/cassettes/` record what is known.
+- **Write an adapter.** An adapter is the code that queries one archive.
+  Start from `templates/adapter_template.py` and read `CLAUDE.md` ("Hard rules
+  for adapters"). Register the adapter in `archcheck/registry/obscodes.toml`
+  with `status = "proposed"`. MPC staff then move it through `shadow` to
+  `active`.
+- **Supply a fixture.** Each adapter needs one real exposure, checked against
+  the live archive (`tests/fixtures/`). Never invent one.
+- **Suggest a new order or a new fallback.** Open an issue and use the
+  criteria in section 3.
+- **Report archive behaviour** you have seen, such as outages, lag or the
+  meaning of fields. The cassette READMEs under `tests/adapters/cassettes/`
+  record what is known.

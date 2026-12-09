@@ -5,34 +5,37 @@ Endpoint used:        GET https://www.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/cadcbin/s
                       (the fixed-position search behind the "Comparison Images" links)
 Published rate limit: none published; 1 request/s, 1 at a time.
 
-SSOIS indexes image metadata from many archives, DECam included. It is a
-derived index that lags the NOIRLab Astro Data Archive (on 2026-12-09 its
-DECam holdings at COSMOS ended 2026-01-05), so it is a fallback: it can
-confirm an observation while the official archive is unreachable, and its
-misses never count.
+SSOIS is an index of image metadata from many archives, including DECam. The
+index is made from the NOIRLab Astro Data Archive and is behind it. On
+2026-12-09, its DECam data at COSMOS ended 2026-01-05. So SSOIS is a
+fallback. It can confirm an observation while the official archive is
+unreachable. If it finds nothing, this never counts.
 
 Conventions (checked live on 2026-12-09, see the cassette README):
 
-* The search takes ``pos=RA,Dec`` and ``telinst``, and returns every image of
-  that instrument that contains the position, over all dates. It ignores
-  ``epoch1``/``epoch2``, so the time window is applied here (that is the window
-  bound, not match filtering). The answer is bounded by position, instrument
-  and ``max_rows_per_query``; a deep field such as COSMOS gives ~25,000 rows
-  (6.8 MB).
-* ``Date/Time`` is the exposure MID-time in UTC, truncated to whole seconds
-  (07:58:24 for a mid-time of 07:58:24.506). Declared MID / UTC. Truncation
-  can cost a confirmation at the 1 s time tolerance, never a rejection.
-* ``Exptime`` is seconds. ``Image`` is "<file name> <md5>"; ``Datalink`` points
-  back to the NOIRLab archive.
-* SSOIS tests containment itself and gives no footprint. Each image is
-  reported with a zero-radius circle at the queried position: "this image
-  contains this point", which the core's edge margin then applies to. Groups
-  are therefore kept within ``max_region_deg`` (below the default margin).
-* An empty answer is the header line alone; a malformed request gets an
-  empty body.
+* The search takes ``pos=RA,Dec`` and ``telinst``. It returns every image from
+  that instrument that contains the position, for all dates. It ignores
+  ``epoch1``/``epoch2``, so this adapter applies the time window itself. This
+  is the window limit, not filtering of matches. The answer is bounded by
+  position, instrument and ``max_rows_per_query``. A deep field such as
+  COSMOS gives ~25,000 rows (6.8 MB).
+* ``Date/Time`` is the exposure MID-time in UTC, truncated to whole seconds.
+  For example, a mid-time of 07:58:24.506 is given as 07:58:24. The adapter
+  declares MID / UTC. Because of the truncation, a confirmation can be lost at
+  the 1 s time tolerance. It can never cause a rejection.
+* ``Exptime`` is in seconds. ``Image`` is "<file name> <md5>". ``Datalink``
+  points back to the NOIRLab archive.
+* SSOIS tests containment itself and gives no footprint. So each image is
+  reported as a circle of zero radius at the queried position. This means
+  "this image contains this point". The core then applies its edge margin
+  around that point. For this reason, groups are kept within
+  ``max_region_deg``, which is smaller than the default margin.
+* An empty answer is only the header line. A malformed request gets an empty
+  body.
 
-The ``userephem`` search, which would take a time window, returned empty
-bodies for every ephemeris format tried; its documentation section is gone.
+The ``userephem`` search would accept a time window. But it returned empty
+bodies for every ephemeris format we tried. Its section of the documentation
+no longer exists.
 """
 
 from __future__ import annotations
@@ -68,7 +71,7 @@ SECONDS_PER_DAY = 86_400.0
 
 
 class CadcSsoisAdapter(ArchiveAdapter):
-    """DECam images containing a position, from CADC SSOIS (derived index, fallback only)."""
+    """DECam images that contain a position, from CADC SSOIS (derived index, fallback only)."""
 
     name: ClassVar[str] = "cadc_ssois"
     obscodes: ClassVar[frozenset[str]] = frozenset({"W84"})
@@ -82,8 +85,8 @@ class CadcSsoisAdapter(ArchiveAdapter):
     max_concurrency: ClassVar[int] = 1
     max_rows_per_query: ClassVar[int] = 100_000
     max_window_days: ClassVar[float] = 1.0
-    # SSOIS answers for one point; keep each group well inside the 10-arcsec
-    # edge margin round it (diameter 0.005 deg = 18 arcsec).
+    # SSOIS answers for one point. Keep each group well inside the 10-arcsec
+    # edge margin around that point (diameter 0.005 deg = 18 arcsec).
     max_region_deg: ClassVar[float] = 0.005
     max_exptime_s: ClassVar[float] = 1200.0
 
@@ -93,17 +96,20 @@ class CadcSsoisAdapter(ArchiveAdapter):
     )
 
     def coverage(self, obscode: str) -> Coverage:
-        """DECam from 2012; the index lags, but misses never count."""
+        """DECam from 2012. The index is behind the archive, but if it finds nothing, this never counts."""
         return Coverage(start="2012-09-01", end=None)
 
     def build_params(self, region: SkyRegion) -> dict[str, str]:
-        """Query parameters for one position (public so tests can check them)."""
+        """Return the query parameters for one position.
+
+        This method is public so that tests can check them.
+        """
         return {"pos": f"{region.ra_deg!r},{region.dec_deg!r}", "telinst": TELINST}
 
     def find_exposures(
         self, obscode: str, window: TimeWindow, region: SkyRegion
     ) -> list[Exposure]:
-        """Return every DECam image containing the region's centre whose start is in ``window``."""
+        """Return every DECam image that contains the region's centre and starts in ``window``."""
         if obscode not in self.obscodes:
             raise ValueError(f"{self.name} does not serve {obscode}")
         text = self.http.request_text(
@@ -142,7 +148,8 @@ def _parse_tsv(text: str) -> list[dict[str, str]]:
 
 def _exposure(adapter: str, row: dict[str, str], region: SkyRegion) -> Exposure:
     if row["Telescope/Instrument"] != TELINST:
-        # The instrument filter is the server's; a stray row means it changed.
+        # The server applies the instrument filter. A row for another
+        # instrument means the server has changed.
         raise ArchiveAPIError(f"SSOIS returned {row['Telescope/Instrument']!r}")
     parts = row["Image"].split()
     if not parts or not row["Date/Time"]:
@@ -174,7 +181,10 @@ def _exposure(adapter: str, row: dict[str, str], region: SkyRegion) -> Exposure:
 
 
 def _start_in_window(exposure: Exposure, window: TimeWindow) -> bool:
-    """Whether the exposure may start in ``window``, allowing for the truncated mid-time."""
+    """Return True if the exposure may start in ``window``.
+
+    This allows for the truncated mid-time.
+    """
     try:
         mid = float(Time(exposure.time_native, format="isot", scale="utc").mjd)
     except ValueError as exc:
@@ -184,5 +194,5 @@ def _start_in_window(exposure: Exposure, window: TimeWindow) -> bool:
     start = mid - exposure.exptime_s / 2.0 / SECONDS_PER_DAY
     slack = (
         1.0 / SECONDS_PER_DAY
-    )  # mid-time truncated to whole seconds: keep a superset
+    )  # mid-time is truncated to whole seconds, so widen by 1 s
     return window.start_mjd - slack <= start <= window.end_mjd + slack

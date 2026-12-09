@@ -2,12 +2,13 @@
 
 Policy (decided with the MPC, Dec 2026):
 
-* The authoritative archive's answer decides whenever it can be asked.
+* When the authoritative archive can be asked, its answer decides.
 * Fallbacks are called only for groups where the authoritative source could
-  not be asked (unreachable, API failure, credential failure), and their
-  answers can only confirm, never reject.
-* A result that hits the row limit is split in time and re-asked, up to
-  ``Settings.max_split_depth`` times; beyond that the group is an API failure.
+  not be asked. This means it was unreachable, the API failed, or the
+  credential failed. A fallback answer can only confirm. It can never reject.
+* When a result reaches the row limit, the time window is split in two and
+  each half is asked again. This can happen up to ``Settings.max_split_depth``
+  times. After that, the group counts as an API failure.
 """
 
 from __future__ import annotations
@@ -32,7 +33,7 @@ from archcheck.registry import SourceEntry
 
 @dataclass
 class SourceAnswer:
-    """What one source said for one group (``exposures`` is None if it failed)."""
+    """What one source said for one group. ``exposures`` is None if the call failed."""
 
     entry: SourceEntry
     attempt: SourceAttempt
@@ -48,7 +49,7 @@ class GroupEvidence:
 
     @property
     def authoritative(self) -> SourceAnswer:
-        """The authoritative source's answer (always asked first)."""
+        """The authoritative source's answer. It is always asked first."""
         return self.answers[0]
 
 
@@ -72,8 +73,8 @@ def execute(
     Args:
         plan: From :func:`archcheck.planner.build_plan`.
         adapters: Adapter name -> instance.
-        settings: Tolerances; defaults if None.
-        cache: Optional cache of earlier answers (only successful answers are cached).
+        settings: Tolerances. If None, the defaults are used.
+        cache: Optional cache of earlier answers. Only successful answers are cached.
     """
     settings = settings or Settings()
     cache = cache if cache is not None else ExposureCache()
@@ -85,7 +86,7 @@ def execute(
             answer = _ask(entry, group, adapters, settings, cache)
             ev.answers.append(answer)
             if entry.role == "authoritative" and answer.exposures is not None:
-                break  # the official archive answered; fallbacks are not consulted
+                break  # the official archive answered, so do not ask the fallbacks
         evidence.append(ev)
     calls = sum(a.http.n_requests for a in adapters.values()) - calls_before
     return ExecutionResult(plan, evidence, calls)
@@ -139,7 +140,10 @@ def _ask(
 def _find_regions(
     adapter: ArchiveAdapter, group: QueryGroup, depth: int
 ) -> list[Exposure]:
-    """Ask once for the group, or once per sub-region if the adapter's region limit is smaller."""
+    """Ask once for the group.
+
+    If the adapter's region limit is smaller than the group, ask once per sub-region.
+    """
     if 2.0 * group.region.radius_deg <= adapter.max_region_deg:
         return _find_split(adapter, group, group.window, depth)
     seen: dict[tuple[str, str | None], Exposure] = {}

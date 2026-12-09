@@ -1,11 +1,12 @@
 """Time-scale handling and mid-time classification.
 
 The MPC requires reported times to be the UTC mid-time of the exposure.
-Archives report times in their own scale (UTC, TAI, TT) and convention
-(exposure start or mid). This module is the only place those are converted.
+Archives report times in their own time scale (UTC, TAI, TT). They also use
+their own convention: the time is either the exposure start or the mid-time.
+This module is the only place where these times are converted.
 
-All arithmetic is done on TAI MJD floats, so intervals across a leap second
-come out right.
+All arithmetic uses TAI MJD floats. TAI has no leap seconds, so intervals
+that cross a leap second are correct.
 """
 
 from __future__ import annotations
@@ -91,7 +92,7 @@ def classify(
 
 
 def timescale_hint(offset_from_mid_s: float, mjd_utc: float, tolerance_s: float) -> str:
-    """Name a likely time-scale mistake behind an offset, or return ''."""
+    """Name the time-scale mistake that probably caused an offset, or return ''."""
     t = Time(mjd_utc, format="mjd", scale="utc")
     tai_utc = float((t.tai.mjd - t.mjd) * SECONDS_PER_DAY)
     tt_utc = tai_utc + 32.184

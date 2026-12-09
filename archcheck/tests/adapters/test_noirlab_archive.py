@@ -29,8 +29,9 @@ def adapter(*responses):
 
 
 def test_parses_live_answer_and_applies_start_window():
-    # The live answer holds five exposures by mid-time; the two starting at
-    # 08:12:40 and 08:17:22 lie after the window's end, so three remain.
+    # The live answer holds five exposures, selected by mid-time. The two that
+    # start at 08:12:40 and 08:17:22 lie after the end of the window. So three
+    # remain.
     a, _t = adapter(live())
     exps = a.find_exposures("W84", WINDOW, REGION)
     assert sorted(e.exposure_id for e in exps) == [
@@ -63,7 +64,7 @@ def test_request_is_bounded_and_uses_explicit_utc_mid_time_range():
     fields = {s[0]: s[1:] for s in req["json"]["search"]}
     assert fields["instrument"] == ["decam"] and fields["proc_type"] == ["raw"]
     assert fields["obs_type"] == ["object"]
-    # dateobs_min cannot be range-searched (HTTP 400); naive times are read as UTC-7.
+    # dateobs_min cannot be searched by range (HTTP 400). Times without a zone are read as UTC-7.
     assert "dateobs_min" not in fields
     lo, hi = fields["dateobs_center"]
     assert lo.endswith("Z") and hi.endswith("Z")

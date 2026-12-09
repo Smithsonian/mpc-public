@@ -1,7 +1,9 @@
 """Footprint containment with an edge margin.
 
-A position counts as covered when it is inside the footprint, or outside it
-by no more than ``margin_deg`` (to absorb WCS error at chip edges).
+A position counts as covered when it is inside the footprint. It also counts
+as covered when it is outside, but by no more than ``margin_deg``. The margin
+allows for WCS errors at chip edges. (WCS is the mapping from pixels to sky
+coordinates.)
 """
 
 from __future__ import annotations

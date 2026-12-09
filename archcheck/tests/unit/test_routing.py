@@ -1,8 +1,8 @@
 """Routing on obscode + program code + observation date + age at receipt.
 
-The ATLAS and Rubin registries here are illustrations of Matt's cases
-(Dec 9 2026). Obscodes, program codes and adapter names are placeholders,
-not real MPC assignments.
+The ATLAS and Rubin registries here are examples of Matt's cases
+(Dec 9 2026). The obscodes, program codes and adapter names are placeholders.
+They are not real MPC assignments.
 """
 
 from datetime import UTC, datetime, timedelta
@@ -38,7 +38,7 @@ def source(code, adapter, role="authoritative", priority=0, **kw):
 
 
 class FakeArchive(ArchiveAdapter):
-    """Returns one MID-time exposure at whatever reported time it is told."""
+    """Return one MID-time exposure at the reported time it is given."""
 
     name: ClassVar[str] = "fake"
     obscodes: ClassVar[frozenset[str]] = frozenset()

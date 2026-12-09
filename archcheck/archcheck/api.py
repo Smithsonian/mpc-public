@@ -1,4 +1,7 @@
-"""Public entry points. Every level runs the same plan -> execute -> decide pipeline."""
+"""Public entry points.
+
+Every level runs the same three steps: plan, then execute, then decide.
+"""
 
 from __future__ import annotations
 
@@ -34,7 +37,10 @@ class Checker:
         adapters: Mapping[str, ArchiveAdapter] | None = None,
         settings: Settings | None = None,
     ) -> None:
-        """Create a checker; by default the packaged registry and one instance of each adapter."""
+        """Create a checker.
+
+        By default it uses the packaged registry and one instance of each adapter.
+        """
         self.registry = registry or load_registry()
         self.settings = settings or Settings()
         self.adapters: dict[str, ArchiveAdapter] = (
@@ -55,8 +61,8 @@ class Checker:
     ) -> BatchResult:
         """Check many tracklets with the fewest archive calls.
 
-        ``now`` is the check time; ``received`` is when the MPC received the
-        submission, used by age-based routing rules (defaults to ``now``).
+        ``now`` is the check time. ``received`` is when the MPC received the
+        submission. Age-based routing rules use it. By default it is ``now``.
         """
         if part is not Part.A:
             raise NotImplementedError("only Part A exists so far")

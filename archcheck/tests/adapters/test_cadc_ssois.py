@@ -86,7 +86,8 @@ def test_changed_header_raises():
 
 
 def test_other_instrument_row_raises_rather_than_dropping():
-    body = TSV.replace("CTIO-4m/DECam", "WISE", 2)  # header has none; first row changes
+    # The header does not contain this text, so only the first row changes.
+    body = TSV.replace("CTIO-4m/DECam", "WISE", 2)
     a, _ = ssois(FakeResponse(200, raw_text=body))
     with pytest.raises(ArchiveAPIError):
         a.find_exposures("W84", WINDOW, POINT)

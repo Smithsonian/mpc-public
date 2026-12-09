@@ -1,4 +1,7 @@
-"""Offline test helpers: a transport that replays canned responses and records requests."""
+"""Offline test helpers.
+
+The main helper is a transport that replays prepared responses and records requests.
+"""
 
 from __future__ import annotations
 
@@ -37,7 +40,7 @@ class FakeResponse:
 
 @dataclass
 class FakeTransport:
-    """Each call pops the next item: a FakeResponse, or an exception to raise."""
+    """Each call takes the next item from the list: a FakeResponse, or an exception to raise."""
 
     queue: list[Any] = field(default_factory=list)
     repeat_last: bool = False

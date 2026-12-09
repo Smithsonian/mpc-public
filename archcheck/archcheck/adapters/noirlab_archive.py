@@ -7,32 +7,34 @@ Published rate limit: none published; 1 request/s, 1 at a time.
 
 Conventions (checked against the live archive on 2026-12-09, see the cassette README):
 
-* ``dateobs_min`` of a raw single-exposure file is the header DATE-OBS, which for
-  DECam is the shutter-open time in UTC (header TIMESYS = UTC). It is returned
-  with a ``Z`` suffix. Declared START / UTC.
+* For a raw single-exposure file, ``dateobs_min`` is the header DATE-OBS. For
+  DECam this is the time the shutter opened, in UTC (header TIMESYS = UTC). It
+  is returned with a ``Z`` suffix. The adapter declares START / UTC.
 * ``dateobs_center`` is the mid-time and ``dateobs_max`` the end
   (``dateobs_min + exposure``).
 * ``exposure`` is the exposure time in seconds (header EXPTIME).
-* ``ra_center`` / ``dec_center`` of a raw file are the pointing centre. The
+* For a raw file, ``ra_center`` / ``dec_center`` are the pointing centre. The
   footprint is the DECam field as a circle of radius ``FOV_RADIUS_DEG``
-  (footprint_precision = "exposure"). CCD-level footprints from HDU records
-  are a later step.
+  (footprint_precision = "exposure"). Footprints at CCD level, from HDU
+  records, are a later step.
 
-Two server quirks shape the query (both found live, 2026-12-09):
+Two unusual server behaviours shape the query. Both were found live on
+2026-12-09:
 
-* ``dateobs_min`` is searchable only as a string, so a range on it is refused
-  (HTTP 400, ``BADQUERY``). The query therefore ranges over ``dateobs_center``,
-  a real datetime field, using a window wide enough to hold the mid-time of
-  every exposure whose start lies in the requested window. Rows whose start
-  falls outside the requested window are then left out: that applies the
-  window the server cannot apply, it is not match filtering.
-* A timestamp without a zone is read as Tucson local time (UTC-7), and the
-  search then silently answers with the wrong rows or none. Every timestamp
-  sent carries an explicit ``Z``.
+* ``dateobs_min`` can only be searched as a string. So the server refuses a
+  range on it (HTTP 400, ``BADQUERY``). Instead, the query searches a range on
+  ``dateobs_center``, which is a real datetime field. The window is wide
+  enough to hold the mid-time of every exposure whose start lies in the
+  requested window. Then the adapter leaves out rows whose start falls
+  outside the requested window. This applies the window that the server
+  cannot apply. It is not filtering of matches.
+* A timestamp without a time zone is read as Tucson local time (UTC-7). The
+  search then answers with the wrong rows or with no rows, and gives no
+  warning. So every timestamp that is sent has an explicit ``Z``.
 
-The query asks for raw object exposures in that window whose pointing lies
-within the region grown by the field radius, so every exposure whose field
-could touch the region is returned.
+The query asks for raw object exposures in that window. The pointing must lie
+within the region, made larger by the field radius. So the query returns
+every exposure whose field could touch the region.
 """
 
 from __future__ import annotations
@@ -57,9 +59,10 @@ from archcheck.models import Footprint
 BASE_URL = "https://astroarchive.noirlab.edu"
 FIND_PATH = "/api/adv_search/find/"
 FOV_RADIUS_DEG = 1.1
-# Longest exposure the mid-time search allows for. The search reaches this
-# exposure's half-length beyond the window, so no exposure of up to this length
-# whose start lies in the window can be missed. Generous for DECam on purpose.
+# Longest exposure that the mid-time search allows for. The search extends
+# beyond the window by half of this length. So it cannot miss an exposure of up
+# to this length whose start lies in the window. The value is larger than DECam
+# needs, on purpose.
 LONGEST_EXPTIME_S = 3600.0
 
 OUTFIELDS = [
@@ -104,8 +107,11 @@ class NoirlabArchiveAdapter(ArchiveAdapter):
         return Coverage(start="2012-09-01", end=None)
 
     def build_query(self, window: TimeWindow, region: SkyRegion) -> dict[str, Any]:
-        """The JSON body for one bounded search (public so tests can check bounds)."""
-        # Mid-time of an exposure starting in [start, end] lies in
+        """Return the JSON body for one bounded search.
+
+        This method is public so that tests can check the bounds.
+        """
+        # If an exposure starts in [start, end], its mid-time lies in
         # [start, end + exptime / 2].
         c0 = _utc_iso(window.start_mjd)
         c1 = _utc_iso(window.end_mjd + LONGEST_EXPTIME_S / 2.0 / 86400.0)
@@ -124,14 +130,14 @@ class NoirlabArchiveAdapter(ArchiveAdapter):
             ra_lo, ra_hi = region.ra_deg - half_width, region.ra_deg + half_width
             if half_width < 180.0 and ra_lo >= 0.0 and ra_hi <= 360.0:
                 search.append(["ra_center", ra_lo, ra_hi])
-            # Ranges that wrap RA 0/360 are left unconstrained in RA; the query is
-            # still bounded by time, declination and the row limit.
+            # Ranges that wrap past RA 0/360 get no RA limit. The query is still
+            # bounded by time, declination and the row limit.
         return {"outfields": OUTFIELDS, "search": search}
 
     def find_exposures(
         self, obscode: str, window: TimeWindow, region: SkyRegion
     ) -> list[Exposure]:
-        """Return every raw DECam exposure starting in ``window`` whose field may touch ``region``."""
+        """Return every raw DECam exposure that starts in ``window`` and whose field may touch ``region``."""
         if obscode not in self.obscodes:
             raise ValueError(f"{self.name} does not serve {obscode}")
         body = self.build_query(window, region)
@@ -153,7 +159,8 @@ class NoirlabArchiveAdapter(ArchiveAdapter):
         ra, dec = row.get("ra_center"), row.get("dec_center")
         fname = row.get("archive_filename") or ""
         if start is None or exptime is None or ra is None or dec is None or not fname:
-            # Never drop a row silently: a dropped exposure could reject real data.
+            # Never drop a row without telling anyone. A dropped exposure could
+            # reject real data.
             raise ArchiveAPIError(
                 f"row missing time, exposure, pointing or filename: {row.get('md5sum')}"
             )
@@ -179,7 +186,11 @@ class NoirlabArchiveAdapter(ArchiveAdapter):
 
 
 def _rows(data: Any) -> list[dict[str, Any]]:
-    """Validate the response shape: a list whose first item holds HEADER, then one dict per row."""
+    """Check the response shape.
+
+    The response must be a list. Its first item holds HEADER. Then there is one
+    dict per row.
+    """
     if (
         not isinstance(data, list)
         or not data
@@ -209,7 +220,10 @@ def _rows(data: Any) -> list[dict[str, Any]]:
 
 
 def _utc_iso(mjd: float) -> str:
-    """An ISO timestamp with an explicit UTC zone: naive ones are read as UTC-7."""
+    """Return an ISO timestamp with an explicit UTC zone.
+
+    The archive reads a timestamp without a zone as UTC-7.
+    """
     return str(Time(mjd, format="mjd", scale="utc").isot) + "Z"
 
 

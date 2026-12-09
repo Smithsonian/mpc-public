@@ -1,8 +1,8 @@
 """Live checks of the W84 fallbacks (NSC via TAP, CADC SSOIS). Nightly only: -m integration.
 
-The fixture test cannot reach these adapters: the Checker consults a fallback only
-while the official archive is down. These ask the adapters directly for the
-noirlab_archive fixture exposure (NSC DR2 holds it as an InstCal product).
+The fixture test cannot reach these adapters, because the Checker asks a fallback
+only while the official archive is down. So these tests ask the adapters directly
+for the noirlab_archive fixture exposure. NSC DR2 holds it as an InstCal product.
 """
 
 import pytest
@@ -24,7 +24,7 @@ def test_nsc_returns_the_ccd_covering_the_fixture_position():
         exps = a.find_exposures(
             "W84", window, SkyRegion(ra_deg=RA, dec_deg=DEC, radius_deg=0)
         )
-    except SourceUnavailable as exc:  # Data Lab's database drops out now and then
+    except SourceUnavailable as exc:  # Data Lab's database is sometimes down
         pytest.skip(f"NSC SIA unavailable: {exc}")
     found = {(e.exposure_id, e.ccd) for e in exps}
     assert ("c4d_140428_080931_ooi_VR_v1", "26") in found, sorted(found)

@@ -21,7 +21,7 @@ DEFAULT_CREDENTIALS = Path("~/.config/archcheck/credentials.toml")
 
 
 def user_agent() -> str:
-    """User-Agent sent to every archive. Contact can be set with ``ARCHCHECK_CONTACT``."""
+    """User-Agent sent to every archive. Set the contact with ``ARCHCHECK_CONTACT``."""
     contact = os.environ.get(
         "ARCHCHECK_CONTACT", "https://github.com/Smithsonian/mpc-public"
     )
@@ -49,7 +49,7 @@ def resolve_credential(name: str) -> str | None:
 
 @dataclass(frozen=True)
 class Settings:
-    """Tolerances and policy knobs. Defaults are starting points for the MPC to tune."""
+    """Tolerances and policy settings. The defaults are starting values that the MPC can tune."""
 
     time_tolerance_s: float = 1.0
     edge_margin_deg: float = 10.0 / 3600.0

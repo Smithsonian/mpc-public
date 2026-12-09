@@ -75,8 +75,8 @@ def test_offset_sign_and_size():
 
 
 def test_exposure_across_leap_second():
-    # 2016-12-31T23:59:60 was a leap second: a 10 s exposure starting at 23:59:55
-    # has its mid at 23:59:60 UTC.
+    # 2016-12-31T23:59:60 was a leap second. So a 10 s exposure that starts at
+    # 23:59:55 has its mid-time at 23:59:60 UTC.
     t = exposure_times(exp("2016-12-31T23:59:55", exptime=10.0))
     assert t.mid_utc.startswith("2016-12-31T23:59:60")
     end_tai = t.start_tai_mjd + 10.0 / 86400

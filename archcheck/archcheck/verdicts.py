@@ -1,19 +1,26 @@
-"""Part A decision rules and roll-ups. This is MPC policy; adapters never import it.
+"""Part A decision rules, and the combined results for tracklets and batches.
+
+This module is MPC policy. Adapters never import it.
 
 Rules (decided with the MPC, Dec 2026):
 
-* Routing (registry rules on obscode + program code + observation date + age at
-  receipt) comes first: an ``exempt`` rule gives EXEMPT; a ``not_accepted``
-  rule, no matching rule, or no active authoritative source for the date gives
-  NOT_ACCEPTED. Every result records the matched rule id in ``route``.
-* The authoritative archive answered:
+* Routing comes first. Routing uses the registry rules on obscode + program
+  code + observation date + age at receipt.
+    - An ``exempt`` rule gives EXEMPT.
+    - A ``not_accepted`` rule gives NOT_ACCEPTED. So does a case with no
+      matching rule, or with no active authoritative source for the date.
+    - Every result records the id of the matched rule in ``route``.
+* If the authoritative archive answered, the first case that applies gives
+  the result:
     - an exposure covers the position and its UTC mid-time matches: PASS / MID_MATCH;
-    - otherwise a covering exposure whose start or end matches: REJECT / START_TIME or END_TIME;
-    - otherwise a covering exposure that was open at the reported time: REJECT / TIME_MISMATCH;
-    - otherwise: REJECT / NO_EXPOSURE. No allowance for ingest lag.
-* The authoritative archive could not be asked: a fallback MID match gives PASS;
-  anything else is UNVERIFIED (SOURCE_DOWN, API_ERROR or CREDENTIAL_FAILED).
-  A fallback's miss never counts against the observation.
+    - a covering exposure's start or end matches: REJECT / START_TIME or END_TIME;
+    - a covering exposure was open at the reported time: REJECT / TIME_MISMATCH;
+    - in every other case: REJECT / NO_EXPOSURE. There is no allowance for
+      ingest lag (the delay before new data appear in the archive).
+* If the authoritative archive could not be asked, a MID match from a fallback
+  gives PASS. Anything else is UNVERIFIED (SOURCE_DOWN, API_ERROR or
+  CREDENTIAL_FAILED). If a fallback finds nothing, this never counts against
+  the observation.
 """
 
 from __future__ import annotations
@@ -74,7 +81,10 @@ def best_match(
     settings: Settings,
     _times: dict[int, ExposureTimes] | None = None,
 ) -> ExposureMatch | None:
-    """The covering exposure that best explains the reported time, or None if none covers the position."""
+    """Return the covering exposure that best explains the reported time.
+
+    Return None if no exposure covers the position.
+    """
     times_cache = _times if _times is not None else {}
     reported_tai = utc_mjd_to_tai_mjd(obs.mjd_utc)
     best: tuple[tuple[int, float], ExposureMatch] | None = None
@@ -176,7 +186,7 @@ def decide(
     settings: Settings | None = None,
     now: datetime | None = None,
 ) -> dict[str, ObservationResult]:
-    """Decide every observation in an executed plan. Returns obs_id -> result."""
+    """Decide every observation in an executed plan. Return a mapping obs_id -> result."""
     settings = settings or Settings()
     now = now or datetime.now(UTC)
     stamp = {
@@ -236,7 +246,16 @@ def _not_accepted_hint(route: Route | None) -> tuple[str, str | None]:
 def roll_up_tracklet(
     tracklet: Tracklet, results: dict[str, ObservationResult]
 ) -> TrackletResult:
-    """EXEMPT if every observation is exempt; PASS if all pass or are exempt; REJECT if any is rejected; then NOT_ACCEPTED; else UNVERIFIED."""
+    """Combine the observation results into one tracklet decision.
+
+    The first rule that applies gives the decision:
+
+    1. EXEMPT if every observation is exempt.
+    2. PASS if every observation passes or is exempt.
+    3. REJECT if any observation is rejected.
+    4. NOT_ACCEPTED if any observation is not accepted.
+    5. UNVERIFIED in every other case.
+    """
     obs_results = tuple(results[o.obs_id] for o in tracklet.observations)
     decisions = {r.decision for r in obs_results}
     if decisions == {Decision.EXEMPT}:

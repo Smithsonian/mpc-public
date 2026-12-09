@@ -1,4 +1,7 @@
-"""End to end: plan -> execute -> decide, with the DECam adapter on canned responses."""
+"""End-to-end tests: plan, then execute, then decide.
+
+The DECam adapter runs on prepared responses.
+"""
 
 import json
 from datetime import UTC, datetime
@@ -229,9 +232,9 @@ def test_second_identical_check_uses_cache(ok_two):
 
 
 def test_truncated_result_is_split(ok_two, ok_empty):
-    # First answer fills the 5,000-row limit, so the executor splits the window
-    # in two and asks again: the earlier half is empty, the later half holds the
-    # exposure (its start, 09:57:57, lies in the later half of the window).
+    # The first answer fills the 5,000-row limit. So the executor splits the
+    # window in two and asks again. The earlier half is empty. The later half
+    # holds the exposure, because its start (09:57:57) lies in that half.
     header = {
         k: "str"
         for k in (

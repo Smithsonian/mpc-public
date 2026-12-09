@@ -1,8 +1,8 @@
 """In-memory cache of successful adapter answers.
 
-Exposure metadata do not change once archived, so a positive answer can be
-reused. Keys are (adapter, obscode, window, region). A persistent cache keyed
-by exposure ID is a later step.
+Exposure metadata do not change after they are archived. So a positive answer
+can be used again. Keys are (adapter, obscode, window, region). A later step
+will add a persistent cache, with exposure ID as the key.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from archcheck.models import Exposure
 
 
 class ExposureCache:
-    """Small LRU cache."""
+    """Small LRU cache. When it is full, it drops the least recently used answer."""
 
     def __init__(self, maxsize: int = 10_000) -> None:
         """Create an empty cache holding at most ``maxsize`` answers."""

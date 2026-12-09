@@ -4,9 +4,14 @@ Archive documentation: <URL>          # TODO: required
 Endpoint used:        <URL>           # TODO: required
 Published rate limit: <value or "none published">  # TODO: required
 
-Copy this file to archcheck/adapters/<archive_name>.py, fill in every TODO,
-add it to ADAPTER_CLASSES in archcheck/adapters/__init__.py, add a registry
-entry (status = "proposed") and a fixture file. See CLAUDE.md for the rules.
+To use this template:
+
+1. Copy this file to archcheck/adapters/<archive_name>.py.
+2. Fill in every TODO.
+3. Add the class to ADAPTER_CLASSES in archcheck/adapters/__init__.py.
+4. Add a registry entry (status = "proposed") and a fixture file.
+
+See CLAUDE.md for the rules.
 """
 
 from __future__ import annotations
@@ -35,7 +40,7 @@ class TODOArchiveAdapter(ArchiveAdapter):
     exptime_unit: ClassVar[str] = "s"
     footprint_precision: ClassVar[str] = "ccd"  # ccd | exposure | pointing | server
 
-    # --- courtesy -------------------------------------------------------------
+    # --- polite use of the archive -------------------------------------------
     rate_limit_per_s: ClassVar[float] = 1.0
     max_concurrency: ClassVar[int] = 1
     max_rows_per_query: ClassVar[int] = 10_000
@@ -49,17 +54,18 @@ class TODOArchiveAdapter(ArchiveAdapter):
 
     def coverage(self, obscode: str) -> Coverage:
         """Return the date range this source serves for obscode."""
-        # TODO: static range, or query the archive's status/version endpoint.
+        # TODO: return a fixed range, or query the archive's status/version endpoint.
         raise NotImplementedError
 
     def find_exposures(
         self, obscode: str, window: TimeWindow, region: SkyRegion
     ) -> list[Exposure]:
-        """Return every exposure (or CCD) whose start is in window and footprint meets region.
+        """Return every exposure (or CCD) whose start is in window and footprint overlaps region.
 
-        Native times only; no filtering by match quality; no verdicts.
-        Raise SourceUnavailable, CredentialError or ArchiveAPIError on failure,
-        and ResultTruncated if the row limit is hit. Never return [] on error.
+        Return native times only. Do not filter by match quality. Do not return
+        verdicts. On failure, raise SourceUnavailable, CredentialError or
+        ArchiveAPIError. Raise ResultTruncated if the row limit is reached.
+        Never return [] on error.
         """
         # TODO: build ONE bounded query from window and region.
         # data = self.http.request_json("GET", url, params=...)

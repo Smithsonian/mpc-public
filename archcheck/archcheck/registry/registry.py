@@ -1,23 +1,34 @@
 """Load and query the registry: archive sources plus routing rules.
 
-Two kinds of entry:
+There are two kinds of entry:
 
-* ``[[source]]``: one per (obscode, adapter). Says which archive an adapter
-  reads, its role (authoritative or fallback), status and date coverage.
-* ``[[route]]``: ordered rules per obscode that decide, for one observation,
-  whether and where to check it. A rule matches on program code(s), an
-  optional observation-date window and an optional age window measured from
-  the time the MPC received the submission. The first matching rule wins.
-  Its action is ``check`` (against named sources, or all of the obscode's
-  sources), ``exempt`` (accepted without an archive check, e.g. a survey's own
-  live pipeline) or ``not_accepted``.
+* ``[[source]]``: one per (obscode, adapter). It says which archive an adapter
+  reads. It also gives the role (authoritative or fallback), the status and
+  the date coverage.
+* ``[[route]]``: an ordered list of rules for each obscode. For one
+  observation, the rules decide whether to check it and where. A rule can
+  match on:
 
-An obscode with sources but no ``[[route]]`` gets one implicit rule,
-``<obscode>:default``, that checks every program against all its sources.
-An observation that matches no rule is NOT_ACCEPTED.
+  - program code(s);
+  - an optional window of observation dates;
+  - an optional window of age. Age is measured back from the time the MPC
+    received the submission.
 
-Program codes are self-asserted in submissions. An ``exempt`` rule is only as
-safe as the MPC's binding of program codes to authenticated submitters.
+  The first matching rule wins. Its action is one of:
+
+  - ``check``: check against the named sources, or against all the sources of
+    the obscode;
+  - ``exempt``: accept without an archive check, for example a survey's own
+    live pipeline;
+  - ``not_accepted``.
+
+An obscode may have sources but no ``[[route]]``. Then it gets one implicit
+rule, ``<obscode>:default``, that checks every program against all its
+sources. An observation that matches no rule is NOT_ACCEPTED.
+
+Submitters state their own program codes in each submission. So an ``exempt``
+rule is only as safe as the link that the MPC makes between program codes and
+authenticated submitters.
 """
 
 from __future__ import annotations
@@ -200,7 +211,10 @@ class Registry(BaseModel):
     def accepted_sources(
         self, obscode: str, day: date, rule: RouteRule | None = None
     ) -> list[SourceEntry]:
-        """Active entries for ``obscode`` on ``day`` (limited to ``rule``'s sources), authoritative first."""
+        """Return the active entries for ``obscode`` on ``day``, authoritative first.
+
+        If ``rule`` names sources, only those sources are returned.
+        """
         hits = [
             s
             for s in self.source
@@ -250,7 +264,7 @@ def _overlap(a: SourceEntry, b: SourceEntry) -> bool:
 
 
 def load_registry(path: Path | str | None = None) -> Registry:
-    """Load a registry file; the packaged one by default."""
+    """Load a registry file. By default, load the packaged one."""
     if path is None:
         return _packaged()
     with Path(path).open("rb") as fh:

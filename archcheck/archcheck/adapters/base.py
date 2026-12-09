@@ -1,9 +1,9 @@
 """Adapter base class, shared HTTP client and the errors adapters raise.
 
-Adapters report what an archive says; they never decide verdicts. On any
-failure they raise. An empty list means only "the archive answered and holds
-nothing here", which can reject real data, so it must never stand in for an
-error.
+Adapters report what an archive says. They never decide verdicts. On any
+failure they raise an error. An empty list means only "the archive answered
+and holds nothing here". An empty list can reject real data. So an adapter
+must never return an empty list in place of an error.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ __all__ = [
 
 
 class AdapterError(Exception):
-    """Base for all adapter failures."""
+    """Base class for all adapter failures."""
 
 
 class SourceUnavailable(AdapterError):
@@ -46,11 +46,14 @@ class CredentialError(AdapterError):
 
 
 class ArchiveAPIError(AdapterError):
-    """The archive answered, but not in a form we can trust (4xx, bad body, changed schema)."""
+    """The archive answered, but not in a form we can trust.
+
+    Examples: a 4xx status, a bad body, or a changed schema.
+    """
 
 
 class ResultTruncated(AdapterError):
-    """The answer hit the row limit; the caller should split the query."""
+    """The answer reached the row limit. The caller should split the query."""
 
 
 # --------------------------------------------------------------------------
@@ -59,7 +62,7 @@ class ResultTruncated(AdapterError):
 
 
 class Response(Protocol):
-    """The subset of ``requests.Response`` the client uses."""
+    """The part of ``requests.Response`` that the client uses."""
 
     status_code: int
     headers: Any
@@ -84,8 +87,9 @@ def _requests_transport(method: str, url: str, **kwargs: Any) -> Response:
 class HttpClient:
     """Rate-limited HTTP client with retries, timeouts and the MPC User-Agent.
 
-    Every adapter request goes through this client. ``transport`` and ``sleep``
-    are injectable so tests can replay recorded responses without a network.
+    Every adapter request goes through this client. Tests can pass their own
+    ``transport`` and ``sleep``. This lets tests replay recorded responses
+    without a network.
     """
 
     rate_limit_per_s: float = 1.0
@@ -137,7 +141,7 @@ class HttpClient:
         params: dict[str, Any] | None = None,
         headers: dict[str, str] | None = None,
     ) -> str:
-        """Send one request and return the body as text (for VOTable/XML services).
+        """Send one request and return the body as text. Use this for VOTable/XML services.
 
         Raises the same errors as :meth:`request_json`.
         """
@@ -209,7 +213,7 @@ def _retry_after(headers: Any) -> float | None:
 
 
 class ArchiveAdapter(ABC):
-    """Base class for one archive. Subclasses fill in the class attributes and two methods."""
+    """Base class for one archive. Subclasses set the class attributes and write two methods."""
 
     name: ClassVar[str]
     obscodes: ClassVar[frozenset[str]]
@@ -255,4 +259,7 @@ class ArchiveAdapter(ABC):
     def find_exposures(
         self, obscode: str, window: TimeWindow, region: SkyRegion
     ) -> list[Exposure]:
-        """Return every exposure (or CCD) whose start lies in ``window`` and whose footprint meets ``region``."""
+        """Return every exposure (or CCD) that meets both conditions.
+
+        The start lies in ``window``, and the footprint overlaps ``region``.
+        """

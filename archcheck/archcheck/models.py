@@ -1,8 +1,9 @@
 """Typed records for inputs, exposures, evidence and results.
 
-Times inside archcheck are carried as ISO strings in an explicit time scale
-plus an MJD(UTC) float for arithmetic. Conversion lives in
-:mod:`archcheck.timing`; nothing here converts time scales.
+Inside archcheck, each time is stored in two forms. One is an ISO string in a
+stated time scale. The other is an MJD(UTC) float, used for arithmetic. All
+conversion is in :mod:`archcheck.timing`. Nothing in this module converts time
+scales.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class Decision(StrEnum):
-    """Top-level outcome for one observation."""
+    """The main outcome for one observation."""
 
     PASS = "PASS"
     REJECT = "REJECT"
@@ -24,7 +25,7 @@ class Decision(StrEnum):
 
 
 class Reason(StrEnum):
-    """Reason code underneath a decision."""
+    """The reason code that explains a decision."""
 
     MID_MATCH = "MID_MATCH"
     NO_EXPOSURE = "NO_EXPOSURE"
@@ -64,7 +65,7 @@ class _Frozen(BaseModel):
 
 
 class Observation(_Frozen):
-    """One reported observation. ``time_utc`` is the reported (claimed mid) time."""
+    """One reported observation. ``time_utc`` is the reported time (the claimed mid-time)."""
 
     obs_id: str
     obscode: str
@@ -93,7 +94,7 @@ class Tracklet(_Frozen):
 
 
 class TimeWindow(_Frozen):
-    """Closed interval of exposure START times, MJD(UTC)."""
+    """Closed interval of exposure START times, in MJD(UTC). Both ends are included."""
 
     start_mjd: float
     end_mjd: float
@@ -105,7 +106,7 @@ class TimeWindow(_Frozen):
 
 
 class SkyRegion(_Frozen):
-    """A cone on the sky. ``radius_deg`` covers every observation in a group."""
+    """A circular region on the sky. ``radius_deg`` covers every observation in a group."""
 
     ra_deg: float
     dec_deg: float
@@ -113,9 +114,9 @@ class SkyRegion(_Frozen):
 
 
 class Footprint(_Frozen):
-    """Area an exposure (or one CCD) covers.
+    """The area of sky that an exposure (or one CCD) covers.
 
-    ``kind == "polygon"``: ``vertices`` are (ra, dec) degrees in order.
+    ``kind == "polygon"``: ``vertices`` are (ra, dec) in degrees, in order.
     ``kind == "circle"``: ``center`` and ``radius_deg`` describe the field.
     """
 
@@ -140,7 +141,7 @@ class Exposure(_Frozen):
 
 
 class Coverage(_Frozen):
-    """Date range a source serves, ISO dates. ``end`` None means open-ended."""
+    """Date range that a source serves, as ISO dates. ``end`` None means there is no end date."""
 
     start: str
     end: str | None = None
@@ -152,7 +153,7 @@ class Coverage(_Frozen):
 
 
 class SourceAttempt(_Frozen):
-    """One call to one source, for provenance."""
+    """One call to one source. It records where a result came from."""
 
     source: str
     role: Literal["authoritative", "fallback"]
@@ -197,7 +198,7 @@ class ObservationResult(_Frozen):
 
 
 class TrackletResult(_Frozen):
-    """Roll-up of one tracklet."""
+    """Combined result for one tracklet."""
 
     submission_id: str
     tracklet_id: str
@@ -207,7 +208,7 @@ class TrackletResult(_Frozen):
 
 
 class BatchResult(_Frozen):
-    """Roll-up of many tracklets."""
+    """Combined result for many tracklets."""
 
     tracklets: tuple[TrackletResult, ...]
     counts: dict[str, int]
