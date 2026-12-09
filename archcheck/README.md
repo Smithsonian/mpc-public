@@ -58,7 +58,8 @@ print(r.decision, r.reason, r.route, r.match)
 trk = make_tracklet(
     "W84", times_utc, ra_deg, dec_deg, tracklet_id="trk1", submission_id="sub1"
 )
-batch = checker.check_batch([trk, ...], received=received_at)  # receipt time for age rules
+# received is the receipt time, used by age rules
+batch = checker.check_batch([trk, ...], received=received_at)
 print(batch.counts, batch.n_archive_calls)
 ```
 
