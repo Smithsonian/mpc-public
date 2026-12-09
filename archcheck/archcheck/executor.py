@@ -24,8 +24,9 @@ from archcheck.adapters.base import (
 )
 from archcheck.cache import ExposureCache
 from archcheck.config import Settings
-from archcheck.models import Exposure, SourceAttempt, TimeWindow
-from archcheck.planner import QueryGroup, QueryPlan
+from archcheck.footprint import angular_separation_deg
+from archcheck.models import Exposure, SkyRegion, SourceAttempt, TimeWindow
+from archcheck.planner import QueryGroup, QueryPlan, sky_clusters
 from archcheck.registry import SourceEntry
 
 
@@ -118,7 +119,7 @@ def _ask(
         )
         return SourceAnswer(entry, attempt, cached)
     try:
-        exposures = _find_split(adapter, group, group.window, settings.max_split_depth)
+        exposures = _find_regions(adapter, group, settings.max_split_depth)
     except CredentialError as exc:
         return _failed(entry, "credential_failed", exc)
     except SourceUnavailable as exc:
@@ -133,6 +134,30 @@ def _ask(
         n_exposures=len(exposures),
     )
     return SourceAnswer(entry, attempt, exposures)
+
+
+def _find_regions(
+    adapter: ArchiveAdapter, group: QueryGroup, depth: int
+) -> list[Exposure]:
+    """Ask once for the group, or once per sub-region if the adapter's region limit is smaller."""
+    if 2.0 * group.region.radius_deg <= adapter.max_region_deg:
+        return _find_split(adapter, group, group.window, depth)
+    seen: dict[tuple[str, str | None], Exposure] = {}
+    for members in sky_clusters(group.observations, adapter.max_region_deg / 2.0):
+        ra0, dec0 = members[0].ra_deg, members[0].dec_deg
+        radius = max(
+            angular_separation_deg(ra0, dec0, o.ra_deg, o.dec_deg) for o in members
+        )
+        sub = QueryGroup(
+            group.obscode,
+            group.sources,
+            group.window,
+            SkyRegion(ra_deg=ra0, dec_deg=dec0, radius_deg=radius),
+            members,
+        )
+        for e in _find_split(adapter, sub, sub.window, depth):
+            seen.setdefault((e.exposure_id, e.ccd), e)
+    return list(seen.values())
 
 
 def _find_split(

@@ -28,3 +28,19 @@ index_date_source  = "live"
 docs_url           = "https://astroarchive.noirlab.edu/api/docs/"
 contact            = "astroarchive@noirlab.edu"
 added_in           = "archcheck-v0.1.0"
+
+[[source]]
+obscode            = "W84"
+adapter            = "datalab_nsc"
+role               = "fallback"
+priority           = 1
+tier               = "public"
+# Derived copy: consulted only while noirlab_archive is unreachable, and only
+# to confirm. Added to the first bundle with Matt's approval (2026-12-09).
+status             = "active"
+coverage_start     = "2012-09-01"
+coverage_end       = "open"
+index_date_source  = "static:NSC DR2"
+docs_url           = "https://datalab.noirlab.edu/nscdr2/index.php"
+contact            = "datalab@noirlab.edu"
+added_in           = "archcheck-v0.1.0"

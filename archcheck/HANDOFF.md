@@ -54,16 +54,23 @@ claim to be measured from public archive images.
 | Verdicts and roll-ups | `archcheck/verdicts.py` | rules above |
 | Public API | `archcheck/api.py` | `Checker.check_observation / check_tracklet / check_batch`, `make_tracklet` |
 | Adapter base and HTTP | `archcheck/adapters/base.py` | rate limit, retries with Retry-After, timeouts, User-Agent, error mapping |
-| DECam adapter | `archcheck/adapters/noirlab_archive.py` | W84, NOIRLab Astro Data Archive `adv_search/find`, raw exposures |
+| DECam adapter (authoritative) | `archcheck/adapters/noirlab_archive.py` | W84, NOIRLab Astro Data Archive `adv_search/find`, raw exposures |
+| DECam fallback | `archcheck/adapters/datalab_nsc.py` | W84, Data Lab NSC DR2 SIA; CCD boxes; keeps the cutout URL for Part B; added with Matt's approval |
 | Adapter template | `templates/adapter_template.py` | starting point for contributors |
-| Tests | `tests/` | 82 offline tests; live fixture test skips until the fixture is real |
+| Tests | `tests/` | 96 offline tests; one live fixture test (`-m integration`) |
 | CI | `../.github/workflows/archcheck_pytest.yml` | path-filtered, no network, no secrets |
 
 ## What is NOT verified yet (do this first)
 
-The sandbox could not reach `astroarchive.noirlab.edu` (egress blocked), so the
-DECam adapter has only been tested against **synthetic** responses whose shape
-comes from astroquery's recorded NOIRLab payloads. Before trusting any REJECT:
+The sandbox could not reach `astroarchive.noirlab.edu` or `datalab.noirlab.edu`
+(egress blocked). The NSC fallback is tested on a **real** SIA response recorded
+by the Asteroid Institute (BSD-3, credited in its cassette README). The
+authoritative DECam adapter has only been tested against **synthetic**
+responses whose shape comes from astroquery's recorded NOIRLab payloads. The
+fixture `tests/fixtures/noirlab_archive.toml` is a real exposure taken from the
+NSC recording; `uv run pytest -m integration` checks it against the live
+archive and currently fails here only because the host is blocked (it returns
+UNVERIFIED, as it should). Before trusting any REJECT:
 
 1. Run one live query and look at the raw JSON:
    ```bash
@@ -74,7 +81,7 @@ comes from astroquery's recorded NOIRLab payloads. Before trusting any REJECT:
    ```
 2. Confirm: (a) the response keys (prefixed `file:` or not; the parser accepts both); (b) that `dateobs_min` of a raw file equals the header DATE-OBS, the shutter-open time in UTC, and not a mid-time; (c) the format of `dateobs_min` (timezone suffix handling is in `_strip_utc_suffix`); (d) that `exposure` is seconds; (e) that `obs_type` for science frames is `object`; (f) that range searches like `["dateobs_min", t0, t1]` and `["ra_center", lo, hi]` work as assumed.
 3. Download one raw file header and compare DATE-OBS, EXPTIME, TIMESYS with the API values.
-4. Replace `tests/fixtures/noirlab_archive.toml` with a real exposure and real positions, and re-record the cassettes in `tests/adapters/cassettes/noirlab_archive/` from live answers (scrub nothing secret; there is none for this public archive).
+4. Fill in the raw file name in `tests/fixtures/noirlab_archive.toml`, and re-record the cassettes in `tests/adapters/cassettes/noirlab_archive/` from live answers (scrub nothing secret; there is none for this public archive).
 5. Run `uv run pytest -m integration`.
 
 ## Known limitations of this first pass
@@ -82,6 +89,7 @@ comes from astroquery's recorded NOIRLab payloads. Before trusting any REJECT:
 - **Footprint is exposure-level:** a 1.1 degree circle round the pointing centre. It ignores chip gaps and the hexagonal outline, so it can PASS a position in a chip gap or just outside a corner. It will not wrongly REJECT inside the field. Next step: CCD footprints from HDU records (`rectype=hdu`, `ra_min/ra_max/dec_min/dec_max` per HDU, which may exist only for processed `instcal` products).
 - **RA wrap:** regions crossing RA 0/360 drop the RA constraint (still bounded by time, dec and row limit).
 - **Proprietary data:** archive metadata may list exposures still in their proprietary period. Part A treats them as existing; `release_date` is kept in `Exposure.extra` for policy later.
+- **NSC fallback footprint** is a box round the CCD centre, slightly smaller than a DECam CCD and aligned with RA/Dec (the service gives no corners). That is deliberately conservative, since a fallback can only confirm. SIA v1 has no time filter, so its queries are small sky boxes (0.1 degree) and the executor splits wide groups into several of them, only while the official archive is down.
 - **Cache** is in-memory only.
 - **No ADES/MPC80 readers yet:** build `Tracklet`s with `make_tracklet`.
 - Defaults (1 s time tolerance, 10 arcsec margin, 6 h retry-after) are starting points for the MPC to tune in `config.Settings`.
@@ -91,7 +99,7 @@ comes from astroquery's recorded NOIRLab payloads. Before trusting any REJECT:
 1. Live verification of the DECam adapter (above); fix conventions if needed.
 2. CCD-level footprints for DECam.
 3. ADES PSV/XML and 80-column readers (`io/`, via the `iau-ades` package the repo already uses), and an annotated-ADES writer.
-4. A first fallback for W84 (NSC via Data Lab, or CADC SSOIS) to exercise the fallback path for real.
+4. Live-check the NSC fallback, and consider CADC SSOIS as a second W84 fallback.
 5. Next authoritative adapters, archive by archive (candidates from the research: SBN CATCH for CSS/ATLAS/PS1 DR2, IRSA for ZTF, MAST for PS1 and Roman).
 6. Contribution kit files (CONTRIBUTING.md, registry and fixture JSON schemas, PR template, REVIEWING.md, conformance CI) from the contribution-kit document.
 7. Part B (signal check), then the holdout and validation tooling.
@@ -101,6 +109,7 @@ comes from astroquery's recorded NOIRLab payloads. Before trusting any REJECT:
 ```bash
 cd archcheck
 uv sync --all-groups --locked
-uv run pytest -m "not integration and not credentialed"    # 82 pass, 1 skipped
+uv run pytest -m "not integration and not credentialed"    # 96 pass
+uv run pytest -m integration                                # live; needs network
 uv run ruff check . && uv run ruff format --check . && uv run mypy archcheck
 ```

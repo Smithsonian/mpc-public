@@ -122,8 +122,36 @@ class HttpClient:
             CredentialError: on 401 or 403.
             ArchiveAPIError: on other 4xx or a body that is not JSON.
         """
-        hdrs = {"User-Agent": self.user_agent, "Accept": "application/json"}
-        hdrs.update(headers or {})
+        hdrs = {"Accept": "application/json", **(headers or {})}
+        resp = self._send(method, url, params, json_body, hdrs)
+        try:
+            return resp.json()
+        except ValueError as exc:
+            raise ArchiveAPIError(f"{url} returned a body that is not JSON") from exc
+
+    def request_text(
+        self,
+        method: str,
+        url: str,
+        *,
+        params: dict[str, Any] | None = None,
+        headers: dict[str, str] | None = None,
+    ) -> str:
+        """Send one request and return the body as text (for VOTable/XML services).
+
+        Raises the same errors as :meth:`request_json`.
+        """
+        return self._send(method, url, params, None, dict(headers or {})).text
+
+    def _send(
+        self,
+        method: str,
+        url: str,
+        params: dict[str, Any] | None,
+        json_body: Any,
+        headers: dict[str, str],
+    ) -> Response:
+        hdrs = {"User-Agent": self.user_agent, **headers}
         last_problem = ""
         for attempt in range(self.max_retries + 1):
             self._throttle()
@@ -161,12 +189,7 @@ class HttpClient:
                 continue
             if code >= 400:
                 raise ArchiveAPIError(f"{url} answered HTTP {code}: {resp.text[:200]}")
-            try:
-                return resp.json()
-            except ValueError as exc:
-                raise ArchiveAPIError(
-                    f"{url} returned a body that is not JSON"
-                ) from exc
+            return resp
         raise SourceUnavailable(
             f"{url}: {last_problem} after {self.max_retries + 1} attempts"
         )

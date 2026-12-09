@@ -20,7 +20,7 @@ ENTRY = {
 def test_packaged_registry_has_w84():
     reg = load_registry()
     srcs = reg.accepted_sources("W84", date(2019, 3, 5))
-    assert [s.adapter for s in srcs] == ["noirlab_archive"]
+    assert [s.adapter for s in srcs] == ["noirlab_archive", "datalab_nsc"]
     assert srcs[0].role == "authoritative"
 
 

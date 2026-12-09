@@ -82,16 +82,20 @@ def build_plan(
         by_chain[(obs.obscode, sources)].append(obs)
 
     for (obscode, sources), obs_list in by_chain.items():
-        limits = [
-            adapter_classes[s.adapter] for s in sources if s.adapter in adapter_classes
-        ]
-        if not limits:
+        if sources[0].adapter not in adapter_classes:
             raise KeyError(f"no adapter class registered for {sources[0].adapter}")
-        max_window = min(a.max_window_days for a in limits)
-        max_region = min(a.max_region_deg for a in limits)
-        max_exptime = max(a.max_exptime_s for a in limits)
+        # Groups are sized for the authoritative adapter. Fallbacks with smaller
+        # limits are asked per sub-region by the executor, only when needed.
+        auth = adapter_classes[sources[0].adapter]
+        max_window = auth.max_window_days
+        max_region = auth.max_region_deg
+        max_exptime = max(
+            adapter_classes[s.adapter].max_exptime_s
+            for s in sources
+            if s.adapter in adapter_classes
+        )
         for run in _time_runs(obs_list, settings.night_gap_hours / 24.0, max_window):
-            for cluster in _sky_clusters(run, max_region / 2.0):
+            for cluster in sky_clusters(run, max_region / 2.0):
                 plan.groups.append(
                     _group(
                         obscode,
@@ -120,9 +124,10 @@ def _time_runs(
     return runs
 
 
-def _sky_clusters(
+def sky_clusters(
     obs: list[Observation], max_radius_deg: float
 ) -> list[list[Observation]]:
+    """Greedy clusters whose members lie within ``max_radius_deg`` of a seed."""
     seeds: list[tuple[float, float, list[Observation]]] = []
     for o in obs:
         for ra, dec, members in seeds:

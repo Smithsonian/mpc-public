@@ -49,6 +49,7 @@ Results are pydantic models: `result.model_dump_json()` gives the record to stor
 | Obscode | Archive | Role | Footprint |
 | --- | --- | --- | --- |
 | W84 (DECam) | NOIRLab Astro Data Archive | authoritative | exposure (field circle) |
+| W84 (DECam) | Data Lab NSC DR2 SIA | fallback (confirms only while the official archive is down) | CCD box |
 
 ## Development
 
