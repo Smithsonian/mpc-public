@@ -1,0 +1,7 @@
+[
+  {
+    "META": {"endpoint": "adv_search/find"},
+    "HEADER": {"file:md5sum": "str", "file:archive_filename": "str", "file:exposure": "np.float64"}
+  },
+  {"file:md5sum": "00000000000000000000000000000001", "file:archive_filename": "x.fits.fz", "file:exposure": 90.0}
+]

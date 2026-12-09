@@ -1,0 +1,30 @@
+# archcheck source registry.
+#
+# One [[source]] per (obscode, adapter). Exactly one authoritative entry
+# (priority 0) per obscode and date range; fallbacks take priority 1, 2, ...
+# Contributors add entries with status = "proposed"; only MPC staff set
+# "shadow", "active", "suspended" or "retired".
+#
+# An obscode with no active entry covering the observation date gets
+# NOT_ACCEPTED: the data are not public or no checker exists yet.
+
+registry_version = "2026-12-09.1"
+
+[[source]]
+obscode            = "W84"
+adapter            = "noirlab_archive"
+role               = "authoritative"
+priority           = 0
+tier               = "public"
+# "active" here so the first pass is usable end to end; the MPC may prefer
+# "shadow" until the adapter has been validated against the live archive.
+status             = "active"
+coverage_start     = "2012-09-01"
+coverage_end       = "open"
+public_after_days  = 548
+provenance_mode    = "date_split"
+archive_after_days = 548
+index_date_source  = "live"
+docs_url           = "https://astroarchive.noirlab.edu/api/docs/"
+contact            = "astroarchive@noirlab.edu"
+added_in           = "archcheck-v0.1.0"

@@ -1,0 +1,5 @@
+.venv/
+credentials.toml
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/

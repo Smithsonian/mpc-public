@@ -1,0 +1,85 @@
+import pytest
+import requests
+from conftest import FakeResponse, FakeTransport, make_client
+
+from archcheck.adapters.base import ArchiveAPIError, CredentialError, SourceUnavailable
+
+
+def test_retries_then_succeeds():
+    t = FakeTransport([FakeResponse(500), FakeResponse(200, {"ok": 1})])
+    c = make_client(t)
+    assert c.request_json("GET", "https://x.example/a") == {"ok": 1}
+    assert len(t.requests) == 2
+
+
+def test_honours_retry_after():
+    t = FakeTransport(
+        [FakeResponse(429, headers={"Retry-After": "7"}), FakeResponse(200, {})]
+    )
+    c = make_client(t)
+    c.request_json("GET", "https://x.example/a")
+    assert 7.0 in c.sleeps
+
+
+def test_persistent_5xx_raises_unavailable():
+    t = FakeTransport([FakeResponse(503)], repeat_last=True)
+    with pytest.raises(SourceUnavailable):
+        make_client(t).request_json("GET", "https://x.example/a")
+    assert len(t.requests) == 4
+
+
+def test_timeout_raises_unavailable():
+    t = FakeTransport([requests.Timeout()], repeat_last=True)
+    with pytest.raises(SourceUnavailable):
+        make_client(t).request_json("GET", "https://x.example/a")
+
+
+@pytest.mark.parametrize("code", [401, 403])
+def test_auth_errors(code):
+    with pytest.raises(CredentialError):
+        make_client(FakeTransport([FakeResponse(code)])).request_json(
+            "GET", "https://x.example/a"
+        )
+
+
+def test_other_4xx_and_bad_body_are_api_errors():
+    with pytest.raises(ArchiveAPIError):
+        make_client(FakeTransport([FakeResponse(400, {})])).request_json(
+            "GET", "https://x.example/a"
+        )
+    with pytest.raises(ArchiveAPIError):
+        make_client(FakeTransport([FakeResponse(200, raw_text="<html>")])).request_json(
+            "GET", "https://x.example/a"
+        )
+
+
+def test_user_agent_and_timeout_sent():
+    t = FakeTransport([FakeResponse(200, {})])
+    make_client(t).request_json("GET", "https://x.example/a")
+    assert t.requests[0]["headers"]["User-Agent"].startswith("archcheck/")
+    assert t.requests[0]["timeout"] > 0
+
+
+def test_rate_limit_sleeps_between_requests():
+    from archcheck.adapters.base import HttpClient
+
+    sleeps = []
+    now = [0.0]
+    c = HttpClient(
+        rate_limit_per_s=1.0,
+        transport=FakeTransport([FakeResponse(200, {})], repeat_last=True),
+        sleep=sleeps.append,
+        clock=lambda: now[0],
+    )
+    c.request_json("GET", "https://x.example/a")
+    c.request_json("GET", "https://x.example/a")
+    assert sleeps and sleeps[0] == pytest.approx(1.0)
+
+
+def test_error_messages_do_not_leak_headers():
+    t = FakeTransport([FakeResponse(403)])
+    with pytest.raises(CredentialError) as exc:
+        make_client(t).request_json(
+            "GET", "https://x.example/a", headers={"Authorization": "Bearer SECRET"}
+        )
+    assert "SECRET" not in str(exc.value)
