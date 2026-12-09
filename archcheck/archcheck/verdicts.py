@@ -2,7 +2,10 @@
 
 Rules (decided with the MPC, Dec 2026):
 
-* No active source for the obscode and date: NOT_ACCEPTED.
+* Routing (registry rules on obscode + program code + observation date + age at
+  receipt) comes first: an ``exempt`` rule gives EXEMPT; a ``not_accepted``
+  rule, no matching rule, or no active authoritative source for the date gives
+  NOT_ACCEPTED. Every result records the matched rule id in ``route``.
 * The authoritative archive answered:
     - an exposure covers the position and its UTC mid-time matches: PASS / MID_MATCH;
     - otherwise a covering exposure whose start or end matches: REJECT / START_TIME or END_TIME;
@@ -34,6 +37,7 @@ from archcheck.models import (
     Tracklet,
     TrackletResult,
 )
+from archcheck.registry import Route
 from archcheck.timing import (
     ExposureTimes,
     classify,
@@ -182,28 +186,62 @@ def decide(
     }
     retry_after = (now + timedelta(hours=settings.retry_after_hours)).isoformat()
     out: dict[str, ObservationResult] = {}
+    routes = result.plan.routes
+    for obs in result.plan.exempt:
+        rule = routes[obs.obs_id].rule
+        out[obs.obs_id] = ObservationResult(
+            obs_id=obs.obs_id,
+            obscode=obs.obscode,
+            decision=Decision.EXEMPT,
+            reason=Reason.EXEMPT,
+            hint=rule.note if rule else "",
+            **stamp,
+        )
     for obs in result.plan.not_accepted:
+        hint, public_after = _not_accepted_hint(routes.get(obs.obs_id))
         out[obs.obs_id] = ObservationResult(
             obs_id=obs.obs_id,
             obscode=obs.obscode,
             decision=Decision.NOT_ACCEPTED,
             reason=Reason.NOT_ACCEPTED,
-            hint="no public archive with an archcheck adapter is registered for this obscode and date",
+            hint=hint,
+            public_after=public_after,
             **stamp,
         )
     for ev in result.evidence:
         for r in decide_group(ev, settings, stamp, retry_after):
             out[r.obs_id] = r
+    for obs_id, r in out.items():
+        rule_id = routes[obs_id].rule_id if obs_id in routes else None
+        if rule_id is not None:
+            out[obs_id] = r.model_copy(update={"route": rule_id})
     return out
+
+
+def _not_accepted_hint(route: Route | None) -> tuple[str, str | None]:
+    if route is None or route.rule is None:
+        return "no routing rule accepts this obscode, program code and date", None
+    if route.rule.action == "not_accepted":
+        hint = route.rule.note or "this obscode, program code and date are not accepted"
+        when = route.resubmit_after.isoformat() if route.resubmit_after else None
+        if when:
+            hint += f"; the data can be checked once they are archived, after {when}"
+        return hint, when
+    return (
+        "no public archive with an archcheck adapter is registered for this obscode and date",
+        None,
+    )
 
 
 def roll_up_tracklet(
     tracklet: Tracklet, results: dict[str, ObservationResult]
 ) -> TrackletResult:
-    """PASS only if every observation passes; REJECT if any is rejected; then NOT_ACCEPTED; else UNVERIFIED."""
+    """EXEMPT if every observation is exempt; PASS if all pass or are exempt; REJECT if any is rejected; then NOT_ACCEPTED; else UNVERIFIED."""
     obs_results = tuple(results[o.obs_id] for o in tracklet.observations)
     decisions = {r.decision for r in obs_results}
-    if decisions == {Decision.PASS}:
+    if decisions == {Decision.EXEMPT}:
+        decision = Decision.EXEMPT
+    elif decisions <= {Decision.PASS, Decision.EXEMPT}:
         decision = Decision.PASS
     elif Decision.REJECT in decisions:
         decision = Decision.REJECT

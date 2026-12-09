@@ -28,7 +28,7 @@ claim to be measured from public archive images.
 
 ## Decided rules (do not change without Matt)
 
-1. **Verdicts.** PASS, REJECT, UNVERIFIED, NOT_ACCEPTED, each with a reason code (see README).
+1. **Verdicts.** PASS, REJECT, UNVERIFIED, NOT_ACCEPTED, EXEMPT, each with a reason code (see README).
 2. **REJECT rule.** If the official (authoritative) archive answers and the exposure is not there at check time, REJECT. No ingest-lag allowance: data not yet in the official archive cannot have come from it.
 3. **UNVERIFIED** only when the official archive cannot be asked: unreachable, API failure, or credential failure. It carries a retry-after time. Outages never reject.
 4. **Fallbacks** (derived copies and catalogues such as NSC, SSOIS, CATCH, ADAM) are consulted only while the official archive is down, and only to confirm (a MID match gives PASS). A fallback miss never counts.
@@ -39,7 +39,7 @@ claim to be measured from public archive images.
 9. **Adapters report, never decide.** They raise on failure rather than return empty, run bounded and rate-limited through the shared client, and never touch secrets except via `self.credential()`.
 10. **Secrets** come from the environment (`ARCHCHECK_<ADAPTER>_TOKEN`) or a credentials file outside the repo, never the repository. The code is public; MPC secrets live elsewhere.
 11. **Repository model.** Public code in Smithsonian/mpc-public, laid out like `wis`. Outsiders fork and open PRs; only MPC staff merge; external code gets AI plus human review. The package name `archcheck` is a placeholder.
-12. **Pinned for later:** some obscodes are "archive-first", others need a date-based new-versus-archival split (`provenance_class` in the registry already supports this).
+12. **Routing (Matt, Dec 9).** Which archive to check, or whether to check at all, keys on obscode + program code + observation date, not obscode alone. Examples: ATLAS's own live submissions are exempt (they cannot be in the archive yet) while anyone submitting ATLAS archive data is checked, and anything older than an archive horizon must be in the archive; Rubin program code 1 may be checked against archive 1 and program code 2 against archive 2. Built as ordered `[[route]]` rules in `obscodes.toml` (first match wins; actions `check`, `exempt`, `not_accepted`; absolute date window and age-at-receipt window). Every result records the matched rule in `route`. Only W84 is populated (`W84:all`, check everything); the ATLAS and Rubin cases are commented examples in the TOML and run as tests in `tests/unit/test_routing.py` with placeholder codes. This replaces the earlier pinned "archive-first versus date-split" idea.
 
 ## What is built (this branch)
 
@@ -48,7 +48,7 @@ claim to be measured from public archive images.
 | Types, decisions, reasons | `archcheck/models.py` | pydantic v2, JSON round-trip |
 | Mid-time and time scales | `archcheck/timing.py` | TAI arithmetic, leap-second safe |
 | Footprint containment | `archcheck/footprint.py` | polygon (RA-wrap safe) and circle, signed edge distance |
-| Registry | `archcheck/registry/` | `obscodes.toml`, one authoritative per obscode and date range, validated |
+| Registry and routing | `archcheck/registry/` | `obscodes.toml`: sources, plus ordered `[[route]]` rules on obscode, program code, date and age at receipt; one authoritative source per rule and date range, validated |
 | Planner | `archcheck/planner.py` | obscode, then time runs, then sky clusters; windows padded for start-time search |
 | Executor | `archcheck/executor.py` | authoritative first; fallbacks only on failure; cache; truncation split |
 | Verdicts and roll-ups | `archcheck/verdicts.py` | rules above |
@@ -57,7 +57,7 @@ claim to be measured from public archive images.
 | DECam adapter (authoritative) | `archcheck/adapters/noirlab_archive.py` | W84, NOIRLab Astro Data Archive `adv_search/find`, raw exposures |
 | DECam fallback | `archcheck/adapters/datalab_nsc.py` | W84, Data Lab NSC DR2 SIA; CCD boxes; keeps the cutout URL for Part B; added with Matt's approval |
 | Adapter template | `templates/adapter_template.py` | starting point for contributors |
-| Tests | `tests/` | 96 offline tests; one live fixture test (`-m integration`) |
+| Tests | `tests/` | 111 offline tests; one live fixture test (`-m integration`) |
 | CI | `../.github/workflows/archcheck_pytest.yml` | path-filtered, no network, no secrets |
 
 ## What is NOT verified yet (do this first)
@@ -94,6 +94,13 @@ UNVERIFIED, as it should). Before trusting any REJECT:
 - **No ADES/MPC80 readers yet:** build `Tracklet`s with `make_tracklet`.
 - Defaults (1 s time tolerance, 10 arcsec margin, 6 h retry-after) are starting points for the MPC to tune in `config.Settings`.
 
+## Open items (decisions for the MPC, not built)
+
+- **Program codes are self-asserted.** A submitter can type any program code, so an `exempt` rule (or a rule that routes a program to a laxer archive) is only safe once the MPC binds program codes to authenticated submitter accounts. Until then, treat `exempt` rules as trust in whoever can claim that code.
+- **Real routing data.** Actual ATLAS obscodes, the ATLAS team program code(s), the archive horizon per survey, and Rubin program-code-to-archive assignments are needed from the MPC before those rules go live.
+- **Recent data from others.** For data younger than the archive horizon and not from the survey team, the example uses NOT_ACCEPTED with a resubmit date. The MPC may prefer a different action.
+- **Receipt time.** Age rules use `received` (the submission's receipt time), which the caller passes; it defaults to the check time.
+
 ## Next steps, in order
 
 1. Live verification of the DECam adapter (above); fix conventions if needed.
@@ -109,7 +116,7 @@ UNVERIFIED, as it should). Before trusting any REJECT:
 ```bash
 cd archcheck
 uv sync --all-groups --locked
-uv run pytest -m "not integration and not credentialed"    # 96 pass
+uv run pytest -m "not integration and not credentialed"    # 111 pass
 uv run pytest -m integration                                # live; needs network
 uv run ruff check . && uv run ruff format --check . && uv run mypy archcheck
 ```

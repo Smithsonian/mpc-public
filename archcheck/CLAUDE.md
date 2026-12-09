@@ -17,7 +17,7 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy archcheck
 - `archcheck/models.py`: pydantic records and the Decision / Reason enums.
 - `archcheck/timing.py`: the only place times are converted (native scale and convention to UTC start and mid).
 - `archcheck/footprint.py`: containment with an edge margin.
-- `archcheck/registry/`: `obscodes.toml` (obscode -> sources) and its loader.
+- `archcheck/registry/`: `obscodes.toml` (sources, plus `[[route]]` rules on obscode + program code + date) and its loader.
 - `archcheck/planner.py`: groups observations into bounded queries (obscode, night, field).
 - `archcheck/executor.py`: asks the authoritative source, and fallbacks only if it failed.
 - `archcheck/verdicts.py`: the decision rules and roll-ups (MPC policy).

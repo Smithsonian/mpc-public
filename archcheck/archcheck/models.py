@@ -20,6 +20,7 @@ class Decision(StrEnum):
     REJECT = "REJECT"
     UNVERIFIED = "UNVERIFIED"
     NOT_ACCEPTED = "NOT_ACCEPTED"
+    EXEMPT = "EXEMPT"
 
 
 class Reason(StrEnum):
@@ -34,6 +35,7 @@ class Reason(StrEnum):
     SOURCE_DOWN = "SOURCE_DOWN"
     API_ERROR = "API_ERROR"
     CREDENTIAL_FAILED = "CREDENTIAL_FAILED"
+    EXEMPT = "EXEMPT"
 
 
 class TimeMatch(StrEnum):
@@ -70,6 +72,10 @@ class Observation(_Frozen):
     mjd_utc: float
     ra_deg: float
     dec_deg: float
+    program_code: str = Field(
+        default="",
+        description="MPC program code as submitted (ADES prog); self-asserted",
+    )
 
 
 class Tracklet(_Frozen):
@@ -177,6 +183,9 @@ class ObservationResult(_Frozen):
     decision: Decision
     reason: Reason
     decided_by: str | None = None
+    route: str | None = Field(
+        default=None, description="Id of the registry routing rule that matched"
+    )
     match: ExposureMatch | None = None
     attempts: tuple[SourceAttempt, ...] = ()
     hint: str = ""

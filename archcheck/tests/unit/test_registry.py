@@ -3,7 +3,7 @@ from datetime import date
 import pytest
 from pydantic import ValidationError
 
-from archcheck.registry import ProvenanceClass, Registry, load_registry
+from archcheck.registry import Registry, load_registry
 
 ENTRY = {
     "obscode": "W84",
@@ -61,11 +61,11 @@ def test_priority_must_match_role():
         Registry(registry_version="t", source=(dict(ENTRY, priority=1),))
 
 
-def test_provenance_class_date_split():
+def test_packaged_registry_routes_w84_explicitly():
     reg = load_registry()
-    today = date(2026, 12, 9)
-    assert (
-        reg.provenance_class("W84", date(2019, 1, 1), today) is ProvenanceClass.ARCHIVAL
-    )
-    assert reg.provenance_class("W84", date(2026, 11, 1), today) is ProvenanceClass.NEW
-    assert reg.provenance_class("ZZZ", date(2019, 1, 1), today) is ProvenanceClass.NEW
+    assert [r.id for r in reg.rules("W84")] == ["W84:all"]
+
+
+def test_obscode_without_routes_gets_implicit_default():
+    reg = Registry(registry_version="t", source=(ENTRY,))
+    assert [r.id for r in reg.rules("W84")] == ["W84:default"]

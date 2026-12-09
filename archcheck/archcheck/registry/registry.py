@@ -1,23 +1,37 @@
-"""Load and query the obscode -> source registry."""
+"""Load and query the registry: archive sources plus routing rules.
+
+Two kinds of entry:
+
+* ``[[source]]``: one per (obscode, adapter). Says which archive an adapter
+  reads, its role (authoritative or fallback), status and date coverage.
+* ``[[route]]``: ordered rules per obscode that decide, for one observation,
+  whether and where to check it. A rule matches on program code(s), an
+  optional observation-date window and an optional age window measured from
+  the time the MPC received the submission. The first matching rule wins.
+  Its action is ``check`` (against named sources, or all of the obscode's
+  sources), ``exempt`` (accepted without an archive check, e.g. a survey's own
+  live pipeline) or ``not_accepted``.
+
+An obscode with sources but no ``[[route]]`` gets one implicit rule,
+``<obscode>:default``, that checks every program against all its sources.
+An observation that matches no rule is NOT_ACCEPTED.
+
+Program codes are self-asserted in submissions. An ``exempt`` rule is only as
+safe as the MPC's binding of program codes to authenticated submitters.
+"""
 
 from __future__ import annotations
 
 import tomllib
-from datetime import date, timedelta
-from enum import StrEnum
+from datetime import date, datetime, timedelta
 from functools import lru_cache
 from importlib import resources
 from pathlib import Path
 from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-
-class ProvenanceClass(StrEnum):
-    """Whether an observation should be treated as archival or new."""
-
-    ARCHIVAL = "ARCHIVAL"
-    NEW = "NEW"
+ANY_PROGRAM = "*"
 
 
 class SourceEntry(BaseModel):
@@ -34,10 +48,6 @@ class SourceEntry(BaseModel):
     coverage_start: date
     coverage_end: date | Literal["open"]
     public_after_days: int = 0
-    provenance_mode: Literal["archive_first", "date_split", "new_only"] = (
-        "archive_first"
-    )
-    archive_after_days: int = 0
     index_date_source: str = "unknown"
     docs_url: str = ""
     contact: str = ""
@@ -57,6 +67,89 @@ class SourceEntry(BaseModel):
         return self.coverage_start <= day <= end
 
 
+class RouteRule(BaseModel):
+    """One routing rule. Rules for an obscode are tried in file order."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    id: str
+    obscode: str
+    programs: tuple[str, ...] = (ANY_PROGRAM,)
+    action: Literal["check", "exempt", "not_accepted"]
+    sources: tuple[str, ...] = Field(
+        default=(),
+        description="Adapters to check against; empty means all of the obscode's sources",
+    )
+    obs_date_from: date | None = None
+    obs_date_to: date | None = None
+    min_age_days: float | None = Field(
+        default=None,
+        description="Match only observations at least this old when received (archive horizon)",
+    )
+    max_age_days: float | None = Field(
+        default=None,
+        description="Match only observations younger than this when received",
+    )
+    resubmit_after_age_days: float | None = Field(
+        default=None,
+        description="not_accepted only: tell the submitter when the data could be checked",
+    )
+    note: str = ""
+
+    @model_validator(mode="after")
+    def _check(self) -> Self:
+        if not self.programs:
+            raise ValueError(f"route {self.id}: programs must not be empty")
+        if self.sources and self.action != "check":
+            raise ValueError(f"route {self.id}: sources only apply to action 'check'")
+        if self.resubmit_after_age_days is not None and self.action != "not_accepted":
+            raise ValueError(
+                f"route {self.id}: resubmit_after_age_days only applies to 'not_accepted'"
+            )
+        return self
+
+    def matches(
+        self, program_code: str, obs_time: datetime, received: datetime
+    ) -> bool:
+        """True if this rule applies to an observation."""
+        if ANY_PROGRAM not in self.programs and program_code not in self.programs:
+            return False
+        day = obs_time.date()
+        if self.obs_date_from is not None and day < self.obs_date_from:
+            return False
+        if self.obs_date_to is not None and day > self.obs_date_to:
+            return False
+        age_days = (received - obs_time).total_seconds() / 86400.0
+        if self.min_age_days is not None and age_days < self.min_age_days:
+            return False
+        return not (self.max_age_days is not None and age_days >= self.max_age_days)
+
+
+class Route(BaseModel):
+    """What the registry decided for one observation."""
+
+    model_config = ConfigDict(frozen=True)
+
+    rule: RouteRule | None
+    sources: tuple[SourceEntry, ...] = ()
+    resubmit_after: datetime | None = None
+
+    @property
+    def action(self) -> Literal["check", "exempt", "not_accepted"]:
+        """``check`` only when an authoritative source covers the date."""
+        if self.rule is None:
+            return "not_accepted"
+        if self.rule.action == "check":
+            ok = bool(self.sources) and self.sources[0].role == "authoritative"
+            return "check" if ok else "not_accepted"
+        return self.rule.action
+
+    @property
+    def rule_id(self) -> str | None:
+        """The matched rule's id, or None if no rule matched."""
+        return self.rule.id if self.rule else None
+
+
 class Registry(BaseModel):
     """The whole registry file."""
 
@@ -64,47 +157,90 @@ class Registry(BaseModel):
 
     registry_version: str
     source: tuple[SourceEntry, ...]
+    route: tuple[RouteRule, ...] = ()
 
     @model_validator(mode="after")
-    def _one_authoritative(self) -> Self:
-        auth = [
-            s
-            for s in self.source
-            if s.role == "authoritative" and s.status != "retired"
-        ]
-        for i, a in enumerate(auth):
-            for b in auth[i + 1 :]:
-                if a.obscode == b.obscode and _overlap(a, b):
-                    raise ValueError(
-                        f"{a.obscode}: overlapping authoritative entries {a.adapter}, {b.adapter}"
-                    )
+    def _validate(self) -> Self:
+        ids = [r.id for r in self.route]
+        dupes = {i for i in ids if ids.count(i) > 1}
+        if dupes:
+            raise ValueError(f"duplicate route ids: {sorted(dupes)}")
+        for rule in self.route:
+            known = {s.adapter for s in self.source if s.obscode == rule.obscode}
+            missing = set(rule.sources) - known
+            if missing:
+                raise ValueError(
+                    f"route {rule.id}: no [[source]] for {rule.obscode} named {sorted(missing)}"
+                )
+        for rule in self.rules():
+            if rule.action == "check":
+                _one_authoritative(self._candidates(rule))
         return self
 
-    def accepted_sources(self, obscode: str, day: date) -> list[SourceEntry]:
-        """Active entries for ``obscode`` on ``day``, authoritative first. Empty means NOT_ACCEPTED."""
+    def rules(self, obscode: str | None = None) -> list[RouteRule]:
+        """Rules in evaluation order, including implicit defaults."""
+        explicit = {r.obscode for r in self.route}
+        implicit = [
+            RouteRule(id=f"{code}:default", obscode=code, action="check")
+            for code in dict.fromkeys(s.obscode for s in self.source)
+            if code not in explicit
+        ]
+        out = list(self.route) + implicit
+        return out if obscode is None else [r for r in out if r.obscode == obscode]
+
+    def _candidates(self, rule: RouteRule) -> list[SourceEntry]:
+        return [
+            s
+            for s in self.source
+            if s.obscode == rule.obscode
+            and s.status != "retired"
+            and (not rule.sources or s.adapter in rule.sources)
+        ]
+
+    def accepted_sources(
+        self, obscode: str, day: date, rule: RouteRule | None = None
+    ) -> list[SourceEntry]:
+        """Active entries for ``obscode`` on ``day`` (limited to ``rule``'s sources), authoritative first."""
         hits = [
             s
             for s in self.source
-            if s.obscode == obscode and s.status == "active" and s.covers(day)
+            if s.obscode == obscode
+            and s.status == "active"
+            and s.covers(day)
+            and (rule is None or not rule.sources or s.adapter in rule.sources)
         ]
         return sorted(hits, key=lambda s: s.priority)
 
-    def authoritative(self, obscode: str, day: date) -> SourceEntry | None:
-        """The active authoritative entry, if any."""
-        for s in self.accepted_sources(obscode, day):
-            if s.role == "authoritative":
-                return s
-        return None
+    def resolve(
+        self,
+        obscode: str,
+        program_code: str,
+        obs_time: datetime,
+        received: datetime,
+    ) -> Route:
+        """Apply the first matching rule to one observation."""
+        for rule in self.rules(obscode):
+            if not rule.matches(program_code, obs_time, received):
+                continue
+            if rule.action == "check":
+                srcs = self.accepted_sources(obscode, obs_time.date(), rule)
+                return Route(rule=rule, sources=tuple(srcs))
+            resubmit = None
+            if rule.resubmit_after_age_days is not None:
+                resubmit = obs_time + timedelta(days=rule.resubmit_after_age_days)
+            return Route(rule=rule, resubmit_after=resubmit)
+        return Route(rule=None)
 
-    def provenance_class(self, obscode: str, day: date, today: date) -> ProvenanceClass:
-        """ARCHIVAL or NEW, from the authoritative entry's provenance mode (pinned feature)."""
-        entry = self.authoritative(obscode, day)
-        if entry is None or entry.provenance_mode == "new_only":
-            return ProvenanceClass.NEW
-        if entry.provenance_mode == "archive_first":
-            return ProvenanceClass.ARCHIVAL
-        cutoff = today - timedelta(days=entry.archive_after_days)
-        return ProvenanceClass.ARCHIVAL if day <= cutoff else ProvenanceClass.NEW
+
+def _one_authoritative(entries: list[SourceEntry]) -> None:
+    auth = [s for s in entries if s.role == "authoritative"]
+    for i, a in enumerate(auth):
+        for b in auth[i + 1 :]:
+            if _overlap(a, b):
+                raise ValueError(
+                    f"{a.obscode}: overlapping authoritative entries {a.adapter}, {b.adapter}"
+                    " (give each its own [[route]] with sources = [...])"
+                )
 
 
 def _overlap(a: SourceEntry, b: SourceEntry) -> bool:

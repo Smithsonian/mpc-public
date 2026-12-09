@@ -5,10 +5,64 @@
 # Contributors add entries with status = "proposed"; only MPC staff set
 # "shadow", "active", "suspended" or "retired".
 #
-# An obscode with no active entry covering the observation date gets
-# NOT_ACCEPTED: the data are not public or no checker exists yet.
+# [[route]] rules decide, per observation, whether and where to check it.
+# They key on obscode + program code + observation date (absolute window
+# and/or age at receipt). Rules for an obscode are tried in file order and
+# the first match wins. Actions:
+#   check         against `sources` (adapter names; empty = all the obscode's
+#                 sources), authoritative first, fallbacks only while it is down
+#   exempt        accepted without an archive check (e.g. a survey's own live
+#                 pipeline, whose data cannot be in its archive yet)
+#   not_accepted  optionally with resubmit_after_age_days, which tells the
+#                 submitter when the data could be checked
+# An obscode with sources but no [[route]] gets one implicit rule,
+# "<obscode>:default", that checks every program against all its sources.
+# No matching rule, or a check rule with no active authoritative source
+# covering the date: NOT_ACCEPTED. Every result records the matched rule id.
+#
+# SECURITY: program codes are self-asserted in submissions. An exempt rule is
+# only safe once the MPC binds program codes to authenticated submitters.
+#
+# Examples (not active; obscodes, program codes and adapters are placeholders):
+#
+#   # ATLAS: the survey's own live submissions are exempt; anyone else's data,
+#   # or anything older than the archive horizon, is checked.
+#   [[route]]
+#   id           = "T08:survey-live"
+#   obscode      = "T08"
+#   programs     = ["<atlas team code>"]
+#   action       = "exempt"
+#   max_age_days = 30
+#
+#   [[route]]
+#   id           = "T08:archive"
+#   obscode      = "T08"
+#   action       = "check"
+#   min_age_days = 30
+#
+#   [[route]]
+#   id                      = "T08:too-recent"
+#   obscode                 = "T08"
+#   action                  = "not_accepted"
+#   resubmit_after_age_days = 30
+#
+#   # Rubin: program code 1 checked against archive 1, program code 2 against
+#   # archive 2 (both authoritative, each selected by its own rule).
+#   [[route]]
+#   id       = "X05:prog1"
+#   obscode  = "X05"
+#   programs = ["1"]
+#   action   = "check"
+#   sources  = ["archive_1"]
+#
+#   [[route]]
+#   id       = "X05:prog2"
+#   obscode  = "X05"
+#   programs = ["2"]
+#   action   = "check"
+#   sources  = ["archive_2"]
 
-registry_version = "2026-12-09.1"
+registry_version = "2026-12-09.2"
 
 [[source]]
 obscode            = "W84"
@@ -22,8 +76,6 @@ status             = "active"
 coverage_start     = "2012-09-01"
 coverage_end       = "open"
 public_after_days  = 548
-provenance_mode    = "date_split"
-archive_after_days = 548
 index_date_source  = "live"
 docs_url           = "https://astroarchive.noirlab.edu/api/docs/"
 contact            = "astroarchive@noirlab.edu"
@@ -44,3 +96,10 @@ index_date_source  = "static:NSC DR2"
 docs_url           = "https://datalab.noirlab.edu/nscdr2/index.php"
 contact            = "datalab@noirlab.edu"
 added_in           = "archcheck-v0.1.0"
+
+[[route]]
+id       = "W84:all"
+obscode  = "W84"
+programs = ["*"]
+action   = "check"
+note     = "Every W84 observation is checked against the NOIRLab Astro Data Archive."

@@ -1,6 +1,8 @@
 """Turn N observations into the fewest bounded archive queries.
 
-Observations are grouped by obscode and source chain, then split into time
+Each observation is first routed by the registry (obscode + program code +
+observation date + age at receipt): to a source chain, to EXEMPT, or to
+NOT_ACCEPTED. Observations to check are grouped by obscode and source chain, then split into time
 runs (a gap longer than ``night_gap_hours`` or a run longer than the adapter's
 ``max_window_days`` starts a new run), then clustered on the sky so that each
 group's region fits within the adapter's ``max_region_deg``. Each group becomes
@@ -12,7 +14,7 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import UTC, date, datetime
 
 from astropy.time import Time
 
@@ -20,7 +22,7 @@ from archcheck.adapters.base import ArchiveAdapter
 from archcheck.config import Settings
 from archcheck.footprint import angular_separation_deg
 from archcheck.models import Observation, SkyRegion, TimeWindow
-from archcheck.registry import Registry, SourceEntry
+from archcheck.registry import Registry, Route, SourceEntry
 
 SECONDS_PER_DAY = 86400.0
 
@@ -38,10 +40,12 @@ class QueryGroup:
 
 @dataclass
 class QueryPlan:
-    """The groups to query, plus observations no source accepts."""
+    """The groups to query, plus observations that are exempt or not accepted."""
 
     groups: list[QueryGroup] = field(default_factory=list)
     not_accepted: list[Observation] = field(default_factory=list)
+    exempt: list[Observation] = field(default_factory=list)
+    routes: dict[str, Route] = field(default_factory=dict)
     registry_version: str = ""
 
     @property
@@ -50,9 +54,15 @@ class QueryPlan:
         return len(self.groups)
 
 
+def obs_datetime(obs: Observation) -> datetime:
+    """UTC time of an observation as an aware datetime."""
+    dt: datetime = Time(obs.mjd_utc, format="mjd", scale="utc").to_datetime()
+    return dt.replace(tzinfo=UTC)
+
+
 def obs_date(obs: Observation) -> date:
     """UTC calendar date of an observation."""
-    return Time(obs.mjd_utc, format="mjd", scale="utc").to_datetime().date()  # type: ignore[no-any-return]
+    return obs_datetime(obs).date()
 
 
 def build_plan(
@@ -60,26 +70,34 @@ def build_plan(
     registry: Registry,
     adapter_classes: Mapping[str, type[ArchiveAdapter]],
     settings: Settings | None = None,
+    received: datetime | None = None,
 ) -> QueryPlan:
-    """Group observations into query groups.
+    """Route observations, then group the ones to check into query groups.
 
     Args:
         observations: Every observation to check (any mix of obscodes and tracklets).
-        registry: Source registry.
+        registry: Source registry and routing rules.
         adapter_classes: Adapter name -> class, used for each adapter's query limits.
         settings: Tolerances; defaults if None.
+        received: When the MPC received the submission (for age-based rules); now if None.
     """
     settings = settings or Settings()
+    received = received or datetime.now(UTC)
     plan = QueryPlan(registry_version=registry.registry_version)
     by_chain: dict[tuple[str, tuple[SourceEntry, ...]], list[Observation]] = (
         defaultdict(list)
     )
     for obs in observations:
-        sources = tuple(registry.accepted_sources(obs.obscode, obs_date(obs)))
-        if not sources or sources[0].role != "authoritative":
+        route = registry.resolve(
+            obs.obscode, obs.program_code, obs_datetime(obs), received
+        )
+        plan.routes[obs.obs_id] = route
+        if route.action == "exempt":
+            plan.exempt.append(obs)
+        elif route.action == "not_accepted":
             plan.not_accepted.append(obs)
-            continue
-        by_chain[(obs.obscode, sources)].append(obs)
+        else:
+            by_chain[(obs.obscode, route.sources)].append(obs)
 
     for (obscode, sources), obs_list in by_chain.items():
         if sources[0].adapter not in adapter_classes:

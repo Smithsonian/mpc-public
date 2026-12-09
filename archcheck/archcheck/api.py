@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
-from datetime import datetime
+from datetime import UTC, datetime
 
 import numpy as np
 
@@ -51,8 +51,13 @@ class Checker:
         *,
         part: Part = Part.A,
         now: datetime | None = None,
+        received: datetime | None = None,
     ) -> BatchResult:
-        """Check many tracklets with the fewest archive calls."""
+        """Check many tracklets with the fewest archive calls.
+
+        ``now`` is the check time; ``received`` is when the MPC received the
+        submission, used by age-based routing rules (defaults to ``now``).
+        """
         if part is not Part.A:
             raise NotImplementedError("only Part A exists so far")
         tracklets = list(tracklets)
@@ -60,8 +65,13 @@ class Checker:
         ids = [o.obs_id for o in observations]
         if len(ids) != len(set(ids)):
             raise ValueError("obs_id must be unique within a batch")
+        now = now or datetime.now(UTC)
         plan = build_plan(
-            observations, self.registry, self.adapter_classes, self.settings
+            observations,
+            self.registry,
+            self.adapter_classes,
+            self.settings,
+            received=received or now,
         )
         executed = execute(plan, self.adapters, self.settings, self.cache)
         results = decide(executed, self.settings, now)
@@ -73,10 +83,17 @@ class Checker:
         )
 
     def check_tracklet(
-        self, tracklet: Tracklet, *, part: Part = Part.A, now: datetime | None = None
+        self,
+        tracklet: Tracklet,
+        *,
+        part: Part = Part.A,
+        now: datetime | None = None,
+        received: datetime | None = None,
     ) -> TrackletResult:
         """Check one tracklet (a batch of one)."""
-        return self.check_batch([tracklet], part=part, now=now).tracklets[0]
+        return self.check_batch(
+            [tracklet], part=part, now=now, received=received
+        ).tracklets[0]
 
     def check_observation(
         self,
@@ -85,14 +102,23 @@ class Checker:
         ra_deg: float,
         dec_deg: float,
         *,
+        program_code: str = "",
         part: Part = Part.A,
         now: datetime | None = None,
+        received: datetime | None = None,
     ) -> ObservationResult:
         """Check one observation (a tracklet of one)."""
         t = make_tracklet(
-            obscode, [time_utc], [ra_deg], [dec_deg], tracklet_id="single"
+            obscode,
+            [time_utc],
+            [ra_deg],
+            [dec_deg],
+            tracklet_id="single",
+            program_code=program_code,
         )
-        return self.check_tracklet(t, part=part, now=now).observations[0]
+        return self.check_tracklet(
+            t, part=part, now=now, received=received
+        ).observations[0]
 
 
 def make_tracklet(
@@ -104,6 +130,7 @@ def make_tracklet(
     tracklet_id: str,
     submission_id: str = "",
     obs_ids: Sequence[str] | None = None,
+    program_code: str = "",
 ) -> Tracklet:
     """Build a Tracklet from arrays. Times are ISO UTC strings or MJD(UTC) floats."""
     if not len(times_utc) == len(ra_deg) == len(dec_deg):
@@ -124,6 +151,7 @@ def make_tracklet(
                 mjd_utc=mjd,
                 ra_deg=float(ra) % 360.0,
                 dec_deg=float(dec),
+                program_code=program_code.strip(),
             )
         )
     return Tracklet(
@@ -145,17 +173,25 @@ def _checker() -> Checker:
 
 
 def check_batch(
-    tracklets: Iterable[Tracklet], *, part: Part = Part.A, now: datetime | None = None
+    tracklets: Iterable[Tracklet],
+    *,
+    part: Part = Part.A,
+    now: datetime | None = None,
+    received: datetime | None = None,
 ) -> BatchResult:
     """Check many tracklets with the default checker."""
-    return _checker().check_batch(tracklets, part=part, now=now)
+    return _checker().check_batch(tracklets, part=part, now=now, received=received)
 
 
 def check_tracklet(
-    tracklet: Tracklet, *, part: Part = Part.A, now: datetime | None = None
+    tracklet: Tracklet,
+    *,
+    part: Part = Part.A,
+    now: datetime | None = None,
+    received: datetime | None = None,
 ) -> TrackletResult:
     """Check one tracklet with the default checker."""
-    return _checker().check_tracklet(tracklet, part=part, now=now)
+    return _checker().check_tracklet(tracklet, part=part, now=now, received=received)
 
 
 def check_observation(
@@ -164,10 +200,19 @@ def check_observation(
     ra_deg: float,
     dec_deg: float,
     *,
+    program_code: str = "",
     part: Part = Part.A,
     now: datetime | None = None,
+    received: datetime | None = None,
 ) -> ObservationResult:
     """Check one observation with the default checker."""
     return _checker().check_observation(
-        obscode, time_utc, ra_deg, dec_deg, part=part, now=now
+        obscode,
+        time_utc,
+        ra_deg,
+        dec_deg,
+        program_code=program_code,
+        part=part,
+        now=now,
+        received=received,
     )

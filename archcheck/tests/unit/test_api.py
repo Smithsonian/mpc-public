@@ -36,7 +36,7 @@ def one(c, time, pos=INSIDE, code="W84"):
 def test_mid_time_passes(ok_two):
     r = one(checker(ok_two)[0], MID)
     assert (r.decision, r.reason) == (Decision.PASS, Reason.MID_MATCH)
-    assert r.decided_by == "noirlab_archive"
+    assert r.decided_by == "noirlab_archive" and r.route == "W84:all"
     assert r.match.exposure.exposure_id == "c4d_170816_095757_ori"
     assert r.match.mid_utc.startswith("2017-08-16T09:58:42")
 
