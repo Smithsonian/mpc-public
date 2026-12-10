@@ -6,8 +6,9 @@ build-backend = "hatchling.build"
 name = "mpc_orb"
 version = "0.2.6"
 requires-python = ">= 3.6"
-author = "Minor Planet Center"
-author_email = "mpc@cfa.harvard.edu"
+authors = [
+    { name = "Minor Planet Center", email = "mpc@cfa.harvard.edu" }
+]
 description = "MPC package for orbit dissemination"
 classifiers = [
     "Programming Language :: Python :: 3",
