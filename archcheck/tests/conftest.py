@@ -1,6 +1,7 @@
 """Offline test helpers.
 
-The main helper is a transport that replays prepared responses and records requests.
+* ``FakeTransport`` replays prepared responses and records requests.
+* ``FakeArchive`` is an adapter that returns fixed exposures, for tests of the core.
 """
 
 from __future__ import annotations
@@ -8,11 +9,12 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 import pytest
 
-from archcheck.adapters.base import HttpClient
+from archcheck.adapters.base import ArchiveAdapter, HttpClient
+from archcheck.models import Exposure, Footprint
 
 CASSETTES = Path(__file__).parent / "adapters" / "cassettes"
 
@@ -78,3 +80,45 @@ def ok_two() -> FakeResponse:
 @pytest.fixture
 def ok_empty() -> FakeResponse:
     return FakeResponse(200, cassette("noirlab_archive", "find_empty"))
+
+
+class FakeArchive(ArchiveAdapter):
+    """An adapter that returns fixed exposures, without HTTP.
+
+    ``error``: raise this instead of answering.
+    """
+
+    name: ClassVar[str] = "fake"
+    obscodes: ClassVar[frozenset[str]] = frozenset()
+    time_scale = "UTC"
+    time_convention = "MID"
+
+    def __init__(self, label, exposures=(), obscodes=("W84",), error=None):
+        super().__init__(http=make_client(FakeTransport([])))
+        self.label = label
+        self.exposures = list(exposures)
+        self.obscodes = frozenset(obscodes)  # type: ignore[misc]
+        self.error = error
+        self.calls = 0
+
+    def _query(self, obscode, window, region):
+        self.calls += 1
+        if self.error is not None:
+            raise self.error
+        return list(self.exposures)
+
+    def _exposure(self, row, obscode, region):
+        return row
+
+
+def mid_exposure(archive, mid_utc, center, radius_deg=1.0, exptime_s=30.0, eid="x"):
+    """One exposure given by its UTC mid-time, with a circular footprint."""
+    return Exposure(
+        archive=archive,
+        exposure_id=eid,
+        time_native=mid_utc,
+        time_scale="UTC",
+        time_convention="MID",
+        exptime_s=exptime_s,
+        footprint=Footprint(kind="circle", center=center, radius_deg=radius_deg),
+    )

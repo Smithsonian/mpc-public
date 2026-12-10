@@ -6,15 +6,12 @@ They are not real MPC assignments.
 """
 
 from datetime import UTC, datetime, timedelta
-from typing import ClassVar
 
 import pytest
-from conftest import FakeTransport, make_client
+from conftest import FakeArchive, mid_exposure
 from pydantic import ValidationError
 
 from archcheck import Checker, Decision, Reason, make_tracklet
-from archcheck.adapters.base import ArchiveAdapter
-from archcheck.models import Coverage, Exposure, Footprint
 from archcheck.registry import Registry
 
 NOW = datetime(2026, 12, 9, 12, tzinfo=UTC)
@@ -29,7 +26,6 @@ def source(code, adapter, role="authoritative", priority=0, **kw):
         "adapter": adapter,
         "role": role,
         "priority": priority,
-        "tier": "public",
         "status": "active",
         "coverage_start": "2015-01-01",
         "coverage_end": "open",
@@ -37,38 +33,12 @@ def source(code, adapter, role="authoritative", priority=0, **kw):
     }
 
 
-class FakeArchive(ArchiveAdapter):
-    """Return one MID-time exposure at the reported time it is given."""
-
-    name: ClassVar[str] = "fake"
-    obscodes: ClassVar[frozenset[str]] = frozenset()
-    time_scale: ClassVar[str] = "UTC"
-    time_convention: ClassVar[str] = "MID"
-    footprint_precision: ClassVar[str] = "exposure"
-
-    def __init__(self, label, mid_times):
-        super().__init__(http=make_client(FakeTransport([])))
-        self.label = label
-        self.mid_times = mid_times
-        self.calls = 0
-
-    def coverage(self, obscode):
-        return Coverage(start="2015-01-01")
-
-    def find_exposures(self, obscode, window, region):
-        self.calls += 1
-        return [
-            Exposure(
-                archive=self.label,
-                exposure_id=f"{self.label}-{i}",
-                time_native=t,
-                time_scale="UTC",
-                time_convention="MID",
-                exptime_s=30.0,
-                footprint=Footprint(kind="circle", center=POS, radius_deg=1.0),
-            )
-            for i, t in enumerate(self.mid_times)
-        ]
+def archive(label, mid_times, obscode):
+    """A fake archive with one 30 s exposure at POS for each mid-time."""
+    exposures = [
+        mid_exposure(label, t, POS, eid=f"{label}-{i}") for i, t in enumerate(mid_times)
+    ]
+    return FakeArchive(label, exposures, obscodes=(obscode,))
 
 
 def check(checker, code, time, prog=""):
@@ -105,7 +75,7 @@ ATLAS = Registry(
 
 @pytest.fixture
 def atlas():
-    arch = FakeArchive("atlas_archive", [OLD])
+    arch = archive("atlas_archive", [OLD], "T08")
     return Checker(registry=ATLAS, adapters={"atlas_archive": arch}), arch
 
 
@@ -147,7 +117,7 @@ def test_other_team_recent_data_not_accepted_with_resubmit_date(atlas):
     c, arch = atlas
     r = check(c, "T08", RECENT, prog="ZZ")
     assert (r.decision, r.route) == (Decision.NOT_ACCEPTED, "T08:too-recent")
-    assert r.public_after is not None and r.public_after.startswith("2027-01-07")
+    assert r.resubmit_after is not None and r.resubmit_after.startswith("2027-01-07")
     assert arch.calls == 0
 
 
@@ -165,7 +135,7 @@ def test_absolute_date_cutoff():
             {"id": "T08:live", "obscode": "T08", "action": "exempt"},
         ),
     )
-    c = Checker(registry=reg, adapters={"atlas_archive": FakeArchive("a", [OLD])})
+    c = Checker(registry=reg, adapters={"atlas_archive": archive("a", [OLD], "T08")})
     assert check(c, "T08", OLD).route == "T08:before-2026"
     assert check(c, "T08", RECENT).decision is Decision.EXEMPT
 
@@ -216,8 +186,8 @@ RUBIN = Registry(
 
 
 def test_program_codes_route_to_different_archives():
-    a1 = FakeArchive("archive_1", [OLD])
-    a2 = FakeArchive("archive_2", [])
+    a1 = archive("archive_1", [OLD], "X05")
+    a2 = archive("archive_2", [], "X05")
     c = Checker(registry=RUBIN, adapters={"archive_1": a1, "archive_2": a2})
     r1 = check(c, "X05", OLD, prog="1")
     r2 = check(c, "X05", OLD, prog="2")

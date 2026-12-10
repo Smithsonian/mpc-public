@@ -14,9 +14,9 @@ Conventions (checked against the live archive on 2026-12-09, see the cassette RE
   (``dateobs_min + exposure``).
 * ``exposure`` is the exposure time in seconds (header EXPTIME).
 * For a raw file, ``ra_center`` / ``dec_center`` are the pointing centre. The
-  footprint is the DECam field as a circle of radius ``FOV_RADIUS_DEG``
-  (footprint_precision = "exposure"). Footprints at CCD level, from HDU
-  records, are a later step.
+  footprint is the whole DECam field, as a circle of radius
+  ``FOV_RADIUS_DEG``. Footprints at CCD level, from HDU records, are a later
+  step.
 
 Two unusual server behaviours shape the query. Both were found live on
 2026-12-09:
@@ -25,9 +25,10 @@ Two unusual server behaviours shape the query. Both were found live on
   range on it (HTTP 400, ``BADQUERY``). Instead, the query searches a range on
   ``dateobs_center``, which is a real datetime field. The window is wide
   enough to hold the mid-time of every exposure whose start lies in the
-  requested window. Then the adapter leaves out rows whose start falls
-  outside the requested window. This applies the window that the server
-  cannot apply. It is not filtering of matches.
+  requested window. Then the base class leaves out rows whose start falls
+  outside the requested window (``server_applies_window = False``). This
+  applies the window that the server cannot apply. It is not filtering of
+  matches.
 * A timestamp without a time zone is read as Tucson local time (UTC-7). The
   search then answers with the wrong rows or with no rows, and gives no
   warning. So every timestamp that is sent has an explicit ``Z``.
@@ -39,32 +40,23 @@ every exposure whose field could touch the region.
 
 from __future__ import annotations
 
-import math
 from pathlib import PurePosixPath
 from typing import Any, ClassVar
-
-from astropy.time import Time
 
 from archcheck.adapters.base import (
     ArchiveAdapter,
     ArchiveAPIError,
-    Coverage,
     Exposure,
-    ResultTruncated,
+    Footprint,
     SkyRegion,
     TimeWindow,
+    radec_box,
 )
-from archcheck.models import Footprint
 
 BASE_URL = "https://astroarchive.noirlab.edu"
 FIND_PATH = "/api/adv_search/find/"
 FOV_RADIUS_DEG = 1.1
-# Longest exposure that the mid-time search allows for. The search extends
-# beyond the window by half of this length. So it cannot miss an exposure of up
-# to this length whose start lies in the window. The value is larger than DECam
-# needs, on purpose.
-LONGEST_EXPTIME_S = 3600.0
-
+NEEDED = ("dateobs_min", "exposure", "ra_center", "dec_center", "archive_filename")
 OUTFIELDS = [
     "md5sum",
     "archive_filename",
@@ -86,25 +78,15 @@ class NoirlabArchiveAdapter(ArchiveAdapter):
 
     name: ClassVar[str] = "noirlab_archive"
     obscodes: ClassVar[frozenset[str]] = frozenset({"W84"})
+    time_scale = "UTC"
+    time_convention = "START"
 
-    time_scale: ClassVar[str] = "UTC"
-    time_convention: ClassVar[str] = "START"
-    exptime_unit: ClassVar[str] = "s"
-    footprint_precision: ClassVar[str] = "exposure"
-
-    rate_limit_per_s: ClassVar[float] = 1.0
-    max_concurrency: ClassVar[int] = 1
     max_rows_per_query: ClassVar[int] = 5_000
-    max_window_days: ClassVar[float] = 1.0
     max_region_deg: ClassVar[float] = 6.0
+    # The longest exposure that the planner and the mid-time search allow for.
     max_exptime_s: ClassVar[float] = 1200.0
-
-    requires_credential: ClassVar[bool] = False
+    server_applies_window: ClassVar[bool] = False
     allowed_hosts: ClassVar[frozenset[str]] = frozenset({"astroarchive.noirlab.edu"})
-
-    def coverage(self, obscode: str) -> Coverage:
-        """DECam science operations began September 2012."""
-        return Coverage(start="2012-09-01", end=None)
 
     def build_query(self, window: TimeWindow, region: SkyRegion) -> dict[str, Any]:
         """Return the JSON body for one bounded search.
@@ -112,48 +94,37 @@ class NoirlabArchiveAdapter(ArchiveAdapter):
         This method is public so that tests can check the bounds.
         """
         # If an exposure starts in [start, end], its mid-time lies in
-        # [start, end + exptime / 2].
-        c0 = _utc_iso(window.start_mjd)
-        c1 = _utc_iso(window.end_mjd + LONGEST_EXPTIME_S / 2.0 / 86400.0)
-        reach = region.radius_deg + FOV_RADIUS_DEG
-        dec_lo = max(-90.0, region.dec_deg - reach)
-        dec_hi = min(90.0, region.dec_deg + reach)
+        # [start, end + exptime / 2]. Every timestamp ends in "Z", because
+        # the archive reads a timestamp without a zone as UTC-7.
+        c0 = self.utc_isot(window.start_mjd) + "Z"
+        c1 = self.utc_isot(window.end_mjd + self.max_exptime_s / 2.0 / 86400.0) + "Z"
+        box = radec_box(region, FOV_RADIUS_DEG)
         search: list[list[Any]] = [
             ["instrument", "decam"],
             ["proc_type", "raw"],
             ["obs_type", "object"],
             ["dateobs_center", c0, c1],
-            ["dec_center", dec_lo, dec_hi],
+            ["dec_center", box.dec_lo, box.dec_hi],
         ]
-        if max(abs(dec_lo), abs(dec_hi)) < 89.0:
-            half_width = reach / math.cos(math.radians(max(abs(dec_lo), abs(dec_hi))))
-            ra_lo, ra_hi = region.ra_deg - half_width, region.ra_deg + half_width
-            if half_width < 180.0 and ra_lo >= 0.0 and ra_hi <= 360.0:
-                search.append(["ra_center", ra_lo, ra_hi])
-            # Ranges that wrap past RA 0/360 get no RA limit. The query is still
-            # bounded by time, declination and the row limit.
+        # The search takes one RA range. A box that crosses RA 0/360 gets no RA
+        # limit. The query is still bounded by time, Dec and the row limit.
+        if len(box.ra_ranges) == 1:
+            search.append(["ra_center", *box.ra_ranges[0]])
         return {"outfields": OUTFIELDS, "search": search}
 
-    def find_exposures(
+    def _query(
         self, obscode: str, window: TimeWindow, region: SkyRegion
-    ) -> list[Exposure]:
-        """Return every raw DECam exposure that starts in ``window`` and whose field may touch ``region``."""
-        if obscode not in self.obscodes:
-            raise ValueError(f"{self.name} does not serve {obscode}")
-        body = self.build_query(window, region)
+    ) -> list[dict[str, Any]]:
         params = {"rectype": "file", "limit": self.max_rows_per_query, "format": "json"}
+        body = self.build_query(window, region)
         data = self.http.request_json(
             "POST", BASE_URL + FIND_PATH, params=params, json_body=body
         )
-        rows = _rows(data)
-        if len(rows) >= self.max_rows_per_query:
-            raise ResultTruncated(
-                f"{len(rows)} rows hit the limit of {self.max_rows_per_query}"
-            )
-        exposures = [self._exposure(r) for r in rows]
-        return [e for e in exposures if _start_in_window(e, window)]
+        return _rows(data)
 
-    def _exposure(self, row: dict[str, Any]) -> Exposure:
+    def _exposure(
+        self, row: dict[str, Any], obscode: str, region: SkyRegion
+    ) -> Exposure:
         start = row.get("dateobs_min")
         exptime = row.get("exposure")
         ra, dec = row.get("ra_center"), row.get("dec_center")
@@ -164,13 +135,9 @@ class NoirlabArchiveAdapter(ArchiveAdapter):
             raise ArchiveAPIError(
                 f"row missing time, exposure, pointing or filename: {row.get('md5sum')}"
             )
-        stem = PurePosixPath(str(fname)).name.split(".fits")[0]
-        return Exposure(
-            archive=self.name,
-            exposure_id=stem,
-            time_native=_strip_utc_suffix(str(start)),
-            time_scale="UTC",
-            time_convention="START",
+        return self.exposure(
+            exposure_id=PurePosixPath(str(fname)).name.split(".fits")[0],
+            time_native=str(start).removesuffix("Z").removesuffix("+00:00"),
             exptime_s=float(exptime),
             footprint=Footprint(
                 kind="circle", center=(float(ra), float(dec)), radius_deg=FOV_RADIUS_DEG
@@ -198,18 +165,11 @@ def _rows(data: Any) -> list[dict[str, Any]]:
         or "HEADER" not in data[0]
     ):
         raise ArchiveAPIError("unexpected response shape from adv_search/find")
-    header = data[0]["HEADER"]
-    names = {k.split(":", 1)[-1] for k in header}
-    missing = {
-        "dateobs_min",
-        "exposure",
-        "ra_center",
-        "dec_center",
-        "archive_filename",
-    } - names
+    names = {k.split(":", 1)[-1] for k in data[0]["HEADER"]}
+    missing = sorted(set(NEEDED) - names)
     if missing:
         raise ArchiveAPIError(
-            f"response lacks fields {sorted(missing)}; schema may have changed"
+            f"response lacks fields {missing}; schema may have changed"
         )
     rows = []
     for raw in data[1:]:
@@ -217,28 +177,3 @@ def _rows(data: Any) -> list[dict[str, Any]]:
             raise ArchiveAPIError("row is not an object")
         rows.append({k.split(":", 1)[-1]: v for k, v in raw.items()})
     return rows
-
-
-def _utc_iso(mjd: float) -> str:
-    """Return an ISO timestamp with an explicit UTC zone.
-
-    The archive reads a timestamp without a zone as UTC-7.
-    """
-    return str(Time(mjd, format="mjd", scale="utc").isot) + "Z"
-
-
-def _start_in_window(exposure: Exposure, window: TimeWindow) -> bool:
-    try:
-        mjd = float(Time(exposure.time_native, format="isot", scale="utc").mjd)
-    except ValueError as exc:
-        raise ArchiveAPIError(
-            f"unreadable dateobs_min {exposure.time_native!r} for {exposure.exposure_id}"
-        ) from exc
-    return window.start_mjd <= mjd <= window.end_mjd
-
-
-def _strip_utc_suffix(value: str) -> str:
-    for suffix in ("+00:00", "Z"):
-        if value.endswith(suffix):
-            return value[: -len(suffix)]
-    return value

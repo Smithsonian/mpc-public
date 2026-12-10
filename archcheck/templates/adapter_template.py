@@ -11,19 +11,24 @@ To use this template:
 3. Add the class to ADAPTER_CLASSES in archcheck/adapters/__init__.py.
 4. Add a registry entry (status = "proposed") and a fixture file.
 
+The base class does the shared steps: it refuses other obscodes, raises
+ResultTruncated at the row limit, and applies the time window when the
+archive cannot. This adapter only builds the query and reads the rows.
+For a TAP service, use archcheck.adapters.tap.tap_query.
+
 See CLAUDE.md for the rules.
 """
 
 from __future__ import annotations
 
-from typing import ClassVar
+from typing import Any, ClassVar
 
 from archcheck.adapters.base import (
     ArchiveAdapter,
-    Coverage,
     Exposure,
     SkyRegion,
     TimeWindow,
+    corners_to_footprint,
 )
 
 
@@ -35,43 +40,46 @@ class TODOArchiveAdapter(ArchiveAdapter):
     obscodes: ClassVar[frozenset[str]] = frozenset({"XXX"})
 
     # --- conventions (cite the archive docs in the PR) ------------------------
-    time_scale: ClassVar[str] = "UTC"  # UTC | TAI | TT
-    time_convention: ClassVar[str] = "START"  # START | MID
-    exptime_unit: ClassVar[str] = "s"
-    footprint_precision: ClassVar[str] = "ccd"  # ccd | exposure | pointing | server
+    time_scale = "UTC"  # UTC | TAI | TT
+    time_convention = "START"  # START | MID
+    time_format = "isot"  # isot | mjd
 
     # --- polite use of the archive -------------------------------------------
     rate_limit_per_s: ClassVar[float] = 1.0
-    max_concurrency: ClassVar[int] = 1
     max_rows_per_query: ClassVar[int] = 10_000
     max_window_days: ClassVar[float] = 1.0
     max_region_deg: ClassVar[float] = 3.0
     max_exptime_s: ClassVar[float] = 3600.0
+    # Set to False if the archive cannot select on exposure start time.
+    server_applies_window: ClassVar[bool] = True
 
-    # --- access ---------------------------------------------------------------
-    requires_credential: ClassVar[bool] = False
+    # --- access: the HTTP client refuses every other host ---------------------
     allowed_hosts: ClassVar[frozenset[str]] = frozenset({"TODO.example.org"})
 
-    def coverage(self, obscode: str) -> Coverage:
-        """Return the date range this source serves for obscode."""
-        # TODO: return a fixed range, or query the archive's status/version endpoint.
-        raise NotImplementedError
-
-    def find_exposures(
+    def _query(
         self, obscode: str, window: TimeWindow, region: SkyRegion
-    ) -> list[Exposure]:
-        """Return every exposure (or CCD) whose start is in window and footprint overlaps region.
+    ) -> list[dict[str, Any]]:
+        """Send ONE bounded query and return every row of the answer.
 
-        Return native times only. Do not filter by match quality. Do not return
-        verdicts. On failure, raise SourceUnavailable, CredentialError or
-        ArchiveAPIError. Raise ResultTruncated if the row limit is reached.
-        Never return [] on error.
+        Do not filter by match quality. Do not return verdicts. On failure,
+        raise SourceUnavailable, CredentialError or ArchiveAPIError. Never
+        return [] on error. Never drop a row.
         """
-        # TODO: build ONE bounded query from window and region.
+        # TODO: build the query from window and region, for example with
+        # archcheck.adapters.base.radec_box(region, reach_deg) and
+        # self.window_in_native_scale(window).
         # data = self.http.request_json("GET", url, params=...)
-        # rows = _parse(data)                 # private helper allowed
-        # if len(rows) >= self.max_rows_per_query: raise ResultTruncated(...)
-        # return [Exposure(archive=self.name, exposure_id=..., ccd=...,
-        #                  time_native=..., time_scale=..., time_convention=...,
-        #                  exptime_s=..., footprint=Footprint(...)) for row in rows]
+        # return _rows(data)
         raise NotImplementedError
+
+    def _exposure(
+        self, row: dict[str, Any], obscode: str, region: SkyRegion
+    ) -> Exposure:
+        """Turn one row into an Exposure, with native times only."""
+        # TODO: raise ArchiveAPIError if a needed value is missing.
+        return self.exposure(
+            exposure_id=row["TODO"],
+            time_native=row["TODO"],
+            exptime_s=float(row["TODO"]),
+            footprint=corners_to_footprint([row["TODO"]]),
+        )

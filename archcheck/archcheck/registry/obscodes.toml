@@ -67,21 +67,19 @@
 #   action   = "check"
 #   sources  = ["archive_2"]
 
-registry_version = "2026-12-09.3"
+registry_version = "2026-12-10.1"
 
 [[source]]
 obscode            = "W84"
 adapter            = "noirlab_archive"
 role               = "authoritative"
 priority           = 0
-tier               = "public"
 # This is "active" so that the first pass can be used end to end. The MPC may
 # prefer "shadow" until the adapter has been validated against the live archive.
 status             = "active"
 coverage_start     = "2012-09-01"
 coverage_end       = "open"
-public_after_days  = 548
-index_date_source  = "live"
+# DECam data usually become public 18 months (548 days) after they are taken.
 docs_url           = "https://astroarchive.noirlab.edu/api/docs/"
 contact            = "astroarchive@noirlab.edu"
 added_in           = "archcheck-v0.1.0"
@@ -91,14 +89,13 @@ obscode            = "W84"
 adapter            = "datalab_nsc"
 role               = "fallback"
 priority           = 1
-tier               = "public"
 # A copy made from the archive. It is asked only while noirlab_archive is
 # unreachable, and only to confirm. Added to the first bundle with Matt's
 # approval (2026-12-09).
 status             = "active"
 coverage_start     = "2012-09-01"
 coverage_end       = "open"
-index_date_source  = "static:NSC DR2"
+# The NSC DR2 index does not change; it ends at its release cut-off date.
 docs_url           = "https://datalab.noirlab.edu/nscdr2/index.php"
 contact            = "datalab@noirlab.edu"
 added_in           = "archcheck-v0.1.0"
@@ -108,7 +105,6 @@ obscode            = "W84"
 adapter            = "cadc_ssois"
 role               = "fallback"
 priority           = 2
-tier               = "public"
 # An index made from the archive. It is asked only while noirlab_archive is
 # unreachable, and only to confirm. It is third in the W84 order from the
 # design (NOIRLab, NSC, SSOIS). Added with Matt's approval (2026-12-09). Its
@@ -117,7 +113,6 @@ tier               = "public"
 status             = "active"
 coverage_start     = "2012-09-01"
 coverage_end       = "open"
-index_date_source  = "unknown"
 docs_url           = "https://www.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/en/ssois/"
 contact            = "cadc@nrc-cnrc.gc.ca"
 added_in           = "archcheck-v0.1.0"

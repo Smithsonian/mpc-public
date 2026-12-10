@@ -83,3 +83,29 @@ def test_error_messages_do_not_leak_headers():
             "GET", "https://x.example/a", headers={"Authorization": "Bearer SECRET"}
         )
     assert "SECRET" not in str(exc.value)
+
+
+def test_no_sleep_after_the_last_attempt():
+    t = FakeTransport([FakeResponse(503)], repeat_last=True)
+    c = make_client(t)
+    with pytest.raises(SourceUnavailable):
+        c.request_json("GET", "https://x.example/a")
+    assert len(t.requests) == 4
+    retry_waits = [s for s in c.sleeps if s >= 0.01]  # leave out the rate-limit waits
+    assert retry_waits == [0.01, 0.02, 0.04]  # three waits between four attempts
+
+
+def test_broken_download_raises_unavailable():
+    t = FakeTransport([requests.exceptions.ChunkedEncodingError()], repeat_last=True)
+    with pytest.raises(SourceUnavailable, match="ChunkedEncodingError"):
+        make_client(t).request_json("GET", "https://x.example/a")
+
+
+def test_allowed_hosts_refuses_other_hosts_before_sending():
+    t = FakeTransport([FakeResponse(200, {})])
+    c = make_client(t)
+    c.allowed_hosts = frozenset({"x.example"})
+    with pytest.raises(ArchiveAPIError, match="allowed_hosts"):
+        c.request_json("GET", "https://y.example/a", headers={"Authorization": "x"})
+    assert t.requests == []
+    assert c.request_json("GET", "https://x.example/a") == {}

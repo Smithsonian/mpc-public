@@ -2,7 +2,7 @@
 
 archcheck checks MPC submissions against official archives. Its results reject
 real people's data. So correctness and caution matter more than new features.
-Read `HANDOFF.md` first. It has the design, the decided rules and the next steps.
+Read `DESIGN.md` first. It has the design, the decided rules and the next steps.
 
 ## Commands (run from `archcheck/`)
 
@@ -22,20 +22,29 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy archcheck
 - `archcheck/executor.py`: asks the authoritative source, and fallbacks only if it failed.
 - `archcheck/verdicts.py`: the decision rules and roll-ups (MPC policy).
 - `archcheck/api.py`: `Checker.check_observation / check_tracklet / check_batch`.
-- `archcheck/adapters/`: one file per archive; `base.py` has the shared HTTP client and errors.
+- `archcheck/tracklets.py`: `make_tracklet`, which builds a Tracklet from arrays.
+- `archcheck/adapters/`: one file per archive. `base.py` has the shared HTTP client, the errors and the
+  steps every adapter shares. `tap.py` asks TAP services and reads their answers.
 
 ## Hard rules for adapters
 
 1. Adapters report. The core decides. Never return verdicts or booleans that mean "found". Never import `archcheck.verdicts`.
-2. Never convert times in an adapter. Return the native value and declare `time_scale` and `time_convention`.
-3. Return every exposure that meets the window and region. Do not filter for a "best match". Do not apply tolerances.
+2. Never convert exposure times in an adapter. Declare `time_scale`, `time_convention` and `time_format`, and
+   build each Exposure with `self.exposure(...)`, which copies them in. Return the native time value. To send a
+   query window in the archive's own scale or format, use `self.window_in_native_scale()` or `self.utc_isot()`.
+   Adapters never import `astropy.time` or `archcheck.timing`.
+3. Return every row that meets the window and region. Do not filter for a "best match". Do not apply tolerances.
+   If the archive cannot select on start time, set `server_applies_window = False` and the base class applies it.
 4. Raise an error on failure: `SourceUnavailable` (timeouts, 5xx, 429), `CredentialError` (401/403), `ArchiveAPIError` (bad body, schema change), `ResultTruncated` (row limit reached). An empty list means only "the archive answered and has nothing". This rejects data.
 5. Never drop a row without telling anyone. Raise an error instead.
 6. All HTTP goes through `self.http`. No `requests`, `httpx`, `urllib`, sockets, threads or sleeps in adapters.
 7. Every query is bounded by a time window, a sky region and a row limit.
 8. Get credentials only through `self.credential()`. Never read `os.environ`. Never log or commit a secret.
 9. No new dependencies without asking.
-10. Fixtures must be real exposures checked against the live archive. Never invent them.
+10. Fixtures must be real exposures checked against the live archive. Never invent them. There are two
+    exceptions. A cassette may be synthetic when the real data may not be published (for example restricted survey data), or
+    when a test needs an answer that a live archive cannot give (for example a changed schema). The cassette
+    README must say which parts are invented and why.
 
 ## Rules for the core
 

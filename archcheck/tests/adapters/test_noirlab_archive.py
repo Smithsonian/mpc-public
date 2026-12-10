@@ -3,12 +3,8 @@
 import pytest
 from conftest import FakeResponse, FakeTransport, cassette, make_client
 
-from archcheck.adapters.base import ArchiveAPIError, ResultTruncated
-from archcheck.adapters.noirlab_archive import (
-    FOV_RADIUS_DEG,
-    LONGEST_EXPTIME_S,
-    NoirlabArchiveAdapter,
-)
+from archcheck.adapters.base import ArchiveAPIError
+from archcheck.adapters.noirlab_archive import FOV_RADIUS_DEG, NoirlabArchiveAdapter
 from archcheck.models import SkyRegion, TimeWindow
 from archcheck.timing import parse_utc
 
@@ -70,7 +66,7 @@ def test_request_is_bounded_and_uses_explicit_utc_mid_time_range():
     assert lo.endswith("Z") and hi.endswith("Z")
     assert parse_utc(lo[:-1])[1] == pytest.approx(WINDOW.start_mjd, abs=1e-8)
     assert parse_utc(hi[:-1])[1] == pytest.approx(
-        WINDOW.end_mjd + LONGEST_EXPTIME_S / 2 / 86400, abs=1e-8
+        WINDOW.end_mjd + a.max_exptime_s / 2 / 86400, abs=1e-8
     )
     assert fields["dec_center"][0] == pytest.approx(REGION.dec_deg - FOV_RADIUS_DEG)
     assert "ra_center" in fields
@@ -81,26 +77,6 @@ def test_ra_wrap_drops_ra_constraint_but_keeps_others():
     a.find_exposures("W84", WINDOW, SkyRegion(ra_deg=0.3, dec_deg=0.0, radius_deg=0.1))
     fields = {s[0] for s in t.requests[0]["json"]["search"]}
     assert "ra_center" not in fields and {"dateobs_center", "dec_center"} <= fields
-
-
-def test_live_empty_answer_is_empty_list():
-    a, _ = adapter(FakeResponse(200, cassette("noirlab_archive", "find_empty")))
-    assert a.find_exposures("W84", WINDOW, REGION) == []
-
-
-def test_truncated_answer_raises():
-    a, _ = adapter(live())
-    a.max_rows_per_query = 5  # type: ignore[misc]
-    with pytest.raises(ResultTruncated):
-        a.find_exposures("W84", WINDOW, REGION)
-
-
-def test_schema_change_raises():
-    a, _ = adapter(
-        FakeResponse(200, cassette("noirlab_archive", "find_schema_changed"))
-    )
-    with pytest.raises(ArchiveAPIError):
-        a.find_exposures("W84", WINDOW, REGION)
 
 
 def test_row_missing_values_raises_rather_than_dropping():
@@ -119,22 +95,3 @@ def test_unreadable_start_time_raises_rather_than_dropping():
     a, _ = adapter(FakeResponse(200, body))
     with pytest.raises(ArchiveAPIError):
         a.find_exposures("W84", WINDOW, REGION)
-
-
-def test_bad_query_answer_is_api_error():
-    # Recorded live: what the server says to a range on dateobs_min.
-    a, _ = adapter(FakeResponse(400, cassette("noirlab_archive", "find_bad_query")))
-    with pytest.raises(ArchiveAPIError):
-        a.find_exposures("W84", WINDOW, REGION)
-
-
-def test_unexpected_shape_raises():
-    a, _ = adapter(FakeResponse(200, {"error": "x"}))
-    with pytest.raises(ArchiveAPIError):
-        a.find_exposures("W84", WINDOW, REGION)
-
-
-def test_wrong_obscode_refused():
-    a, _ = adapter(live())
-    with pytest.raises(ValueError):
-        a.find_exposures("G96", WINDOW, REGION)

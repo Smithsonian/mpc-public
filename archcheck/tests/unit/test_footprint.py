@@ -48,3 +48,23 @@ def test_bad_footprints():
         edge_distance_deg(Footprint(kind="circle"), 0, 0)
     with pytest.raises(ValueError):
         edge_distance_deg(Footprint(kind="polygon", vertices=((0, 0), (1, 1))), 0, 0)
+
+
+def test_polygon_edge_distance_at_high_dec():
+    # A 1-degree-wide box at Dec 80 spans about 5.76 degrees of RA.
+    half_ra = 0.5 / 0.17364817766693041  # 0.5 / cos(80 deg)
+    box = Footprint(
+        kind="polygon",
+        vertices=(
+            (100.0 - half_ra, 79.5),
+            (100.0 + half_ra, 79.5),
+            (100.0 + half_ra, 80.5),
+            (100.0 - half_ra, 80.5),
+        ),
+    )
+    assert edge_distance_deg(box, 100.0, 80.0) == pytest.approx(0.5, abs=0.02)
+    # The east edge lies along a meridian. A point 20 arcsec east of it, on the
+    # sky, is 20 arcsec / cos(80 deg) = 115 arcsec east of it in RA.
+    ra = 100.0 + half_ra + (20 / 3600) / 0.17364817766693041
+    assert edge_distance_deg(box, ra, 80.0) == pytest.approx(-20 / 3600, abs=0.5 / 3600)
+    assert not contains(box, ra, 80.0, 10 / 3600)[0]

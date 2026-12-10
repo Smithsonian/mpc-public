@@ -10,7 +10,6 @@ ENTRY = {
     "adapter": "a",
     "role": "authoritative",
     "priority": 0,
-    "tier": "public",
     "status": "active",
     "coverage_start": "2012-09-01",
     "coverage_end": "open",

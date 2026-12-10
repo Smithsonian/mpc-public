@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.12"
 resolution-markers = [
     "python_full_version >= '3.15'",
@@ -23,6 +23,7 @@ dependencies = [
     { name = "astropy" },
     { name = "numpy" },
     { name = "pydantic" },
+    { name = "pyvo" },
     { name = "requests" },
 ]
 
@@ -41,6 +42,7 @@ requires-dist = [
     { name = "astropy", specifier = ">=7.0" },
     { name = "numpy", specifier = ">=1.26" },
     { name = "pydantic", specifier = ">=2" },
+    { name = "pyvo", specifier = ">=1.10.0" },
     { name = "requests", specifier = ">=2.32" },
 ]
 
@@ -956,6 +958,19 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/a8/94/0c9e79ea588ede8f0dd314f0198c8053fbd517cd1c3dcbf88d0ffce863ee/python_discovery-1.9.11.tar.gz", hash = "sha256:08c3b3f48ddd712f537bd7b85998529fadcc258102aaa859f2f9fcc8ee3d479e", size = 154872, upload-time = "2026-12-09T00:03:39.369Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/6a/4c/f77aa7340efc95219c48ff34a4c9f7f34808220b32e1ad7258b54c2c5e2f/python_discovery-1.9.11-py3-none-any.whl", hash = "sha256:d6807cc4100f1479bf06e0758bccd07e51781da9562cae90ab24252516f0fc66", size = 100854, upload-time = "2026-12-09T00:03:37.999Z" },
+]
+
+[[package]]
+name = "pyvo"
+version = "1.10.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "astropy" },
+    { name = "requests" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/43/af/56a4a6f5fbb276cb94a57cb245987207390e5378998602aa5493ebd5c625/pyvo-1.10.0.tar.gz", hash = "sha256:6b70048d114b8dc827588e571ba84bebb6e7eb6d5b9121a17cb307ad2fe9081e", size = 2174996, upload-time = "2026-11-04T07:02:32.269Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/a2/1b/0677a4534f8bf0271c8e671f7fdb95a26dfe4c93336589ef9d6eef9e6dc8/pyvo-1.10.0-py3-none-any.whl", hash = "sha256:1a53d636635b53dc38d846b766593c181d9a4dfcaf6b88ec5e2d05a46d9aac15", size = 1156245, upload-time = "2026-11-04T07:02:30.105Z" },
 ]
 
 [[package]]

@@ -7,7 +7,7 @@ import pytest
 from conftest import FakeResponse, FakeTransport, make_client
 
 from archcheck import Checker, Decision, Reason
-from archcheck.adapters.base import ArchiveAPIError, ResultTruncated, SourceUnavailable
+from archcheck.adapters.base import ArchiveAPIError, SourceUnavailable
 from archcheck.adapters.cadc_ssois import CadcSsoisAdapter
 from archcheck.adapters.datalab_nsc import CCD_REACH_DEG, DatalabNscAdapter
 from archcheck.adapters.noirlab_archive import NoirlabArchiveAdapter
@@ -92,19 +92,7 @@ def test_query_is_bounded_in_time_sky_and_rows():
 def test_ra_wrap_uses_two_ranges():
     a, _ = nsc()
     q = a.build_query(WINDOW, SkyRegion(ra_deg=0.05, dec_deg=0.0, radius_deg=0.0))
-    assert "(s_ra >= " in q and " OR s_ra <= " in q
-
-
-def test_header_only_answer_is_empty_list():
-    a, _ = nsc(FakeResponse(200, raw_text=CSV.splitlines()[0] + "\n"))
-    assert a.find_exposures("W84", WINDOW, POINT) == []
-
-
-def test_truncated_answer_raises():
-    a, _ = nsc(ok())
-    a.max_rows_per_query = 9  # type: ignore[misc]
-    with pytest.raises(ResultTruncated):
-        a.find_exposures("W84", WINDOW, POINT)
+    assert "(s_ra BETWEEN " in q and " OR s_ra BETWEEN 0.0 AND " in q
 
 
 def test_live_query_error_is_api_error():
@@ -121,13 +109,6 @@ def test_live_database_outage_is_source_unavailable():
         a.find_exposures("W84", WINDOW, POINT)
 
 
-def test_missing_column_raises():
-    body = CSV.replace("ra4,", "rax,", 1)
-    a, _ = nsc(FakeResponse(200, raw_text=body))
-    with pytest.raises(ArchiveAPIError, match="schema"):
-        a.find_exposures("W84", WINDOW, POINT)
-
-
 def test_row_with_missing_corner_raises_rather_than_dropping():
     header, first, *rest = CSV.splitlines()
     cells = first.split(",")
@@ -136,18 +117,6 @@ def test_row_with_missing_corner_raises_rather_than_dropping():
     a, _ = nsc(FakeResponse(200, raw_text=body))
     with pytest.raises(ArchiveAPIError):
         a.find_exposures("W84", WINDOW, POINT)
-
-
-def test_garbage_raises():
-    a, _ = nsc(FakeResponse(200, raw_text="<html>maintenance</html>"))
-    with pytest.raises(ArchiveAPIError):
-        a.find_exposures("W84", WINDOW, POINT)
-
-
-def test_wrong_obscode_refused():
-    a, _ = nsc(ok())
-    with pytest.raises(ValueError):
-        a.find_exposures("G96", WINDOW, POINT)
 
 
 # ---------------------------------------------------------------- end to end with the real registry

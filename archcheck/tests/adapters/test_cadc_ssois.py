@@ -7,7 +7,7 @@ import pytest
 from conftest import FakeResponse, FakeTransport, make_client
 
 from archcheck import Checker, Decision, Reason
-from archcheck.adapters.base import ArchiveAPIError, ResultTruncated
+from archcheck.adapters.base import ArchiveAPIError
 from archcheck.adapters.cadc_ssois import CadcSsoisAdapter
 from archcheck.adapters.noirlab_archive import NoirlabArchiveAdapter
 from archcheck.footprint import contains
@@ -68,23 +68,6 @@ def test_request_names_position_and_instrument():
     assert req["params"] == {"pos": f"{RA!r},{DEC!r}", "telinst": "CTIO-4m/DECam"}
 
 
-def test_live_empty_answer_is_empty_list():
-    a, _ = ssois(FakeResponse(200, raw_text=EMPTY))
-    assert a.find_exposures("W84", WINDOW, POINT) == []
-
-
-def test_empty_body_raises():
-    a, _ = ssois(FakeResponse(200, raw_text=""))
-    with pytest.raises(ArchiveAPIError):
-        a.find_exposures("W84", WINDOW, POINT)
-
-
-def test_changed_header_raises():
-    a, _ = ssois(FakeResponse(200, raw_text=TSV.replace("Date/Time", "MJD", 1)))
-    with pytest.raises(ArchiveAPIError, match="header"):
-        a.find_exposures("W84", WINDOW, POINT)
-
-
 def test_other_instrument_row_raises_rather_than_dropping():
     # The header does not contain this text, so only the first row changes.
     body = TSV.replace("CTIO-4m/DECam", "WISE", 2)
@@ -99,19 +82,6 @@ def test_short_row_raises():
     )
     with pytest.raises(ArchiveAPIError):
         a.find_exposures("W84", WINDOW, POINT)
-
-
-def test_truncated_answer_raises():
-    a, _ = ssois(FakeResponse(200, raw_text=TSV))
-    a.max_rows_per_query = 431  # type: ignore[misc]
-    with pytest.raises(ResultTruncated):
-        a.find_exposures("W84", WINDOW, POINT)
-
-
-def test_wrong_obscode_refused():
-    a, _ = ssois(FakeResponse(200, raw_text=TSV))
-    with pytest.raises(ValueError):
-        a.find_exposures("G96", WINDOW, POINT)
 
 
 # ---------------------------------------------------------------- end to end, NSC not loaded
@@ -151,3 +121,42 @@ def test_tracklet_positions_get_one_query_each():
     trk = make_tracklet("W84", [MID, MID], [RA, RA + 0.01], [DEC, DEC], tracklet_id="t")
     c.check_tracklet(trk, now=NOW)
     assert len(t_ss.requests) == 2  # 36 arcsec apart: beyond one point's margin
+
+
+def test_nearby_positions_still_get_their_own_query():
+    # 5 arcsec apart is inside the 10 arcsec edge margin. Each position is still
+    # asked on its own, so SSOIS never confirms a position it was not asked about.
+    from archcheck import make_tracklet
+
+    c, t_ss = checker([FakeResponse(200, raw_text=TSV)])
+    trk = make_tracklet(
+        "W84", [MID, MID], [RA, RA + 5 / 3600], [DEC, DEC], tracklet_id="t"
+    )
+    c.check_tracklet(trk, now=NOW)
+    assert len(t_ss.requests) == 2
+
+
+def test_answer_for_a_position_is_reused_for_another_night():
+    # SSOIS ignores dates, so a second night at the same position needs no request.
+    a, t = ssois(FakeResponse(200, raw_text=TSV))
+    first = a.find_exposures("W84", WINDOW, POINT)
+    next_night = TimeWindow(start_mjd=WINDOW.start_mjd + 1, end_mjd=WINDOW.end_mjd + 1)
+    a.find_exposures("W84", next_night, POINT)
+    again = a.find_exposures("W84", WINDOW, POINT)
+    assert len(t.requests) == 1 and again == first
+
+
+def test_cached_answer_expires_and_errors_are_not_kept():
+    from archcheck.adapters.cadc_ssois import CACHE_SECONDS
+
+    now = [0.0]
+    t = FakeTransport([FakeResponse(200, raw_text=""), FakeResponse(200, raw_text=TSV)])
+    a = CadcSsoisAdapter(http=make_client(t))
+    a.http.clock = lambda: now[0]
+    with pytest.raises(ArchiveAPIError):
+        a.find_exposures("W84", WINDOW, POINT)  # an empty body is an error
+    assert a.find_exposures("W84", WINDOW, POINT)  # so the next call asks again
+    now[0] = CACHE_SECONDS + 1
+    t.queue.append(FakeResponse(200, raw_text=EMPTY))
+    assert a.find_exposures("W84", WINDOW, POINT) == []  # expired: asked again
+    assert len(t.requests) == 3

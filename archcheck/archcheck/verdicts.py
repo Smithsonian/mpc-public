@@ -21,15 +21,21 @@ Rules (decided with the MPC, Dec 2026):
   gives PASS. Anything else is UNVERIFIED (SOURCE_DOWN, API_ERROR or
   CREDENTIAL_FAILED). If a fallback finds nothing, this never counts against
   the observation.
+
+A fallback can only be wrong by giving a false PASS. Each fallback's adapter
+must keep that risk small. For example, ``cadc_ssois`` sends one query for
+each reported position, so an image only confirms the position that SSOIS
+says it contains.
 """
 
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable, Sequence
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
-from archcheck import __version__
+from archcheck._version import __version__
 from archcheck.config import Settings
 from archcheck.executor import ExecutionResult, GroupEvidence
 from archcheck.footprint import contains
@@ -48,7 +54,7 @@ from archcheck.registry import Route
 from archcheck.timing import (
     ExposureTimes,
     classify,
-    exposure_times,
+    exposure_times_many,
     timescale_hint,
     utc_mjd_to_tai_mjd,
 )
@@ -74,111 +80,146 @@ _FAILURE = {
     "skipped": Reason.SOURCE_DOWN,
 }
 
+Timed = Sequence[tuple[Exposure, ExposureTimes]]
+
+
+def with_times(exposures: Sequence[Exposure]) -> list[tuple[Exposure, ExposureTimes]]:
+    """Pair each exposure with its UTC start and mid, converted in one call."""
+    return list(zip(exposures, exposure_times_many(exposures), strict=True))
+
 
 def best_match(
-    obs: Observation,
-    exposures: Iterable[Exposure],
-    settings: Settings,
-    _times: dict[int, ExposureTimes] | None = None,
+    obs: Observation, timed: Timed, settings: Settings
 ) -> ExposureMatch | None:
     """Return the covering exposure that best explains the reported time.
 
-    Return None if no exposure covers the position.
+    "Best" means the best time match (MID, then START, END, IN_WINDOW, OUTSIDE),
+    then the smallest offset from the mid-time. Return None if no exposure
+    covers the position.
+
+    The exposures are sorted by time first. The footprint test, which costs
+    more, then runs only until the first covering exposure is found.
     """
-    times_cache = _times if _times is not None else {}
     reported_tai = utc_mjd_to_tai_mjd(obs.mjd_utc)
-    best: tuple[tuple[int, float], ExposureMatch] | None = None
-    for exp in exposures:
+    ranked = []
+    for i, (exp, t) in enumerate(timed):
+        match, offset = classify(reported_tai, t, settings.time_tolerance_s)
+        ranked.append(((_RANK[match], abs(offset), i), exp, t, match, offset))
+    ranked.sort(key=lambda r: r[0])
+    for _, exp, t, match, offset in ranked:
         covered, edge = contains(
             exp.footprint, obs.ra_deg, obs.dec_deg, settings.edge_margin_deg
         )
-        if not covered:
-            continue
-        t = times_cache.get(id(exp))
-        if t is None:
-            t = times_cache[id(exp)] = exposure_times(exp)
-        match, offset = classify(reported_tai, t, settings.time_tolerance_s)
-        m = ExposureMatch(
-            exposure=exp,
-            mid_utc=t.mid_utc,
-            start_utc=t.start_utc,
-            time_match=match,
-            offset_from_mid_s=offset,
-            edge_distance_deg=edge,
-        )
-        key = (_RANK[match], abs(offset))
-        if best is None or key < best[0]:
-            best = (key, m)
-    return best[1] if best else None
+        if covered:
+            return ExposureMatch(
+                exposure=exp,
+                mid_utc=t.mid_utc,
+                start_utc=t.start_utc,
+                time_match=match,
+                offset_from_mid_s=offset,
+                edge_distance_deg=edge,
+            )
+    return None
+
+
+Stamp = Callable[[Observation], dict[str, Any]]
 
 
 def decide_group(
-    ev: GroupEvidence, settings: Settings, stamp: dict[str, str], retry_after: str
+    ev: GroupEvidence, settings: Settings, stamp: Stamp, retry_after: str
 ) -> list[ObservationResult]:
-    """Apply the Part A rules to every observation in one group."""
+    """Apply the Part A rules to every observation in one group.
+
+    ``stamp`` gives the fields that every result of an observation carries:
+    versions, check time and route.
+    """
     attempts = tuple(a.attempt for a in ev.answers)
     auth = ev.authoritative
-    times: dict[int, ExposureTimes] = {}
     out = []
-    for obs in ev.group.observations:
-        if auth.exposures is not None:
-            m = best_match(obs, auth.exposures, settings, times)
-            match_type = m.time_match if m else TimeMatch.OUTSIDE
-            decision, reason = _REASON[match_type]
+    if auth.exposures is not None:
+        timed = with_times(auth.exposures)
+        for obs in ev.group.observations:
+            m = best_match(obs, timed, settings)
+            decision, reason = _REASON[m.time_match if m else TimeMatch.OUTSIDE]
             hint = ""
             if m and decision is Decision.REJECT:
                 hint = timescale_hint(
                     m.offset_from_mid_s, obs.mjd_utc, settings.time_tolerance_s
                 )
             out.append(
-                ObservationResult(
-                    obs_id=obs.obs_id,
-                    obscode=obs.obscode,
-                    decision=decision,
-                    reason=reason,
+                _result(
+                    obs,
+                    decision,
+                    reason,
+                    stamp(obs),
+                    attempts=attempts,
                     decided_by=auth.entry.adapter,
                     match=m,
-                    attempts=attempts,
                     hint=hint,
-                    **stamp,
                 )
             )
-            continue
-        confirmed = None
-        for ans in ev.answers[1:]:
-            if ans.exposures is None:
-                continue
-            m = best_match(obs, ans.exposures, settings, times)
-            if m and m.time_match is TimeMatch.MID:
-                confirmed = (ans.entry.adapter, m)
-                break
+        return out
+    fallbacks = [
+        (ans.entry.adapter, with_times(ans.exposures))
+        for ans in ev.answers[1:]
+        if ans.exposures is not None
+    ]
+    for obs in ev.group.observations:
+        confirmed = _confirm(obs, fallbacks, settings)
         if confirmed:
             out.append(
-                ObservationResult(
-                    obs_id=obs.obs_id,
-                    obscode=obs.obscode,
-                    decision=Decision.PASS,
-                    reason=Reason.MID_MATCH,
+                _result(
+                    obs,
+                    Decision.PASS,
+                    Reason.MID_MATCH,
+                    stamp(obs),
+                    attempts=attempts,
                     decided_by=confirmed[0],
                     match=confirmed[1],
-                    attempts=attempts,
                     hint="confirmed by a fallback while the authoritative archive was unavailable",
-                    **stamp,
                 )
             )
         else:
+            reason = _FAILURE[auth.attempt.outcome]
             out.append(
-                ObservationResult(
-                    obs_id=obs.obs_id,
-                    obscode=obs.obscode,
-                    decision=Decision.UNVERIFIED,
-                    reason=_FAILURE[auth.attempt.outcome],
+                _result(
+                    obs,
+                    Decision.UNVERIFIED,
+                    reason,
+                    stamp(obs),
                     attempts=attempts,
                     retry_after=retry_after,
-                    **stamp,
                 )
             )
     return out
+
+
+def _confirm(
+    obs: Observation, fallbacks: Sequence[tuple[str, Timed]], settings: Settings
+) -> tuple[str, ExposureMatch] | None:
+    """Return the first fallback whose best match is a MID match, or None."""
+    for adapter, timed in fallbacks:
+        m = best_match(obs, timed, settings)
+        if m and m.time_match is TimeMatch.MID:
+            return adapter, m
+    return None
+
+
+def _result(
+    obs: Observation,
+    decision: Decision,
+    reason: Reason,
+    stamp: dict[str, Any],
+    **fields: Any,
+) -> ObservationResult:
+    return ObservationResult(
+        obs_id=obs.obs_id,
+        obscode=obs.obscode,
+        decision=decision,
+        reason=reason,
+        **stamp,
+        **fields,
+    )
 
 
 def decide(
@@ -189,42 +230,41 @@ def decide(
     """Decide every observation in an executed plan. Return a mapping obs_id -> result."""
     settings = settings or Settings()
     now = now or datetime.now(UTC)
-    stamp = {
+    routes = result.plan.routes
+    base = {
         "registry_version": result.plan.registry_version,
         "package_version": __version__,
         "checked_at": now.isoformat(),
     }
+
+    def stamp(obs: Observation) -> dict[str, Any]:
+        route = routes.get(obs.obs_id)
+        return {**base, "route": route.rule_id if route else None}
+
     retry_after = (now + timedelta(hours=settings.retry_after_hours)).isoformat()
     out: dict[str, ObservationResult] = {}
-    routes = result.plan.routes
     for obs in result.plan.exempt:
         rule = routes[obs.obs_id].rule
-        out[obs.obs_id] = ObservationResult(
-            obs_id=obs.obs_id,
-            obscode=obs.obscode,
-            decision=Decision.EXEMPT,
-            reason=Reason.EXEMPT,
+        out[obs.obs_id] = _result(
+            obs,
+            Decision.EXEMPT,
+            Reason.EXEMPT,
+            stamp(obs),
             hint=rule.note if rule else "",
-            **stamp,
         )
     for obs in result.plan.not_accepted:
-        hint, public_after = _not_accepted_hint(routes.get(obs.obs_id))
-        out[obs.obs_id] = ObservationResult(
-            obs_id=obs.obs_id,
-            obscode=obs.obscode,
-            decision=Decision.NOT_ACCEPTED,
-            reason=Reason.NOT_ACCEPTED,
+        hint, resubmit_after = _not_accepted_hint(routes.get(obs.obs_id))
+        out[obs.obs_id] = _result(
+            obs,
+            Decision.NOT_ACCEPTED,
+            Reason.NOT_ACCEPTED,
+            stamp(obs),
             hint=hint,
-            public_after=public_after,
-            **stamp,
+            resubmit_after=resubmit_after,
         )
     for ev in result.evidence:
         for r in decide_group(ev, settings, stamp, retry_after):
             out[r.obs_id] = r
-    for obs_id, r in out.items():
-        rule_id = routes[obs_id].rule_id if obs_id in routes else None
-        if rule_id is not None:
-            out[obs_id] = r.model_copy(update={"route": rule_id})
     return out
 
 

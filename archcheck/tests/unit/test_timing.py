@@ -96,3 +96,24 @@ def test_parse_utc_accepts_mjd():
     iso, mjd = parse_utc(57981.5)
     assert iso.startswith("2017-08-16T12:00:00")
     assert mjd == 57981.5
+
+
+def test_mjd_native_format_gives_the_same_times_as_iso():
+    iso = exposure_times(exp("2013-01-17T13:10:04.224"))
+    mjd = Exposure(
+        **{**exp("x").model_dump(), "time_native": "56309.54866", "time_format": "mjd"}
+    )
+    got = exposure_times(mjd)
+    assert got.start_tai_mjd == pytest.approx(iso.start_tai_mjd, abs=1e-8)
+    assert got.mid_utc[:19] == "2013-01-17T13:10:49"  # start + 90 s / 2
+
+
+def test_mjd_native_in_tai_is_converted_to_utc():
+    e = Exposure(
+        **{
+            **exp("x", scale="TAI").model_dump(),
+            "time_native": "60867.0",
+            "time_format": "mjd",
+        }
+    )
+    assert exposure_times(e).start_utc.startswith("2025-07-10T23:59:23")  # TAI - 37 s

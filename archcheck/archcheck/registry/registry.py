@@ -54,12 +54,9 @@ class SourceEntry(BaseModel):
     adapter: str
     role: Literal["authoritative", "fallback"]
     priority: int
-    tier: Literal["public", "quasi-public"]
     status: Literal["proposed", "shadow", "active", "suspended", "retired"]
     coverage_start: date
     coverage_end: date | Literal["open"]
-    public_after_days: int = 0
-    index_date_source: str = "unknown"
     docs_url: str = ""
     contact: str = ""
     added_in: str = ""

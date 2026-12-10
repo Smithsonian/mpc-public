@@ -8,10 +8,15 @@ scales.
 
 from __future__ import annotations
 
+from datetime import date
 from enum import StrEnum
-from typing import Any, Literal
+from typing import Any, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+# The largest allowed difference between ``Observation.time_utc`` and
+# ``Observation.mjd_utc``, in days (about 1.7 s). It allows for a leap second.
+_TIME_AGREEMENT_DAYS = 2e-5
 
 
 class Decision(StrEnum):
@@ -49,12 +54,6 @@ class TimeMatch(StrEnum):
     OUTSIDE = "OUTSIDE"
 
 
-class Part(StrEnum):
-    """Which check to run. Only Part A exists so far."""
-
-    A = "A"
-
-
 class _Frozen(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -71,12 +70,33 @@ class Observation(_Frozen):
     obscode: str
     time_utc: str = Field(description="ISO-8601 UTC, as reported")
     mjd_utc: float
-    ra_deg: float
-    dec_deg: float
+    ra_deg: float = Field(ge=0.0, lt=360.0)
+    dec_deg: float = Field(ge=-90.0, le=90.0)
     program_code: str = Field(
         default="",
         description="MPC program code as submitted (ADES prog); self-asserted",
     )
+
+    @model_validator(mode="after")
+    def _times_agree(self) -> Self:
+        if abs(_iso_to_mjd(self.time_utc) - self.mjd_utc) > _TIME_AGREEMENT_DAYS:
+            raise ValueError(
+                f"{self.obs_id}: time_utc {self.time_utc} and mjd_utc {self.mjd_utc} differ"
+            )
+        return self
+
+
+def _iso_to_mjd(iso: str) -> float:
+    """Return an approximate MJD for an ISO time, without astropy.
+
+    This is only used to check that the two time fields agree. During a leap
+    second it can be wrong by up to 1 s.
+    """
+    day, _, clock = iso.partition("T")
+    hours, minutes, seconds = [*clock.split(":"), "0", "0", "0"][:3]
+    mjd_day = date.fromisoformat(day).toordinal() - date(1858, 11, 17).toordinal()
+    seconds_in_day = int(hours) * 3600 + int(minutes) * 60 + float(seconds)
+    return mjd_day + seconds_in_day / 86400.0
 
 
 class Tracklet(_Frozen):
@@ -98,11 +118,6 @@ class TimeWindow(_Frozen):
 
     start_mjd: float
     end_mjd: float
-
-    @property
-    def length_days(self) -> float:
-        """Window length in days."""
-        return self.end_mjd - self.start_mjd
 
 
 class SkyRegion(_Frozen):
@@ -133,18 +148,15 @@ class Exposure(_Frozen):
     exposure_id: str
     ccd: str | None = None
     time_native: str = Field(description="Archive's time string, unconverted")
+    time_format: Literal["isot", "mjd"] = Field(
+        default="isot",
+        description="How time_native is written: ISO 8601 or an MJD number",
+    )
     time_scale: Literal["UTC", "TAI", "TT"]
     time_convention: Literal["START", "MID"]
     exptime_s: float
     footprint: Footprint
     extra: dict[str, Any] = Field(default_factory=dict)
-
-
-class Coverage(_Frozen):
-    """Date range that a source serves, as ISO dates. ``end`` None means there is no end date."""
-
-    start: str
-    end: str | None = None
 
 
 # --------------------------------------------------------------------------
@@ -162,7 +174,6 @@ class SourceAttempt(_Frozen):
     ]
     n_exposures: int = 0
     detail: str = ""
-    from_cache: bool = False
 
 
 class ExposureMatch(_Frozen):
@@ -191,7 +202,10 @@ class ObservationResult(_Frozen):
     attempts: tuple[SourceAttempt, ...] = ()
     hint: str = ""
     retry_after: str | None = None
-    public_after: str | None = None
+    resubmit_after: str | None = Field(
+        default=None,
+        description="NOT_ACCEPTED only: when the data could be checked, if the route says",
+    )
     registry_version: str = ""
     package_version: str = ""
     checked_at: str = ""

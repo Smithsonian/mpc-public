@@ -15,7 +15,7 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
-from archcheck import __version__
+from archcheck._version import __version__
 
 DEFAULT_CREDENTIALS = Path("~/.config/archcheck/credentials.toml")
 

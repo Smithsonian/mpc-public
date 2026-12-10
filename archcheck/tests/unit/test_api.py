@@ -5,16 +5,15 @@ The DECam adapter runs on prepared responses.
 
 import json
 from datetime import UTC, datetime
-from typing import ClassVar
 
 import numpy as np
 import pytest
-from conftest import FakeResponse, FakeTransport, make_client
+import requests
+from conftest import FakeArchive, FakeResponse, FakeTransport, make_client, mid_exposure
 
 from archcheck import Checker, Decision, Reason, make_tracklet
-from archcheck.adapters.base import ArchiveAdapter
 from archcheck.adapters.noirlab_archive import NoirlabArchiveAdapter
-from archcheck.models import Coverage, Exposure, Footprint, ObservationResult
+from archcheck.models import ObservationResult
 from archcheck.registry import Registry, load_registry
 
 NOW = datetime(2026, 12, 9, tzinfo=UTC)
@@ -103,35 +102,11 @@ def test_before_coverage_not_accepted():
 # ---------------------------------------------------------------- fallbacks
 
 
-class FakeFallback(ArchiveAdapter):
-    name: ClassVar[str] = "fake_fallback"
-    obscodes: ClassVar[frozenset[str]] = frozenset({"W84"})
-    time_scale: ClassVar[str] = "UTC"
-    time_convention: ClassVar[str] = "MID"
-    footprint_precision: ClassVar[str] = "exposure"
-
-    def __init__(self, exposures):
-        super().__init__(http=make_client(FakeTransport([])))
-        self.exposures = exposures
-        self.calls = 0
-
-    def coverage(self, obscode):
-        return Coverage(start="2012-09-01")
-
-    def find_exposures(self, obscode, window, region):
-        self.calls += 1
-        return list(self.exposures)
+FB_EXPOSURE = mid_exposure("fake_fallback", MID, (351.0, -1.5), 1.1, 90.0)
 
 
-FB_EXPOSURE = Exposure(
-    archive="fake_fallback",
-    exposure_id="x",
-    time_native=MID,
-    time_scale="UTC",
-    time_convention="MID",
-    exptime_s=90.0,
-    footprint=Footprint(kind="circle", center=(351.0, -1.5), radius_deg=1.1),
-)
+def fallback(exposures=(FB_EXPOSURE,)):
+    return FakeArchive("fake_fallback", exposures)
 
 
 def reg_with_fallback():
@@ -141,7 +116,7 @@ def reg_with_fallback():
 
 
 def test_fallback_confirms_while_authoritative_down():
-    fb = FakeFallback([FB_EXPOSURE])
+    fb = fallback()
     c, _ = checker(
         FakeResponse(503),
         repeat=True,
@@ -154,7 +129,7 @@ def test_fallback_confirms_while_authoritative_down():
 
 
 def test_fallback_miss_does_not_reject():
-    fb = FakeFallback([])
+    fb = fallback([])
     c, _ = checker(
         FakeResponse(503),
         repeat=True,
@@ -166,7 +141,7 @@ def test_fallback_miss_does_not_reject():
 
 
 def test_fallback_start_match_does_not_reject():
-    fb = FakeFallback([FB_EXPOSURE])
+    fb = fallback()
     c, _ = checker(
         FakeResponse(503),
         repeat=True,
@@ -177,7 +152,7 @@ def test_fallback_start_match_does_not_reject():
 
 
 def test_fallback_not_consulted_when_authoritative_answers(ok_empty):
-    fb = FakeFallback([FB_EXPOSURE])
+    fb = fallback()
     c, _ = checker(ok_empty, registry=reg_with_fallback(), extra={"fake_fallback": fb})
     r = one(c, MID)
     assert r.reason is Reason.NO_EXPOSURE and fb.calls == 0
@@ -224,45 +199,55 @@ def test_bulk_batch_costs_one_call(ok_two):
     assert res.counts["PASS"] == 500
 
 
-def test_second_identical_check_uses_cache(ok_two):
-    c, t = checker(ok_two)
-    one(c, MID)
+def full_answer():
+    """A NOIRLab answer that fills the 5,000-row limit."""
+    header = dict.fromkeys(
+        ("dateobs_min", "exposure", "ra_center", "dec_center", "archive_filename"),
+        "str",
+    )
+    return FakeResponse(200, [{"HEADER": header}] + [{}] * 5000)
+
+
+def test_empty_answer_is_not_reused_for_a_later_check(ok_empty, ok_two):
+    # The archive first has nothing, then the exposure arrives. A later check
+    # must ask again, so the resubmission passes.
+    c, t = checker(ok_empty, ok_two)
+    assert one(c, MID).decision is Decision.REJECT
+    assert one(c, MID).decision is Decision.PASS
+    assert len(t.requests) == 2
+
+
+def test_tt_reported_time_gets_hint(ok_two):
+    r = one(checker(ok_two)[0], "2017-08-16T09:59:51.184")  # mid + 69.184 s
+    assert r.decision is Decision.REJECT and "TT" in r.hint
+
+
+def test_broken_download_is_unverified_not_a_crash():
+    c, _ = checker(requests.exceptions.ChunkedEncodingError("cut"), repeat=True)
     r = one(c, MID)
-    assert len(t.requests) == 1 and r.attempts[0].from_cache
+    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.SOURCE_DOWN)
+
+
+def test_adapter_bug_is_unverified_not_a_crash():
+    bad = FakeArchive("noirlab_archive", error=RuntimeError("adapter bug"))
+    c = Checker(registry=load_registry(), adapters={"noirlab_archive": bad})
+    r = one(c, MID)
+    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.API_ERROR)
+    assert "adapter bug" in r.attempts[0].detail
 
 
 def test_truncated_result_is_split(ok_two, ok_empty):
     # The first answer fills the 5,000-row limit. So the executor splits the
     # window in two and asks again. The earlier half is empty. The later half
     # holds the exposure, because its start (09:57:57) lies in that half.
-    header = {
-        k: "str"
-        for k in (
-            "dateobs_min",
-            "exposure",
-            "ra_center",
-            "dec_center",
-            "archive_filename",
-        )
-    }
-    full = FakeResponse(200, [{"HEADER": header}] + [{}] * 5000)
+    full = full_answer()
     c, t = checker(full, ok_empty, ok_two)
     r = one(c, MID)
     assert r.decision is Decision.PASS and len(t.requests) == 3
 
 
 def test_truncation_beyond_split_depth_is_unverified():
-    header = {
-        k: "str"
-        for k in (
-            "dateobs_min",
-            "exposure",
-            "ra_center",
-            "dec_center",
-            "archive_filename",
-        )
-    }
-    full = FakeResponse(200, [{"HEADER": header}] + [{}] * 5000)
+    full = full_answer()
     c, _ = checker(full, repeat=True)
     r = one(c, MID)
     assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.API_ERROR)

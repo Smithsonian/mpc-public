@@ -15,6 +15,9 @@ FORBIDDEN_IMPORTS = {
     "socket",
     "threading",
     "archcheck.verdicts",
+    # Times are converted only in archcheck.timing, called from the base class.
+    "astropy.time",
+    "archcheck.timing",
 }
 
 
@@ -24,7 +27,7 @@ def test_adapter_declares_conventions(name):
     assert cls.name == name
     assert cls.time_scale in {"UTC", "TAI", "TT"}
     assert cls.time_convention in {"START", "MID"}
-    assert cls.footprint_precision in {"ccd", "exposure", "pointing", "server"}
+    assert cls.time_format in {"isot", "mjd"}
     assert cls.allowed_hosts
 
 

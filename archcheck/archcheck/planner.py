@@ -22,7 +22,7 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 
 from astropy.time import Time
 
@@ -56,21 +56,11 @@ class QueryPlan:
     routes: dict[str, Route] = field(default_factory=dict)
     registry_version: str = ""
 
-    @property
-    def n_groups(self) -> int:
-        """Number of authoritative calls that the plan needs, before any splitting."""
-        return len(self.groups)
-
 
 def obs_datetime(obs: Observation) -> datetime:
     """UTC time of an observation, as a datetime that includes its time zone."""
     dt: datetime = Time(obs.mjd_utc, format="mjd", scale="utc").to_datetime()
     return dt.replace(tzinfo=UTC)
-
-
-def obs_date(obs: Observation) -> date:
-    """UTC calendar date of an observation."""
-    return obs_datetime(obs).date()
 
 
 def build_plan(
@@ -171,6 +161,13 @@ def sky_clusters(
     return [m for _, _, m in seeds]
 
 
+def region_of(obs: list[Observation]) -> SkyRegion:
+    """The circle centred on the first observation that holds all of them."""
+    ra0, dec0 = obs[0].ra_deg, obs[0].dec_deg
+    radius = max(angular_separation_deg(ra0, dec0, o.ra_deg, o.dec_deg) for o in obs)
+    return SkyRegion(ra_deg=ra0, dec_deg=dec0, radius_deg=radius)
+
+
 def _group(
     obscode: str,
     sources: tuple[SourceEntry, ...],
@@ -178,8 +175,6 @@ def _group(
     max_exptime_s: float,
     tol_s: float,
 ) -> QueryGroup:
-    ra0, dec0 = obs[0].ra_deg, obs[0].dec_deg
-    radius = max(angular_separation_deg(ra0, dec0, o.ra_deg, o.dec_deg) for o in obs)
     t0 = min(o.mjd_utc for o in obs)
     t1 = max(o.mjd_utc for o in obs)
     # The archive is queried on exposure START. For a true mid-time t, the start
@@ -188,10 +183,4 @@ def _group(
     pad_before = (max_exptime_s + tol_s) / SECONDS_PER_DAY
     pad_after = tol_s / SECONDS_PER_DAY
     window = TimeWindow(start_mjd=t0 - pad_before, end_mjd=t1 + pad_after)
-    return QueryGroup(
-        obscode,
-        sources,
-        window,
-        SkyRegion(ra_deg=ra0, dec_deg=dec0, radius_deg=radius),
-        obs,
-    )
+    return QueryGroup(obscode, sources, window, region_of(obs), obs)

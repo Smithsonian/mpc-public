@@ -9,6 +9,12 @@ Policy (decided with the MPC, Dec 2026):
 * When a result reaches the row limit, the time window is split in two and
   each half is asked again. This can happen up to ``Settings.max_split_depth``
   times. After that, the group counts as an API failure.
+* Any other failure of a source, even an unexpected exception, counts as an
+  API failure. A failure can only lead to UNVERIFIED, never to REJECT.
+* The executor caches no answers. An archive can add an exposure to a past
+  window later, so an old answer could wrongly reject a resubmission. A
+  fallback adapter may keep its own cache (``cadc_ssois`` does), because a
+  fallback answer can only confirm.
 """
 
 from __future__ import annotations
@@ -18,16 +24,13 @@ from dataclasses import dataclass, field
 
 from archcheck.adapters.base import (
     ArchiveAdapter,
-    ArchiveAPIError,
     CredentialError,
     ResultTruncated,
     SourceUnavailable,
 )
-from archcheck.cache import ExposureCache
 from archcheck.config import Settings
-from archcheck.footprint import angular_separation_deg
-from archcheck.models import Exposure, SkyRegion, SourceAttempt, TimeWindow
-from archcheck.planner import QueryGroup, QueryPlan, sky_clusters
+from archcheck.models import Exposure, SourceAttempt, TimeWindow
+from archcheck.planner import QueryGroup, QueryPlan, region_of, sky_clusters
 from archcheck.registry import SourceEntry
 
 
@@ -66,7 +69,6 @@ def execute(
     plan: QueryPlan,
     adapters: Mapping[str, ArchiveAdapter],
     settings: Settings | None = None,
-    cache: ExposureCache | None = None,
 ) -> ExecutionResult:
     """Run every group in the plan.
 
@@ -74,16 +76,14 @@ def execute(
         plan: From :func:`archcheck.planner.build_plan`.
         adapters: Adapter name -> instance.
         settings: Tolerances. If None, the defaults are used.
-        cache: Optional cache of earlier answers. Only successful answers are cached.
     """
     settings = settings or Settings()
-    cache = cache if cache is not None else ExposureCache()
     calls_before = sum(a.http.n_requests for a in adapters.values())
     evidence = []
     for group in plan.groups:
         ev = GroupEvidence(group)
         for entry in group.sources:
-            answer = _ask(entry, group, adapters, settings, cache)
+            answer = _ask(entry, group, adapters, settings)
             ev.answers.append(answer)
             if entry.role == "authoritative" and answer.exposures is not None:
                 break  # the official archive answered, so do not ask the fallbacks
@@ -97,7 +97,6 @@ def _ask(
     group: QueryGroup,
     adapters: Mapping[str, ArchiveAdapter],
     settings: Settings,
-    cache: ExposureCache,
 ) -> SourceAnswer:
     adapter = adapters.get(entry.adapter)
     if adapter is None:
@@ -108,26 +107,14 @@ def _ask(
             detail="adapter not loaded",
         )
         return SourceAnswer(entry, attempt, None)
-    key = (entry.adapter, group.obscode, group.window, group.region)
-    cached = cache.get(key)
-    if cached is not None:
-        attempt = SourceAttempt(
-            source=entry.adapter,
-            role=entry.role,
-            outcome="answered",
-            n_exposures=len(cached),
-            from_cache=True,
-        )
-        return SourceAnswer(entry, attempt, cached)
     try:
         exposures = _find_regions(adapter, group, settings.max_split_depth)
     except CredentialError as exc:
         return _failed(entry, "credential_failed", exc)
     except SourceUnavailable as exc:
         return _failed(entry, "unavailable", exc)
-    except (ArchiveAPIError, ResultTruncated) as exc:
+    except Exception as exc:  # noqa: BLE001 (ArchiveAPIError, ResultTruncated, or a bug)
         return _failed(entry, "api_error", exc)
-    cache.put(key, exposures)
     attempt = SourceAttempt(
         source=entry.adapter,
         role=entry.role,
@@ -146,22 +133,13 @@ def _find_regions(
     """
     if 2.0 * group.region.radius_deg <= adapter.max_region_deg:
         return _find_split(adapter, group, group.window, depth)
-    seen: dict[tuple[str, str | None], Exposure] = {}
+    found: list[Exposure] = []
     for members in sky_clusters(group.observations, adapter.max_region_deg / 2.0):
-        ra0, dec0 = members[0].ra_deg, members[0].dec_deg
-        radius = max(
-            angular_separation_deg(ra0, dec0, o.ra_deg, o.dec_deg) for o in members
-        )
         sub = QueryGroup(
-            group.obscode,
-            group.sources,
-            group.window,
-            SkyRegion(ra_deg=ra0, dec_deg=dec0, radius_deg=radius),
-            members,
+            group.obscode, group.sources, group.window, region_of(members), members
         )
-        for e in _find_split(adapter, sub, sub.window, depth):
-            seen.setdefault((e.exposure_id, e.ccd), e)
-    return list(seen.values())
+        found += _find_split(adapter, sub, sub.window, depth)
+    return _unique(found)
 
 
 def _find_split(
@@ -179,8 +157,13 @@ def _find_split(
     right = _find_split(
         adapter, group, TimeWindow(start_mjd=mid, end_mjd=window.end_mjd), depth - 1
     )
+    return _unique(left + right)
+
+
+def _unique(exposures: list[Exposure]) -> list[Exposure]:
+    """Drop repeats of the same (exposure_id, ccd), keeping the first."""
     seen: dict[tuple[str, str | None], Exposure] = {}
-    for e in left + right:
+    for e in exposures:
         seen.setdefault((e.exposure_id, e.ccd), e)
     return list(seen.values())
 
