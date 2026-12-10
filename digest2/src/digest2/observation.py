@@ -3,7 +3,7 @@
 import math
 from datetime import datetime
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 
 @dataclass
@@ -364,55 +364,139 @@ def _apply_mpc80_second_line(line: str, obs: Observation) -> bool:
     return True
 
 
-def parse_mpc80_file(filepath: str) -> Dict[str, List[Observation]]:
-    """Parse an MPC 80-column format observation file.
+# ---------------------------------------------------------------------------
+# Tracklet grouping
+#
+# All file readers group observations the same way as the C command-line
+# tool (digest2.c main loop, d2ades.c parse_nodes): the file is read in
+# order, and each run of *consecutive* valid observations sharing the same
+# key is one tracklet.  A tracklet ends when
+#   * the key changes, or
+#   * a record cannot be used (unparseable line/row, a satellite/roving
+#     second line that cannot be applied, a record with no key).
+# If a key reappears later in the file it starts a new, separate tracklet;
+# observations are never merged across the file.
+# ---------------------------------------------------------------------------
 
-    Groups observations by designation (first 12 characters of each line).
-    Satellite/roving second lines (note2 's' / 'v') are applied to the
-    preceding observation of the same designation.
+#: Separator used in ``parse_*`` dict keys to distinguish repeat runs of
+#: the same key: the first run is keyed by the plain designation, the
+#: second by ``"<desig>#2"``, the third by ``"<desig>#3"`` and so on.
+RUN_SUFFIX_SEP = "#"
 
-    Args:
-        filepath: Path to the observation file.
+Tracklet = Tuple[str, List[Observation]]
 
-    Returns:
-        Dict mapping designation string -> list of Observations.
+
+class _RunBuilder:
+    """Accumulate observations into consecutive same-key runs."""
+
+    def __init__(self) -> None:
+        self.runs: List[Tracklet] = []
+        self._open = False
+
+    def add(self, desig: str, obs: Observation) -> None:
+        if self._open and self.runs[-1][0] == desig:
+            self.runs[-1][1].append(obs)
+        else:
+            self.runs.append((desig, [obs]))
+            self._open = True
+
+    def end(self) -> None:
+        """End the current run (called on any record that cannot be used)."""
+        self._open = False
+
+    def last_obs(self) -> Optional[Observation]:
+        """Last observation of the open run, or None if no run is open."""
+        return self.runs[-1][1][-1] if self._open else None
+
+
+def _runs_to_dict(runs: List[Tracklet]) -> Dict[str, List[Observation]]:
+    """Key a list of runs by designation, suffixing repeated designations.
+
+    The first run of a designation keeps the plain designation as its key,
+    so files without repeated keys produce exactly the same dict as before.
+    Later runs of the same designation are keyed ``"<desig>#2"``,
+    ``"<desig>#3"``, ... in file order.
     """
-    tracklets: Dict[str, List[Observation]] = {}
+    out: Dict[str, List[Observation]] = {}
+    count: Dict[str, int] = {}
+    for desig, obs_list in runs:
+        n = count.get(desig, 0) + 1
+        key = desig if n == 1 else f"{desig}{RUN_SUFFIX_SEP}{n}"
+        # Guard against a genuine designation that looks like a suffixed key.
+        while key in out:
+            n += 1
+            key = f"{desig}{RUN_SUFFIX_SEP}{n}"
+        count[desig] = n
+        out[key] = obs_list
+    return out
+
+
+def read_mpc80_tracklets(filepath: str) -> List[Tracklet]:
+    """Read an MPC 80-column file as an ordered list of tracklets.
+
+    Each tracklet is a ``(designation, observations)`` tuple, where the
+    designation is the first 12 characters of the line.  Grouping follows
+    the C tool: see the "Tracklet grouping" note above.  Satellite/roving
+    second lines (note2 's' / 'v') are applied to the preceding observation
+    of the current tracklet; if that fails, the tracklet ends.
+    """
+    runs = _RunBuilder()
 
     with open(filepath, "r") as f:
         for raw_line in f:
             line = raw_line.rstrip("\n")
             if len(line) < 80:
+                runs.end()
                 continue
 
             if line[14] in ("s", "v"):
-                obs_list = tracklets.get(line[0:12])
-                if obs_list:
-                    _apply_mpc80_second_line(line, obs_list[-1])
+                prev = runs.last_obs()
+                if prev is None or not _apply_mpc80_second_line(line, prev):
+                    runs.end()
                 continue
 
             obs = parse_mpc80(line)
             if obs is None:
+                runs.end()
                 continue
 
-            desig = line[0:12]
-            if desig not in tracklets:
-                tracklets[desig] = []
-            tracklets[desig].append(obs)
+            runs.add(line[0:12], obs)
 
-    return tracklets
+    return runs.runs
 
 
-def parse_ades_xml(filepath: str) -> Dict[str, List[Observation]]:
-    """Parse an ADES XML observation file using Python's xml.etree.
+def parse_mpc80_file(filepath: str) -> Dict[str, List[Observation]]:
+    """Parse an MPC 80-column format observation file.
 
-    No libxml2 dependency required.
+    Groups each run of consecutive observations with the same designation
+    (first 12 characters of the line) into one tracklet, as the C tool
+    does.  Satellite/roving second lines (note2 's' / 'v') are applied to
+    the preceding observation.
 
     Args:
-        filepath: Path to the ADES XML file.
+        filepath: Path to the observation file.
 
     Returns:
-        Dict mapping designation/tracklet ID -> list of Observations.
+        Dict mapping designation string -> list of Observations.  If a
+        designation appears in more than one separate run, the first run is
+        keyed by the designation and later runs by ``"<desig>#2"``,
+        ``"<desig>#3"``, ...
+    """
+    return _runs_to_dict(read_mpc80_tracklets(filepath))
+
+
+_ADES_KEY_FIELDS = ("trkSub", "provID", "permID")
+
+
+def read_ades_xml_tracklets(filepath: str) -> List[Tracklet]:
+    """Read an ADES XML file as an ordered list of tracklets.
+
+    ``<optical>`` records are read in document order (as the C tool's
+    ``//optical`` XPath query does).  The tracklet key is ``trkSub``,
+    falling back to ``provID`` then ``permID`` when ``trkSub`` is absent.
+    A record with none of these, or one that cannot be parsed, ends the
+    current tracklet and is skipped.  Grouping otherwise follows the C
+    tool: see the "Tracklet grouping" note above.
     """
     from lxml import etree as ET
 
@@ -424,41 +508,39 @@ def parse_ades_xml(filepath: str) -> Dict[str, List[Observation]]:
     if root.tag.startswith("{"):
         ns = root.tag.split("}")[0] + "}"
 
-    tracklets: Dict[str, List[Observation]] = {}
-
-    def _process_optical(optical):
-        """Process a single <optical> element and add to tracklets."""
+    runs = _RunBuilder()
+    for optical in root.iter(f"{ns}optical"):
         obs = _parse_ades_optical(optical, ns)
-        if obs is not None:
-            # Get tracklet sub-designation or provisional ID
-            trkSub_el = optical.find(f"{ns}trkSub")
-            provID_el = optical.find(f"{ns}provID")
-            permID_el = optical.find(f"{ns}permID")
+        desig = None
+        for name in _ADES_KEY_FIELDS:
+            el = optical.find(f"{ns}{name}")
+            if el is not None and el.text and el.text.strip():
+                desig = el.text.strip()
+                break
+        if obs is None or desig is None:
+            runs.end()
+            continue
+        runs.add(desig, obs)
 
-            desig = "unknown"
-            if trkSub_el is not None and trkSub_el.text:
-                desig = trkSub_el.text.strip()
-            elif provID_el is not None and provID_el.text:
-                desig = provID_el.text.strip()
-            elif permID_el is not None and permID_el.text:
-                desig = permID_el.text.strip()
+    return runs.runs
 
-            if desig not in tracklets:
-                tracklets[desig] = []
-            tracklets[desig].append(obs)
 
-    # Find optical observations in obsBlock/obsData structure
-    for obs_block in root.iter(f"{ns}obsBlock"):
-        for obs_data in obs_block.iter(f"{ns}obsData"):
-            for optical in obs_data.iter(f"{ns}optical"):
-                _process_optical(optical)
+def parse_ades_xml(filepath: str) -> Dict[str, List[Observation]]:
+    """Parse an ADES XML observation file.
 
-    # Also find optical observations directly under root (flat ADES format)
-    if not tracklets:
-        for optical in root.iter(f"{ns}optical"):
-            _process_optical(optical)
+    Groups each run of consecutive ``<optical>`` records with the same key
+    (``trkSub``, else ``provID``, else ``permID``) into one tracklet, as
+    the C tool does.
 
-    return tracklets
+    Args:
+        filepath: Path to the ADES XML file.
+
+    Returns:
+        Dict mapping designation/tracklet ID -> list of Observations.  If a
+        key appears in more than one separate run, the first run is keyed by
+        the plain key and later runs by ``"<key>#2"``, ``"<key>#3"``, ...
+    """
+    return _runs_to_dict(read_ades_xml_tracklets(filepath))
 
 
 def _parse_ades_optical(optical, ns: str) -> Optional[Observation]:
@@ -572,20 +654,21 @@ def _parse_ades_psv_row(row: Dict[str, str]) -> Optional[Observation]:
         return None
 
 
-def parse_ades_psv(filepath: str) -> Dict[str, List[Observation]]:
-    """Parse an ADES PSV (pipe-separated values) observation file.
+def read_ades_psv_tracklets(filepath: str) -> List[Tracklet]:
+    """Read an ADES PSV (pipe-separated values) file as an ordered list of tracklets.
 
-    Groups observations by tracklet sub-designation, with fallback to
-    provID then permID. Observations within each tracklet
-    are returned sorted by MJD ascending, as required by the digest2
-    scoring engine.
+    The tracklet key is ``trkSub``, falling back to ``provID`` then
+    ``permID`` (the literal string ``"None"`` counts as absent).  Comment
+    lines (``#``), metadata lines (``!`` without ``|``), blank lines and the
+    header line are not records and do not affect grouping.  A data row
+    that cannot be used (wrong field count, unparseable, no key) ends the
+    current tracklet and is skipped.  Grouping otherwise follows the C
+    tool's rule for XML and 80-column input: see the "Tracklet grouping"
+    note above.
 
-    Args:
-        filepath: Path to the ADES PSV file.
-
-    Returns:
-        Dict mapping designation string -> list of Observations sorted by MJD.
-        Rows that cannot be parsed are skipped silently.
+    Observations within each tracklet are sorted by MJD ascending, because
+    the digest2 scoring engine rejects tracklets whose last observation is
+    earlier than the first.
     """
 
     def _split(line: str) -> List[str]:
@@ -595,13 +678,13 @@ def parse_ades_psv(filepath: str) -> Dict[str, List[Observation]]:
             parts = parts[:-1]
         return parts
 
-    tracklets: Dict[str, List[Observation]] = {}
+    runs = _RunBuilder()
     headers: Optional[List[str]] = None
 
     with open(filepath, "r") as f:
         for raw_line in f:
             line = raw_line.rstrip("\n")
-            if line.startswith("#"):
+            if line.startswith("#") or not line.strip():
                 continue
             # Skip metadata key-value lines (e.g. "! mpcCode G96") but not the
             # column-header line which also starts with "!" in the full ADES spec
@@ -615,20 +698,44 @@ def parse_ades_psv(filepath: str) -> Dict[str, List[Observation]]:
                 continue
             fields = _split(line)
             if len(fields) != len(headers):
+                runs.end()
                 continue
 
             row = dict(zip(headers, fields))
             desig = next(
-                (v for k in ("trkSub", "provID", "permID")
+                (v for k in _ADES_KEY_FIELDS
                  if (v := row.get(k, "")) and v != "None"),
-                "unknown",
+                None,
             )
 
             obs = _parse_ades_psv_row(row)
-            if obs is not None:
-                tracklets.setdefault(desig, []).append(obs)
+            if obs is None or desig is None:
+                runs.end()
+                continue
+            runs.add(desig, obs)
 
-    return {k: sorted(v, key=lambda o: o.mjd) for k, v in tracklets.items()}
+    return [(d, sorted(obs, key=lambda o: o.mjd)) for d, obs in runs.runs]
+
+
+def parse_ades_psv(filepath: str) -> Dict[str, List[Observation]]:
+    """Parse an ADES PSV (pipe-separated values) observation file.
+
+    Groups each run of consecutive rows with the same key (``trkSub``, else
+    ``provID``, else ``permID``) into one tracklet, following the C tool's
+    rule for XML and 80-column input.  Observations within each tracklet
+    are sorted by MJD ascending, as required by the digest2 scoring engine.
+
+    Args:
+        filepath: Path to the ADES PSV file.
+
+    Returns:
+        Dict mapping designation string -> list of Observations sorted by
+        MJD.  If a key appears in more than one separate run, the first run
+        is keyed by the plain key and later runs by ``"<key>#2"``,
+        ``"<key>#3"``, ...  Rows that cannot be used are skipped silently
+        (and end the current tracklet).
+    """
+    return _runs_to_dict(read_ades_psv_tracklets(filepath))
 
 
 def _iso_to_mjd(iso_str: str) -> float:
