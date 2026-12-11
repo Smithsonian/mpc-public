@@ -34,6 +34,7 @@ class Case:
 
 NSC = text("datalab_nsc/tap_fixture_227.525_-27.026.xml")
 SSOIS_TSV = text("cadc_ssois/fixed_227.525_-27.026.tsv")
+CFHT = text("cadc_cfht/tap_1605920_150.121_2.206.xml")
 
 CASES = [
     Case(
@@ -62,6 +63,15 @@ CASES = [
         FakeResponse(200, raw_text=text("cadc_ssois/fixed_empty_10.0_85.0.tsv")),
         FakeResponse(200, raw_text=""),  # SSOIS answers a bad request with nothing
         FakeResponse(200, raw_text=SSOIS_TSV.replace("Date/Time", "MJD", 1)),
+    ),
+    Case(
+        "cadc_cfht",
+        "568",
+        FakeResponse(200, raw_text=CFHT),
+        1,
+        FakeResponse(200, raw_text=text("cadc_cfht/tap_empty.xml")),
+        FakeResponse(400, raw_text=text("cadc_cfht/tap_bad_column.txt")),
+        FakeResponse(200, raw_text=CFHT.replace('name="time_exposure"', 'name="texp"')),
     ),
 ]
 # Wide enough to hold every row of each ``full`` answer.

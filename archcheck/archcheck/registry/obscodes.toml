@@ -67,7 +67,7 @@
 #   action   = "check"
 #   sources  = ["archive_2"]
 
-registry_version = "2026-12-10.1"
+registry_version = "2026-12-11.1"
 
 [[source]]
 obscode            = "W84"
@@ -117,9 +117,44 @@ docs_url           = "https://www.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/en/ssois/"
 contact            = "cadc@nrc-cnrc.gc.ca"
 added_in           = "archcheck-v0.1.0"
 
+[[source]]
+obscode            = "568"
+adapter            = "cadc_cfht"
+role               = "authoritative"
+priority           = 0
+# "shadow" until the times are checked against raw MegaCam headers (CADC's
+# file service was down on 2026-12-09; see DESIGN.md). While shadow, 568
+# observations are NOT_ACCEPTED, so nothing can be wrongly rejected.
+status             = "shadow"
+coverage_start     = "2003-01-01"
+coverage_end       = "open"
+docs_url           = "https://www.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/en/doc/tap/"
+contact            = "cadc@nrc-cnrc.gc.ca"
+added_in           = "archcheck-v0.1.0"
+
+[[source]]
+obscode            = "568"
+adapter            = "cadc_ssois"
+role               = "fallback"
+priority           = 1
+# Derived index; confirms only, and only while cadc_cfht is unreachable.
+status             = "shadow"
+coverage_start     = "2003-01-01"
+coverage_end       = "open"
+docs_url           = "https://www.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/en/ssois/"
+contact            = "cadc@nrc-cnrc.gc.ca"
+added_in           = "archcheck-v0.1.0"
+
 [[route]]
 id       = "W84:all"
 obscode  = "W84"
 programs = ["*"]
 action   = "check"
 note     = "Every W84 observation is checked against the NOIRLab Astro Data Archive."
+
+[[route]]
+id       = "568:all"
+obscode  = "568"
+programs = ["*"]
+action   = "check"
+note     = "Every 568 observation is checked against CFHT's archive at CADC (MegaCam)."

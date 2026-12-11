@@ -61,8 +61,14 @@ The rules behind the diagram:
 | W84 (DECam) | official, 0 | `noirlab_archive` | NOIRLab Astro Data Archive, `adv_search/find` (raw object exposures) | start (DATE-OBS), UTC | whole field as a 1.1-degree circle | active |
 | W84 (DECam) | fallback, 1 | `datalab_nsc` | NOIRLab Data Lab, NSC DR2 image table through TAP | start (DATE-OBS), UTC | each CCD's four corners | active |
 | W84 (DECam) | fallback, 2 | `cadc_ssois` | CADC SSOIS, fixed-position search | mid-time, UTC, whole seconds | none given: SSOIS tests containment itself | active |
+| 568 (CFHT MegaCam) | official, 0 | `cadc_cfht` | CADC TAP, CAOM tables (raw science exposures) | start, UTC (MJD; to be confirmed against headers) | mosaic outline polygon | shadow |
+| 568 (CFHT MegaCam) | fallback, 1 | `cadc_ssois` | CADC SSOIS, fixed-position search | mid-time, UTC, whole seconds | none given: SSOIS tests containment itself | shadow |
 
-Every other obscode is NOT_ACCEPTED until an adapter is registered for it.
+`shadow` sources are built and tested but not yet used for verdicts, so 568
+observations are NOT_ACCEPTED for now: CFHT's archive times still have to be
+checked against raw headers (CADC's file service was down when the adapter was
+written). Every other obscode is NOT_ACCEPTED until an adapter is registered
+for it.
 
 What each service is like in practice. All of this was checked live on
 2026-12-09.
@@ -71,7 +77,8 @@ What each service is like in practice. All of this was checked live on
 | --- | --- | --- | --- | --- |
 | `noirlab_archive` | Every DECam exposure, including proprietary ones (metadata are public) | none: it is the archive | one query per night and field, about 1 s | the start-time field cannot be searched by range. Times without a time zone are read as UTC-7. Both are handled. |
 | `datalab_nsc` | Public DECam InstCal CCD images in NSC DR2 | fixed snapshot (NSC DR2) | one query per night and field, about 2 s | the SIA interface to the same table did not work correctly, so TAP is used |
-| `cadc_ssois` | DECam images in CADC's index | about 11 months at COSMOS | one query per observation position. Up to about 7 MB for a deep field, because it ignores dates. | mid-time is truncated to whole seconds. It does not give a footprint. |
+| `cadc_ssois` | DECam and MegaCam images in CADC's index | DECam: about 11 months at COSMOS | one query per observation position. Up to about 7 MB for a deep field, because it ignores dates. | mid-time is truncated to whole seconds. It does not give a footprint. MegaCam mid-times differ from CADC's by up to 2 s. |
+| `cadc_cfht` | Every raw MegaCam exposure | none: it is the archive | one query per night and field, about 0.5 s | start times are sometimes given to only five decimals of a day (0.86 s) |
 
 ## 3. Order of sources for W84 (DECam)
 
@@ -145,7 +152,6 @@ register an adapter. "Effort" is only a rough guide.
 
 | Archive (obscodes) | Interface | Notes |
 | --- | --- | --- |
-| CFHT MegaCam at CADC (568) | CADC TAP, ObsCore (`s_region`, `t_min`, `t_max`) | CADC SSOIS as fallback |
 | ESO: VST/OmegaCAM, VISTA and others (309, 809) | ESO TAP (`dbo.raw`, `ivoa.ObsCore`) | |
 | WISE/NEOWISE at IRSA (C51) | IBE frame search by position and `mjd_obs` | static final release |
 | MAST: HST, JWST, TESS (250, 274, C57) | CAOM/ObsCore TAP | |
