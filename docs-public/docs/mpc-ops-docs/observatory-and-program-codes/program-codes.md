@@ -5,40 +5,45 @@ The Minor Planet Center assigns program codes to identify different observers us
 
 ## Format Differences
 
-The MPC1992 80-column format and ADES format differ in their program code representation. In ADES and the `obs_sbn` table, the `prog` field uses base-62 encoding of the progressive number assigned to each program code. Single-character representations exist for codes up to progressive number 93. Beyond that threshold, no single-character representation exists, so the program code field remains blank in the 80-column format.
 
 
-## Allowed Program Code Values
 
-The comprehensive listing includes:
+
+## Downloadable table
+Information on assigned program codes is accessible in two formats:
+
+<!-- Note: this file is on mpcweb1 here /base/public/static/downloadable-files which is the one in /var/www/django/program_codes.json -->
+1. [Plain text format](https://minorplanetcenter.net/iau/lists/ProgramCodes.txt)
+2. [JSON format](https://minorplanetcenter.net/static/downloadable-files/program_codes.json){ #program-codes-source }
+
+## API
+Work in progress.
+
+## How can you obtain a program code? 
+
+### New observatory codes
+The MPC assigns a program code to each new observatory code by default.
+
+The MPC holds your first submission until an MPC staff member validates the observations. Once validated, those observations are processed automatically.
+
+### Whatcode directory
+If you haven't been assigned a program code or if the MPC believes that your observations have not reached the desired quality, your observations are held in the `whatcode` directory. If you believe this was done by mistake, please let us know. If you don't have a program code yet, and you are submitting observations from publicly available archives, then you need to [follow these instructions](../archival-submissions/how-to-submit-archival-observations.md). In all the other cases, please [contact the MPC Helpdesk](https://mpc-service.atlassian.net/servicedesk/customer/portals).
+
+### Archival observations
+Please [follow these instructions](../archival-submissions/how-to-submit-archival-observations.md) if you need to report observations from publicly available archives and you do not have a verified program code.
+
+## Assigned Program Codes
+The table contains:
 
 - **Observatory Code**: The MPC's designation for each observatory
-- **Program Code**: Single-character identifier assigned by the MPC to each observer
+- **Single character program code**: Single-character identifier assigned by the MPC to each observer. The single character is used in the MPC-1992 legacy format
 - **Program Code Progressive Number**: Sequential number assigned to the program code
-- **Program Code in Base62**: Base-62 conversion of the progressive number
+- **Double character program code**: Base-62 conversion of the progressive number and program code used in the [ADES](https://github.com/IAU-ADES/ADES-Master) format and in the PostgreSQL obs_sbn table under the `prog` field. 
 - **Contact Name**: Primary observer's name
 - **Additional Coinvestigators**: Collaborating researchers (same code applies to all)
 
+!!! note
+    The MPC1992 80-column format and ADES format differ in their program code representation. In [ADES](https://github.com/IAU-ADES/ADES-Master) and the `obs_sbn` table, the `prog` field uses base-62 encoding of the progressive number assigned to each program code. Single-character representations exist for codes up to progressive number 93. Beyond that threshold, no single-character representation exists, so the program code field remains blank in the 80-column format.
 
-## Assigned Program Codes
+<div id="program-codes-table"></div>
 
-Information on assigned program codes is accessible in two formats:
-
-1. [Plain text format](https://minorplanetcenter.net/iau/lists/ProgramCodes.txt)
-2. [JSON format](https://minorplanetcenter.net/static/downloadable-files/program_codes.json)
-
-
-## Quality Monitoring
-
-The MPC continuously evaluates the astrometric quality of all submitted observations. Prior to assigning new observatory codes, the organization performs thorough verification of the astrometry provided by users requesting codes. Detailed instructions are available in the [astrometry guide](observatory-codes.md#how-do-i-get-an-observatory-code).
-
-
-## Policy Changes
-
-Previously, program-code assignments had not received the same level of scrutiny as observatory code assignments. This is changing.
-
-**Effective August 4th, 2025**, a program code will be assigned by default to all new observatory codes.
-
-Additional refinements regarding program code assignments for archival observations and non-historical stations are in development, with further details to be announced.
-
-[//]: # (TODO: Link in SARC policy stuff)
