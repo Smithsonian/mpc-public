@@ -35,7 +35,7 @@
 #   docs_url       = "https://..."
 #   contact        = "..."
 
-registry_version = "2026-12-14.1"
+registry_version = "2026-12-14.2"
 
 [[source]]
 obscode            = "W84"
@@ -102,3 +102,33 @@ coverage_start     = "2003-01-01"
 coverage_end       = "open"
 docs_url           = "https://www.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/en/doc/tap/"
 contact            = "cadc@nrc-cnrc.gc.ca"
+
+# X05 (Rubin LSSTCam). Only detections that can be looked up by obsSubID are
+# checked. An adapter for Rubin Data Preview 2 (DP2) is kept in a later pull
+# request, and it may not be needed at all (see TODO.md).
+#
+# Rubin detections from Alert Production difference images have the obsSubID
+# "LSST-AP-DS-<diaSourceId>", and the PPDB can look them up by that ID.
+# sub_id_pattern must match the WHOLE obsSubID. Every other X05 observation is
+# NOT_CHECKABLE / UNSUPPORTED_ID.
+#
+# This includes the two rows of a trailed source, whose obsSubID ends in "-A"
+# or "-B" (ppdb.SSObservation column notes). We do not yet know which time and
+# position each row carries, so these rows are not looked up, and so cannot be
+# wrongly rejected. This is a question for Rubin (see TODO.md).
+[[source]]
+obscode            = "X05"
+adapter            = "rubin_ppdb"
+role               = "authoritative"
+priority           = 0
+sub_id_pattern     = "LSST-AP-DS-[0-9]+"
+# A detection source: it looks up each detection by the ID that the submitter
+# quotes in obsSubID. A match shows both that the exposure exists and that a
+# source was measured there. Not public, so it needs a Rubin token. "testing"
+# until the MPC has a service token and has told Rubin submitters that X05
+# observations must carry an obsSubID (see TODO.md).
+status             = "testing"
+coverage_start     = "2025-05-01"
+coverage_end       = "open"
+docs_url           = "https://sdm-schemas.lsst.io/apdb.html"
+contact            = "https://community.lsst.org/"

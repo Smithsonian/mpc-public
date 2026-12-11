@@ -50,15 +50,16 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy archcheck
 4. Raise an error on failure: `SourceUnavailable` (timeouts, 5xx, 429), `CredentialError` (401/403), `ArchiveAPIError` (bad body, schema change), `ResultTruncated` (row limit reached). An empty list means only "the archive answered and has nothing". This rejects data.
 5. Never drop a row without telling anyone. Raise an error instead.
 6. All HTTP goes through `self.http`. No `requests`, `httpx`, `urllib`, sockets, threads or sleeps in adapters.
-7. Every query is bounded by a time window, a sky region and a row limit. Send the row limit to the
+7. Every query is bounded by a time window, a sky region and a row limit. A detection source
+   (`lookup = "id"`) is bounded instead by its list of IDs and a row limit. Send the row limit to the
    archive explicitly (for TAP, `MAXREC`). Many services also stop at a lower limit of their own, and
    their answer then looks complete. So detect every sign of a cut-off answer (for TAP, `QUERY_STATUS`
    `OVERFLOW`) and raise `ResultTruncated`. Missing rows reject real data.
 8. Get credentials only through `self.credential()`. Never read `os.environ`. Never log or commit a secret.
 9. No new dependencies without asking.
 10. Fixtures must be real exposures checked against the live archive. Never invent them. There are two
-    exceptions. A cassette may be synthetic when the real data may not be published (for example restricted
-    survey data), or when a test needs an answer that a live archive cannot give (for example a changed
+    exceptions. A cassette may be synthetic when the real data may not be published (for example Rubin
+    data), or when a test needs an answer that a live archive cannot give (for example a changed
     schema). The cassette README must say which parts are invented and why.
 
 ## Rules for the core
