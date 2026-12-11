@@ -1,0 +1,70 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "archcheck"
+version = "0.1.0.dev0"
+description = "Check that observations submitted to the MPC exist in their source archives"
+readme = {file = "README.md", content-type = "text/markdown"}
+authors = [
+    { name = "MPC Team", email = "mpc@cfa.harvard.edu" },
+    { name = "Matt Payne", email = "mpayne@cfa.harvard.edu" }
+]
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = [
+    "astropy>=7.0",
+    "numpy>=1.26",
+    "pydantic>=2",
+    "pyvo>=1.10.0",
+    "requests>=2.32",
+]
+
+[tool.setuptools.packages.find]
+include = ["archcheck*"]
+
+[tool.setuptools.package-data]
+"archcheck.registry" = ["*.toml"]
+
+[project.urls]
+"Homepage" = "https://github.com/Smithsonian/mpc-public/"
+"Bug Tracker" = "https://github.com/Smithsonian/mpc-public/issues"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "integration: needs network access to live public archives (deselect with '-m \"not integration\"')",
+    "credentialed: needs MPC-held credentials; never runs on fork pull requests",
+]
+
+[tool.ruff.lint]
+extend-select = ["W", "I", "B", "D", "UP", "SIM", "RUF", "ANN"]
+exclude = ["docs/*"]
+pydocstyle.convention = "google"
+# JSON bodies from archives are genuinely untyped.
+ignore = ["ANN401"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D", "ANN"]
+"templates/*" = ["D"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+exclude = ["templates/", "tests/"]
+
+[[tool.mypy.overrides]]
+module = ["astropy.*", "pyvo.*", "requests.*"]
+ignore_missing_imports = true
+
+[dependency-groups]
+dev = [
+    "mypy>=1.13",
+    "pre-commit>=4.0",
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "ruff>=0.8",
+    "types-requests",
+]

@@ -1,0 +1,119 @@
+import pytest
+from astropy.time import Time
+
+from archcheck.models import Exposure, Footprint, TimeMatch
+from archcheck.timing import (
+    classify,
+    exposure_times,
+    parse_utc,
+    timescale_hint,
+    utc_mjd_to_tai_mjd,
+)
+
+FP = Footprint(kind="circle", center=(0.0, 0.0), radius_deg=1.0)
+
+
+def exp(time_native, scale="UTC", convention="START", exptime=90.0):
+    return Exposure(
+        archive="t",
+        exposure_id="e",
+        time_native=time_native,
+        time_scale=scale,
+        time_convention=convention,
+        exptime_s=exptime,
+        footprint=FP,
+    )
+
+
+def tai(iso):
+    return utc_mjd_to_tai_mjd(parse_utc(iso)[1])
+
+
+def test_start_convention_gives_mid_half_exposure_later():
+    t = exposure_times(exp("2017-08-16T09:57:57"))
+    assert t.start_utc.startswith("2017-08-16T09:57:57.000")
+    assert t.mid_utc.startswith("2017-08-16T09:58:42.000")
+
+
+def test_mid_convention_gives_start_half_exposure_earlier():
+    t = exposure_times(exp("2017-08-16T09:58:42", convention="MID"))
+    assert t.start_utc.startswith("2017-08-16T09:57:57.000")
+
+
+def test_tai_native_is_converted_to_utc():
+    # 2017: TAI - UTC = 37 s
+    t = exposure_times(exp("2017-08-16T09:58:34", scale="TAI"))
+    assert t.start_utc.startswith("2017-08-16T09:57:57.000")
+
+
+def test_tt_native_is_converted_to_utc():
+    t = exposure_times(exp("2017-08-16T09:59:06.184", scale="TT"))
+    assert t.start_utc.startswith("2017-08-16T09:57:57.000")
+
+
+@pytest.mark.parametrize(
+    ("reported", "expected"),
+    [
+        ("2017-08-16T09:58:42.000", TimeMatch.MID),
+        ("2017-08-16T09:58:42.900", TimeMatch.MID),
+        ("2017-08-16T09:57:57.000", TimeMatch.START),
+        ("2017-08-16T09:59:27.000", TimeMatch.END),
+        ("2017-08-16T09:58:10.000", TimeMatch.IN_WINDOW),
+        ("2017-08-16T10:05:00.000", TimeMatch.OUTSIDE),
+    ],
+)
+def test_classify(reported, expected):
+    t = exposure_times(exp("2017-08-16T09:57:57"))
+    match, _offset = classify(tai(reported), t, tolerance_s=1.0)
+    assert match is expected
+
+
+def test_offset_sign_and_size():
+    t = exposure_times(exp("2017-08-16T09:57:57"))
+    _, offset = classify(tai("2017-08-16T09:57:57"), t, 1.0)
+    assert offset == pytest.approx(-45.0, abs=1e-3)
+
+
+def test_exposure_across_leap_second():
+    # 2016-12-31T23:59:60 was a leap second. So a 10 s exposure that starts at
+    # 23:59:55 has its mid-time at 23:59:60 UTC.
+    t = exposure_times(exp("2016-12-31T23:59:55", exptime=10.0))
+    assert t.mid_utc.startswith("2016-12-31T23:59:60")
+    end_tai = t.start_tai_mjd + 10.0 / 86400
+    assert Time(end_tai, format="mjd", scale="tai").utc.isot.startswith(
+        "2017-01-01T00:00:04"
+    )
+
+
+def test_timescale_hint_tai():
+    mjd = parse_utc("2017-08-16T10:00:00")[1]
+    assert "TAI" in timescale_hint(37.0, mjd, 1.0)
+    assert "TT" in timescale_hint(69.184, mjd, 1.0)
+    assert timescale_hint(12.0, mjd, 1.0) == ""
+
+
+def test_parse_utc_accepts_mjd():
+    iso, mjd = parse_utc(57981.5)
+    assert iso.startswith("2017-08-16T12:00:00")
+    assert mjd == 57981.5
+
+
+def test_mjd_native_format_gives_the_same_times_as_iso():
+    iso = exposure_times(exp("2013-01-17T13:10:04.224"))
+    mjd = Exposure(
+        **{**exp("x").model_dump(), "time_native": "56309.54866", "time_format": "mjd"}
+    )
+    got = exposure_times(mjd)
+    assert got.start_tai_mjd == pytest.approx(iso.start_tai_mjd, abs=1e-8)
+    assert got.mid_utc[:19] == "2013-01-17T13:10:49"  # start + 90 s / 2
+
+
+def test_mjd_native_in_tai_is_converted_to_utc():
+    e = Exposure(
+        **{
+            **exp("x", scale="TAI").model_dump(),
+            "time_native": "60867.0",
+            "time_format": "mjd",
+        }
+    )
+    assert exposure_times(e).start_utc.startswith("2025-07-10T23:59:23")  # TAI - 37 s
