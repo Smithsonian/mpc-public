@@ -249,6 +249,8 @@ Three GitHub Actions workflows handle CI and publishing for the Python package:
    - **Tag:** `mpc-orb-v2.2.0` (must start with `mpc-orb-v`)
    - **Target:** `main`
    - **Title/notes:** Describe what changed in this release.
+   - Make sure to distinguish between the version of the `MPC_ORB` JSON Schema,
+     and the `mpc_orb` Python package.
 4. Publishing the release automatically triggers the workflow, which builds wheels for all platforms and uploads them to PyPI.
 
 ## Notes
