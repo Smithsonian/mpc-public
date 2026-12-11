@@ -10,14 +10,21 @@ Part A asks one question. Does the official archive for this observatory code
 mid-time that matches the reported time? Part B will come later. It will ask
 whether there is a measured source at that position.
 
+Some sources answer both parts at once. A detection source looks up the
+detection that the submitter quotes by ID (ADES `obsSubID`). If the
+detection is there, at the reported position and mid-time, then both the
+exposure and the measured source exist. The Rubin PPDB adapter
+(`rubin_ppdb`) works this way.
+
 ## Decisions
 
 | Decision | Reason | When |
 | --- | --- | --- |
 | PASS | MID_MATCH | An exposure covers the position and its UTC mid-time matches the reported time |
 | REJECT | START_TIME, END_TIME | An exposure covers the position, but the reported time is its start or end |
-| REJECT | TIME_MISMATCH | An exposure covers the position and was open at the reported time, but not at mid-time |
+| REJECT | TIME_MISMATCH | An exposure covers the position and was open at the reported time, but not at mid-time. For a detection source: the detection matches, but its mid-time does not |
 | REJECT | NO_EXPOSURE | The official archive answered and has no covering exposure at that time |
+| REJECT | NO_DETECTION | A detection source answered, but has no usable detection with the quoted ID at the reported position (not found, withdrawn, or too far away; the hint says which) |
 | NOT_ACCEPTED | NOT_ACCEPTED | No routing rule accepts this obscode, program code and date, or no public archive with an archcheck adapter covers it |
 | EXEMPT | EXEMPT | A routing rule exempts it from archive checking (for example a survey's own live submissions) |
 | UNVERIFIED | SOURCE_DOWN, API_ERROR, CREDENTIAL_FAILED | The official archive could not be asked, and no fallback confirmed |

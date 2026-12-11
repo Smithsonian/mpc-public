@@ -17,6 +17,18 @@ Rules (decided with the MPC, Dec 2026):
     - a covering exposure was open at the reported time: REJECT / TIME_MISMATCH;
     - in every other case: REJECT / NO_EXPOSURE. There is no allowance for
       ingest lag (the delay before new data appear in the archive).
+* A detection source (for example the Rubin PPDB) is asked for the detection
+  with the ID that the submitter quoted (ADES ``obsSubID``). It is judged
+  like an exposure, with three differences:
+    - only the detection with that ID can match, and only if the archive has
+      not withdrawn it;
+    - its "footprint" is its position, and the reported position must lie
+      within the obscode's detection tolerance of it
+      (``Settings.detection_margin_for``);
+    - if no detection matches: REJECT / NO_DETECTION. If the detection
+      matches but its time does not: REJECT / TIME_MISMATCH.
+  A PASS from a detection source shows that the exposure exists (Part A) and
+  that a source was measured in it at that position (Part B).
 * If the authoritative archive could not be asked, a MID match from a fallback
   gives PASS. Anything else is UNVERIFIED (SOURCE_DOWN, API_ERROR or
   CREDENTIAL_FAILED). If a fallback finds nothing, this never counts against
@@ -38,7 +50,7 @@ from typing import Any
 from archcheck._version import __version__
 from archcheck.config import Settings
 from archcheck.executor import ExecutionResult, GroupEvidence
-from archcheck.footprint import contains
+from archcheck.footprint import angular_separation_deg, contains
 from archcheck.models import (
     Decision,
     Exposure,
@@ -99,17 +111,27 @@ def best_match(
 
     The exposures are sorted by time first. The footprint test, which costs
     more, then runs only until the first covering exposure is found.
+
+    A detection (``source_id`` set) can only match the observation that quotes
+    its ID, and only within the obscode's detection tolerance. A withdrawn
+    exposure or detection never matches.
     """
     reported_tai = utc_mjd_to_tai_mjd(obs.mjd_utc)
+    time_tol = settings.time_tolerance_for(obs.obscode)
     ranked = []
     for i, (exp, t) in enumerate(timed):
-        match, offset = classify(reported_tai, t, settings.time_tolerance_s)
+        if exp.withdrawn or exp.source_id not in (None, obs.obs_sub_id):
+            continue
+        match, offset = classify(reported_tai, t, time_tol)
         ranked.append(((_RANK[match], abs(offset), i), exp, t, match, offset))
     ranked.sort(key=lambda r: r[0])
     for _, exp, t, match, offset in ranked:
-        covered, edge = contains(
-            exp.footprint, obs.ra_deg, obs.dec_deg, settings.edge_margin_deg
+        margin = (
+            settings.edge_margin_deg
+            if exp.source_id is None
+            else settings.detection_margin_for(obs.obscode)
         )
+        covered, edge = contains(exp.footprint, obs.ra_deg, obs.dec_deg, margin)
         if covered:
             return ExposureMatch(
                 exposure=exp,
@@ -144,8 +166,15 @@ def decide_group(
             hint = ""
             if m and decision is Decision.REJECT:
                 hint = timescale_hint(
-                    m.offset_from_mid_s, obs.mjd_utc, settings.time_tolerance_s
+                    m.offset_from_mid_s,
+                    obs.mjd_utc,
+                    settings.time_tolerance_for(obs.obscode),
                 )
+            if auth.detections and m is None:
+                reason = Reason.NO_DETECTION
+                hint = _detection_hint(obs, auth.exposures)
+            elif auth.detections and m and m.time_match is TimeMatch.OUTSIDE:
+                reason = Reason.TIME_MISMATCH
             out.append(
                 _result(
                     obs,
@@ -192,6 +221,24 @@ def decide_group(
                 )
             )
     return out
+
+
+def _detection_hint(obs: Observation, exposures: Sequence[Exposure]) -> str:
+    """Say why no detection matched the observation."""
+    if not obs.obs_sub_id:
+        return "no obsSubID was given; this source can only look up detections by ID"
+    found = [e for e in exposures if e.source_id == obs.obs_sub_id]
+    if not found:
+        return f"the archive has no detection with ID {obs.obs_sub_id}"
+    live = [e for e in found if not e.withdrawn]
+    if not live:
+        return f"the archive has withdrawn detection {obs.obs_sub_id}"
+    center = live[0].footprint.center or (float("nan"), float("nan"))
+    sep = angular_separation_deg(center[0], center[1], obs.ra_deg, obs.dec_deg)
+    return (
+        f"detection {obs.obs_sub_id} is {sep * 3600:.2f} arcsec"
+        " from the reported position"
+    )
 
 
 def _confirm(

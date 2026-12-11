@@ -67,7 +67,7 @@
 #   action   = "check"
 #   sources  = ["archive_2"]
 
-registry_version = "2026-12-11.1"
+registry_version = "2026-12-11.2"
 
 [[source]]
 obscode            = "W84"
@@ -145,6 +145,38 @@ docs_url           = "https://www.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/en/ssois/"
 contact            = "cadc@nrc-cnrc.gc.ca"
 added_in           = "archcheck-v0.1.0"
 
+[[source]]
+obscode            = "X05"
+adapter            = "rubin_dp2"
+role               = "authoritative"
+priority           = 0
+# Not public: only Rubin data-rights holders can read DP2, so the MPC needs
+# its own Rubin token. "shadow" until the MPC has a service token and has
+# issued the program code(s) for DP2 data (see DESIGN.md).
+status             = "shadow"
+coverage_start     = "2025-04-25"
+coverage_end       = "2026-01-08"
+docs_url           = "https://dp2.lsst.io/"
+contact            = "https://community.lsst.org/"
+added_in           = "archcheck-v0.1.0"
+
+[[source]]
+obscode            = "X05"
+adapter            = "rubin_ppdb"
+role               = "authoritative"
+priority           = 0
+# A detection source: it looks up each detection by the ID that the submitter
+# quotes in obsSubID. A match shows both that the exposure exists and that a
+# source was measured there. Not public, so it needs a Rubin token. "shadow"
+# until the MPC has a service token and has told Rubin submitters that X05
+# observations must carry an obsSubID (see DESIGN.md).
+status             = "shadow"
+coverage_start     = "2025-05-01"
+coverage_end       = "open"
+docs_url           = "https://sdm-schemas.lsst.io/apdb.html"
+contact            = "https://community.lsst.org/"
+added_in           = "archcheck-v0.1.0"
+
 [[route]]
 id       = "W84:all"
 obscode  = "W84"
@@ -158,3 +190,52 @@ obscode  = "568"
 programs = ["*"]
 action   = "check"
 note     = "Every 568 observation is checked against CFHT's archive at CADC (MegaCam)."
+
+# X05 (Rubin LSSTCam). DP2 holds only some LSSTCam visits, so it is the right
+# archive only for data that the submitter says come from DP2. That is marked
+# by a program code, which the MPC has not issued yet. When it has, add a rule
+# above "X05:other" like this one (the code "?" is a placeholder):
+#
+#   [[route]]
+#   id            = "X05:dp2"
+#   obscode       = "X05"
+#   programs      = ["?"]
+#   action        = "check"
+#   sources       = ["rubin_dp2"]
+#   obs_date_from = 2025-04-25
+#   obs_date_to   = 2026-01-08
+#
+# Until then, no X05 observation is checked against DP2.
+
+# Rubin detections from Alert Production difference images. Their obsSubID is
+# "LSST-AP-DS-<diaSourceId>", and the PPDB can look them up by that ID.
+# sub_id_pattern must match the WHOLE obsSubID.
+#
+# A trailed source is submitted as two rows whose obsSubID ends in "-A" and
+# "-B" (ppdb.SSObservation column notes). We do not yet know which time and
+# position each row carries, so these rows are not checked yet. They get
+# NOT_ACCEPTED with a note, instead of being looked up and wrongly rejected.
+# This is a question for Rubin (see TODO.md).
+[[route]]
+id             = "X05:ppdb-trailed"
+obscode        = "X05"
+programs       = ["*"]
+sub_id_pattern = "LSST-AP-DS-[0-9]+-[AB]"
+action         = "not_accepted"
+note           = "Rows of a trailed source (obsSubID ending in -A or -B) cannot be checked yet."
+
+[[route]]
+id             = "X05:ppdb"
+obscode        = "X05"
+programs       = ["*"]
+sub_id_pattern = "LSST-AP-DS-[0-9]+"
+action         = "check"
+sources        = ["rubin_ppdb"]
+note           = "Each detection is looked up in the Rubin PPDB by its obsSubID."
+
+[[route]]
+id       = "X05:other"
+obscode  = "X05"
+programs = ["*"]
+action   = "not_accepted"
+note     = "X05 data can be checked only with an LSST-AP-DS obsSubID, or with the program code of a release that has an archcheck adapter."

@@ -244,3 +244,15 @@ def test_packaged_w84_results_record_route():
     c = Checker(registry=load_registry(), adapters={})
     r = c.check_observation("ZZZ", OLD, *POS, now=NOW)
     assert r.route is None and r.decision is Decision.NOT_ACCEPTED
+
+
+def test_sub_id_pattern_must_match_the_whole_id():
+    from archcheck.registry.registry import RouteRule
+
+    rule = RouteRule(id="r", obscode="X05", action="check", sub_id_pattern="AB-[0-9]+")
+    t = datetime(2026, 1, 1, tzinfo=UTC)
+    assert rule.matches("", t, t, "AB-12")
+    assert not rule.matches("", t, t, "AB-12-A")
+    assert not rule.matches("", t, t, "")
+    with pytest.raises(ValueError, match="sub_id_pattern"):
+        RouteRule(id="r", obscode="X05", action="check", sub_id_pattern="(")

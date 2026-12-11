@@ -33,6 +33,7 @@ authenticated submitters.
 
 from __future__ import annotations
 
+import re
 import tomllib
 from datetime import date, datetime, timedelta
 from functools import lru_cache
@@ -83,6 +84,13 @@ class RouteRule(BaseModel):
     id: str
     obscode: str
     programs: tuple[str, ...] = (ANY_PROGRAM,)
+    sub_id_pattern: str | None = Field(
+        default=None,
+        description=(
+            "If given, match only observations whose whole obsSubID matches this"
+            " regular expression"
+        ),
+    )
     action: Literal["check", "exempt", "not_accepted"]
     sources: tuple[str, ...] = Field(
         default=(),
@@ -108,6 +116,11 @@ class RouteRule(BaseModel):
     def _check(self) -> Self:
         if not self.programs:
             raise ValueError(f"route {self.id}: programs must not be empty")
+        if self.sub_id_pattern is not None:
+            try:
+                re.compile(self.sub_id_pattern)
+            except re.error as exc:
+                raise ValueError(f"route {self.id}: bad sub_id_pattern: {exc}") from exc
         if self.sources and self.action != "check":
             raise ValueError(f"route {self.id}: sources only apply to action 'check'")
         if self.resubmit_after_age_days is not None and self.action != "not_accepted":
@@ -117,10 +130,18 @@ class RouteRule(BaseModel):
         return self
 
     def matches(
-        self, program_code: str, obs_time: datetime, received: datetime
+        self,
+        program_code: str,
+        obs_time: datetime,
+        received: datetime,
+        obs_sub_id: str = "",
     ) -> bool:
         """True if this rule applies to an observation."""
         if ANY_PROGRAM not in self.programs and program_code not in self.programs:
+            return False
+        if self.sub_id_pattern is not None and not re.fullmatch(
+            self.sub_id_pattern, obs_sub_id
+        ):
             return False
         day = obs_time.date()
         if self.obs_date_from is not None and day < self.obs_date_from:
@@ -228,10 +249,11 @@ class Registry(BaseModel):
         program_code: str,
         obs_time: datetime,
         received: datetime,
+        obs_sub_id: str = "",
     ) -> Route:
         """Apply the first matching rule to one observation."""
         for rule in self.rules(obscode):
-            if not rule.matches(program_code, obs_time, received):
+            if not rule.matches(program_code, obs_time, received, obs_sub_id):
                 continue
             if rule.action == "check":
                 srcs = self.accepted_sources(obscode, obs_time.date(), rule)

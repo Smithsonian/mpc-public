@@ -30,11 +30,14 @@ class Case:
     empty: FakeResponse  # a real answer with no rows
     bad_query: FakeResponse  # what the archive says to a bad query
     schema_changed: FakeResponse  # ``full`` with a needed column renamed
+    ids: tuple[str, ...] = ()  # detection sources only: the IDs to look up
 
 
 NSC = text("datalab_nsc/tap_fixture_227.525_-27.026.xml")
 SSOIS_TSV = text("cadc_ssois/fixed_227.525_-27.026.tsv")
 CFHT = text("cadc_cfht/tap_1605920_150.121_2.206.xml")
+DP2 = text("rubin_dp2/visitdetector_synthetic_two_detectors.xml")
+PPDB = text("rubin_ppdb/diasource_synthetic_three.xml")
 
 CASES = [
     Case(
@@ -73,6 +76,26 @@ CASES = [
         FakeResponse(400, raw_text=text("cadc_cfht/tap_bad_column.txt")),
         FakeResponse(200, raw_text=CFHT.replace('name="time_exposure"', 'name="texp"')),
     ),
+    Case(
+        "rubin_dp2",
+        "X05",
+        FakeResponse(200, raw_text=DP2),
+        2,
+        FakeResponse(200, raw_text=text("rubin_dp2/visitdetector_empty_10.0_80.0.xml")),
+        FakeResponse(400, raw_text=text("rubin_dp2/bad_column_400.xml")),
+        FakeResponse(200, raw_text=DP2.replace('name="expTime"', 'name="exp_time"')),
+    ),
+    Case(
+        "rubin_ppdb",
+        "X05",
+        FakeResponse(200, raw_text=PPDB),
+        3,
+        FakeResponse(200, raw_text=text("rubin_ppdb/diasource_empty_ids_1_2.xml")),
+        FakeResponse(400, raw_text=text("rubin_ppdb/bad_column.xml")),
+        FakeResponse(200, raw_text=PPDB.replace('name="band"', 'name="filter"')),
+        # Two IDs, so that the three-row answer can test the row limit.
+        ids=("LSST-AP-DS-9099010100001000001", "LSST-AP-DS-9099010100001000002"),
+    ),
 ]
 # Wide enough to hold every row of each ``full`` answer.
 WINDOW = TimeWindow(start_mjd=50000.0, end_mjd=62000.0)  # 1995 to 2028
@@ -84,7 +107,7 @@ def run(case, response, **attrs):
     a = ADAPTER_CLASSES[case.adapter](http=make_client(t), credential="test-token")
     for k, v in attrs.items():
         setattr(a, k, v)
-    return a.find_exposures(case.obscode, WINDOW, REGION), t
+    return a.find_exposures(case.obscode, WINDOW, REGION, case.ids), t
 
 
 @pytest.fixture(params=CASES, ids=[c.adapter for c in CASES])

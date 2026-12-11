@@ -63,11 +63,20 @@ The rules behind the diagram:
 | W84 (DECam) | fallback, 2 | `cadc_ssois` | CADC SSOIS, fixed-position search | mid-time, UTC, whole seconds | none given: SSOIS tests containment itself | active |
 | 568 (CFHT MegaCam) | official, 0 | `cadc_cfht` | CADC TAP, CAOM tables (raw science exposures) | start, UTC (MJD; to be confirmed against headers) | mosaic outline polygon | shadow |
 | 568 (CFHT MegaCam) | fallback, 1 | `cadc_ssois` | CADC SSOIS, fixed-position search | mid-time, UTC, whole seconds | none given: SSOIS tests containment itself | shadow |
+| X05 (Rubin LSSTCam) | official, 0 | `rubin_dp2` | Rubin Science Platform TAP, `dp2.VisitDetector` (needs a Rubin token) | start, TAI (MJD) | each detector's four corners | shadow |
+| X05 (Rubin LSSTCam) | official, 0 | `rubin_ppdb` | Rubin Science Platform PPDB TAP, `ppdb.DiaSource`, looked up by `obsSubID` (needs a Rubin token) | mid-time, TAI (MJD) | none: the detection's own position | shadow |
 
 `shadow` sources are built and tested but not yet used for verdicts, so 568
 observations are NOT_ACCEPTED for now: CFHT's archive times still have to be
 checked against raw headers (CADC's file service was down when the adapter was
-written). Every other obscode is NOT_ACCEPTED until an adapter is registered
+written). X05 observations are also NOT_ACCEPTED for now. DP2 needs an MPC
+service token, and the MPC must first issue the program code that marks data
+as coming from DP2. DP2 holds only some LSSTCam visits, so only data marked in
+this way may be checked against it. The PPDB also waits for an MPC service
+token, and for the MPC to tell Rubin submitters that every X05 observation
+must carry an `obsSubID`. Only `LSST-AP-DS-` IDs can be looked up there; the
+routing rule `X05:ppdb` selects them, and `X05:other` makes the rest
+NOT_ACCEPTED. Every other obscode is NOT_ACCEPTED until an adapter is registered
 for it.
 
 What each service is like in practice. All of this was checked live on
@@ -79,6 +88,8 @@ What each service is like in practice. All of this was checked live on
 | `datalab_nsc` | Public DECam InstCal CCD images in NSC DR2 | fixed snapshot (NSC DR2) | one query per night and field, about 2 s | the SIA interface to the same table did not work correctly, so TAP is used |
 | `cadc_ssois` | DECam and MegaCam images in CADC's index | DECam: about 11 months at COSMOS | one query per observation position. Up to about 7 MB for a deep field, because it ignores dates. | mid-time is truncated to whole seconds. It does not give a footprint. MegaCam mid-times differ from CADC's by up to 2 s. |
 | `cadc_cfht` | Every raw MegaCam exposure | none: it is the archive | one query per night and field, about 0.5 s | start times are sometimes given to only five decimals of a day (0.86 s) |
+| `rubin_dp2` | The LSSTCam visits in Rubin Data Preview 2 (a selection, not every visit) | none for DP2: it is the release | one query per night and field, about 3.5 s | needs a Rubin token. About 0.9% of detectors have no position, and DP2 has no sources on them. |
+| `rubin_ppdb` | Detections on Alert Production difference images (DiaSources) | none: it is the database | one query per 200 IDs, about 3.5 s (checked 2026-12-10) | needs a Rubin token. Only `diaSourceId` is indexed, so it is asked by ID only. `exposureTime` is empty. Rubin can withdraw a detection. X05 tolerances are 0.1 arcsec and, for now, 0.3 s against the visit mid-time. The 0.3 s is temporary: Rubin's own submissions seem to use a shutter-corrected time that differs by up to 0.24 s, and the aim is 0.1 s (see DESIGN.md rule 16). |
 
 ## 3. Order of sources for W84 (DECam)
 
@@ -144,7 +155,7 @@ register an adapter. "Effort" is only a rough guide.
 | ATLAS (T05, T08, W68, M22) | PDS SBN ATLAS bundle | SBN CATCH; ADAM | CATCH `/fixed` | low | survey's own live submissions cannot be in the archive yet: needs `exempt` routing rules |
 | Pan-STARRS1 (F51) | MAST PS1 DR2 | SBN CATCH; CADC SSOIS | `ps1filenames.py?type=warp` (bulk position lists), filter by MJD | low | 2009 to 2015 only; warp times are TAI |
 | ZTF (I41) | IRSA | ADAM | IBE image metadata with `POS` and a time `WHERE`; TAP upload | low | check whether `obsjd` is the exposure start |
-| Rubin (X05) | Rubin Science Platform (ObsCore, PPDB) | ADAM | ObsCore/SIA with a token; TAP upload | medium | needs a data-rights credential; program codes may route to different archives |
+| Rubin (X05), other releases | Rubin Science Platform: DP1, later data releases | ADAM | TAP with a token, as `rubin_dp2` does | small for each release, once `rubin_dp2` is in use | DP2 (`rubin_dp2`) and the PPDB's `LSST-AP-DS` detections (`rubin_ppdb`) are built; each release needs its own routing rule. No table was found for the other `obsSubID` kinds (`AP-S`, `NV-S`, `RFL-DS`, `pDP1-DS`, `pDP2-DS`). |
 | Roman (obscode to confirm) | MAST | none yet | visit lists and file metadata; no SIA | low for existence checks | commissioning data public since Dec 8 2026 |
 | SkyMapper (Q55) | SkyMapper DR4 | MAST DR4 mirror; ADAM | SIAP with `POS`, `MJD_START`, `MJD_END` (CCD level) | low | |
 

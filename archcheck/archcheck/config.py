@@ -12,8 +12,10 @@ from __future__ import annotations
 
 import os
 import tomllib
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from pathlib import Path
+from types import MappingProxyType
 
 from archcheck._version import __version__
 
@@ -48,11 +50,67 @@ def resolve_credential(name: str) -> str | None:
 
 
 @dataclass(frozen=True)
+class Tolerances:
+    """How closely a reported time and position must agree with the archive, for one obscode."""
+
+    # Largest difference between the reported time and the archive's mid-time, in seconds.
+    time_s: float
+    # Largest distance between the reported position and the archive's
+    # position of the detection with the quoted ID, in degrees. It applies to
+    # detection sources only. Footprints use ``Settings.edge_margin_deg``,
+    # because that margin is about how exact a footprint's edge is.
+    detection_deg: float
+
+
+# Tolerances for each obscode (MPC policy, decided 2026-12-10). Data from
+# different telescopes have very different precision, so one tolerance cannot
+# fit all of them. An obscode that is not listed uses the defaults in Settings.
+#
+# This table is the first version of what should become a standard lookup
+# table that the MPC maintains, with one row for each obscode (and perhaps for
+# each archive or data release). It will likely move out of the code into a
+# data file next to the registry, with its own version and review.
+STATION_TOLERANCES: Mapping[str, Tolerances] = MappingProxyType(
+    {
+        # Rubin LSSTCam. Rubin's own position errors are about 0.05 arcsec,
+        # and its catalogue times are given to about 1 ms.
+        #
+        # TEMPORARY (decided 2026-12-10): the time tolerance is 0.3 s, not the
+        # 0.1 s the MPC wants. Times are checked against the visit mid-time
+        # (DiaSource.midpointMjdTai), which outside submitters can get. Rubin's
+        # own submissions seem to use a shutter-corrected time instead, which
+        # differs from the visit mid-time by up to about 0.24 s. 0.3 s lets
+        # both kinds pass. The cost: a time that is wrong by up to 0.3 s also
+        # passes. Go back to 0.1 s once every submitter reports the same time,
+        # for example when Rubin publishes the corrected time for every
+        # detection. See DESIGN.md, rule 16 and "Open decisions".
+        "X05": Tolerances(time_s=0.3, detection_deg=0.1 / 3600.0),
+    }
+)
+
+
+@dataclass(frozen=True)
 class Settings:
     """Tolerances and policy settings. The defaults are starting values that the MPC can tune."""
 
+    # Defaults for an obscode that is not in ``station_tolerances``.
     time_tolerance_s: float = 1.0
+    detection_margin_deg: float = 1.0 / 3600.0
+    # A position this close to a footprint's edge counts as covered (all obscodes).
     edge_margin_deg: float = 10.0 / 3600.0
+    station_tolerances: Mapping[str, Tolerances] = field(
+        default_factory=lambda: STATION_TOLERANCES
+    )
     retry_after_hours: float = 6.0
     night_gap_hours: float = 4.0
     max_split_depth: int = 6
+
+    def time_tolerance_for(self, obscode: str) -> float:
+        """The time tolerance for this obscode, in seconds."""
+        tol = self.station_tolerances.get(obscode)
+        return tol.time_s if tol else self.time_tolerance_s
+
+    def detection_margin_for(self, obscode: str) -> float:
+        """The detection position tolerance for this obscode, in degrees."""
+        tol = self.station_tolerances.get(obscode)
+        return tol.detection_deg if tol else self.detection_margin_deg

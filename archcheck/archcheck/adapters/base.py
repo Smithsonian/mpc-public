@@ -244,6 +244,13 @@ class ArchiveAdapter(ABC):
        (``server_applies_window = False``), it keeps only the exposures that
        start in the window. This applies the window. It is not a filter for
        the best match.
+
+    A detection source (``lookup = "id"``) is asked differently. The
+    submitter quotes an ID for each detection (ADES ``obsSubID``), and the
+    adapter looks up those IDs with ``_query_ids``. It returns one Exposure for
+    each detection found, with ``source_id`` set. The query is bounded by the
+    list of IDs, so no time window is applied: a detection at the wrong time
+    must still be returned, so that the core can report the mismatch.
     """
 
     name: ClassVar[str]
@@ -268,6 +275,12 @@ class ArchiveAdapter(ABC):
     # Hosts the adapter may contact. The HTTP client refuses every other host.
     allowed_hosts: ClassVar[frozenset[str]] = frozenset()
 
+    # "region": search by time window and sky region (most archives).
+    # "id": look up detections by the IDs that submitters quote.
+    lookup: ClassVar[Literal["region", "id"]] = "region"
+    # The name of the credential to read. Empty means the adapter's own name.
+    credential_name: ClassVar[str] = ""
+
     def __init__(
         self, http: HttpClient | None = None, credential: str | None = None
     ) -> None:
@@ -278,33 +291,49 @@ class ArchiveAdapter(ABC):
 
     def credential(self) -> str:
         """Return this adapter's credential, or raise CredentialError."""
-        token = self._credential or config.resolve_credential(self.name)
+        key = self.credential_name or self.name
+        token = self._credential or config.resolve_credential(key)
         if not token:
-            raise CredentialError(f"no credential configured for {self.name}")
+            raise CredentialError(f"no credential configured for {key}")
         return token
 
     def find_exposures(
-        self, obscode: str, window: TimeWindow, region: SkyRegion
+        self,
+        obscode: str,
+        window: TimeWindow,
+        region: SkyRegion,
+        ids: Sequence[str] = (),
     ) -> list[Exposure]:
         """Return every exposure (or CCD) that meets both conditions.
 
         The start lies in ``window``, and the footprint may overlap ``region``.
+        For a detection source (``lookup = "id"``), return instead every
+        detection whose ID is in ``ids``.
         """
         if obscode not in self.obscodes:
             raise ValueError(f"{self.name} does not serve {obscode}")
-        rows = self._query(obscode, window, region)
+        if self.lookup == "id":
+            if len(ids) >= self.max_rows_per_query:
+                raise ValueError(f"{len(ids)} IDs is more than one query may hold")
+            rows = self._query_ids(obscode, ids) if ids else []
+        else:
+            rows = self._query(obscode, window, region)
         if len(rows) >= self.max_rows_per_query:
             raise ResultTruncated(
                 f"{len(rows)} rows reached the limit of {self.max_rows_per_query}"
             )
         exposures = [self._exposure(row, obscode, region) for row in rows]
-        if self.server_applies_window:
+        if self.server_applies_window or self.lookup == "id":
             return exposures
         return self._starting_in(exposures, window)
 
     @abstractmethod
     def _query(self, obscode: str, window: TimeWindow, region: SkyRegion) -> list[Any]:
         """Send one bounded query and return every row of the answer."""
+
+    def _query_ids(self, obscode: str, ids: Sequence[str]) -> list[Any]:
+        """Detection sources only: return the rows for these IDs."""
+        raise NotImplementedError(f"{self.name} does not look up IDs")
 
     @abstractmethod
     def _exposure(self, row: Any, obscode: str, region: SkyRegion) -> Exposure:
