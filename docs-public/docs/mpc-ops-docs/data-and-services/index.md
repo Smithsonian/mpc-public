@@ -21,7 +21,7 @@ Documentation related to MPC data products, database access, and subscriptions.
 
 <div class="contents-grid"></div>
 
-- [Singletons and Archival Observations Committee (SARC)](sarc.md)
+- [Singletons and Archival Observations Committee (SARC)](../archival-submissions/sarc.md)
 
 
 ## NEO Confirmation Page
