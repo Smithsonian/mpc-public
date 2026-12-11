@@ -33,6 +33,9 @@ The rules for what the answers mean are in :mod:`archcheck.verdicts`. Here:
   of the rows.
 * An authoritative source must give exact times (``time_resolution_s`` of
   0). A time cut to whole seconds can only be used to confirm.
+* A detection source (``lookup = "id"``) is asked once per group, with the
+  ``obsSubID`` of every observation in the group. Such a query is bounded by
+  its IDs, so it is never split.
 * No answer is cached. An archive can add an exposure to a past window later,
   so an old empty answer could wrongly reject a resubmission.
 """
@@ -136,6 +139,7 @@ class SourceAnswer:
     times: list[ExposureTimes] = field(default_factory=list)
     evidence: dict[str, list[int]] | None = None
     trip: SourceAttempt | None = None
+    detections: bool = False  # True if the source looks up detections by ID
 
 
 @dataclass
@@ -217,7 +221,10 @@ def _ask(
         adapter, settings, budget if fallback else None, health, exact=not fallback
     )
     try:
-        exposures, times, evidence, partial = _find_regions(q, group, fallback)
+        if adapter.lookup == "id":
+            exposures, times, evidence, partial = _find_ids(q, group)
+        else:
+            exposures, times, evidence, partial = _find_regions(q, group, fallback)
     except _KNOWN as exc:
         failed = _failed(entry, _outcome(exc), exc)
         if isinstance(exc, (SourceDown, CredentialError)):
@@ -230,14 +237,20 @@ def _ask(
         source=entry.adapter,
         role=entry.role,
         outcome="answered",
-        n_exposures=len({(e.exposure_id, e.ccd) for e in exposures}),
+        n_exposures=len({(e.exposure_id, e.ccd, e.source_id) for e in exposures}),
         detail=partial.detail if partial else "",
     )
     trip = None
     if partial and partial.stop is not None:
         trip = _failed(entry, _outcome(partial.stop), partial.stop).attempt
     return SourceAnswer(
-        entry, attempt, exposures, times=times, evidence=evidence, trip=trip
+        entry,
+        attempt,
+        exposures,
+        times=times,
+        evidence=evidence,
+        trip=trip,
+        detections=adapter.lookup == "id",
     )
 
 
@@ -269,6 +282,22 @@ class _Partial:
 
     detail: str
     stop: Exception | None  # set if the source went down or refused the credential
+
+
+def _find_ids(
+    q: _Query, group: QueryGroup
+) -> tuple[list[Exposure], list[ExposureTimes], None, None]:
+    """Ask a detection source once for the group, with every obsSubID.
+
+    Each row names its own obsSubID (``source_id``), so every row is evidence
+    for the whole group (``evidence`` is None).
+    """
+    ids = sorted({o.obs_sub_id for o in group.observations if o.obs_sub_id})
+    if q.budget is not None:
+        q.budget.spend()
+    found = q.adapter.find_exposures(group.obscode, group.window, group.region, ids)
+    found = _checked(q, found)
+    return found, _times(found), None, None
 
 
 def _times(exposures: list[Exposure]) -> list[ExposureTimes]:
@@ -365,6 +394,11 @@ def _find_windows(q: _Query, group: QueryGroup) -> list[Exposure]:
     found: list[Exposure] = []
     for window in _pieces(group.window, q.adapter.planned_window_days()):
         found += _find_split(q, group, window, q.settings.max_split_depth)
+    return _checked(q, found)
+
+
+def _checked(q: _Query, found: list[Exposure]) -> list[Exposure]:
+    """Merge repeated rows, and refuse cut times from an authoritative source."""
     found = unique_exposures(found)
     if q.exact:
         for e in found:

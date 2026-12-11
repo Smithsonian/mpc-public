@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VOTABLE xmlns="http://www.ivoa.net/xml/VOTable/v1.3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.4">
+  <RESOURCE type="results">
+    <INFO name="QUERY_STATUS" value="OK" />
+    <INFO name="QUERY_TIMESTAMP" value="2026-12-10T20:04:22.018 (synthetic answer)" />
+    <INFO name="QUERY" value="SELECT diaSourceId, visit, detector, midpointMjdTai, exposureTime, ra, dec, raErr, decErr, band, psfFlux, psfFluxErr, timeWithdrawnMjdTai FROM ppdb.DiaSource WHERE diaSourceId IN (9099010100001000001, 9099010100001000002, 9099010100001000003)" />
+    <TABLE>
+      <FIELD name="diaSourceId" datatype="long" ID="col_0" ucd="meta.id;obs.image">
+        <DESCRIPTION>Unique identifier of this DiaSource.</DESCRIPTION>
+      </FIELD>
+      <FIELD name="visit" datatype="long" ID="col_1" ucd="meta.id;obs.image">
+        <DESCRIPTION>Id of the visit where this diaSource was measured.</DESCRIPTION>
+      </FIELD>
+      <FIELD name="detector" datatype="short" ID="col_2" ucd="meta.id;obs.image">
+        <DESCRIPTION>Id of the detector where this diaSource was measured. Datatype short instead of byte because of DB concerns about unsigned bytes.</DESCRIPTION>
+      </FIELD>
+      <FIELD name="midpointMjdTai" datatype="double" ID="col_3" ucd="time.epoch" unit="d">
+        <DESCRIPTION>Effective mid-visit time for this diaSource, expressed as Modified Julian Date, International Atomic Time.</DESCRIPTION>
+      </FIELD>
+      <FIELD name="exposureTime" datatype="float" ID="col_4" ucd="time.interval" unit="s">
+        <DESCRIPTION>Effective exposure time for this diaSource.</DESCRIPTION>
+      </FIELD>
+      <FIELD name="ra" datatype="double" ID="col_5" ucd="pos.eq.ra" unit="deg">
+        <DESCRIPTION>Right ascension of the diaSource centroid. For sources with both positive and negative peaks this is the midpoint of the two lobes of the dipole fit.</DESCRIPTION>
+      </FIELD>
+      <FIELD name="dec" datatype="double" ID="col_6" ucd="pos.eq.dec" unit="deg">
+        <DESCRIPTION>Declination of the diaSource centroid. For sources with both positive and negative peaks this is the midpoint of the two lobes of the dipole fit.</DESCRIPTION>
+      </FIELD>
+      <FIELD name="raErr" datatype="float" ID="col_7" ucd="stat.error;pos.eq.ra" unit="deg">
+        <DESCRIPTION>Angular error of Right Ascension (dRA*cos(Dec)).</DESCRIPTION>
+      </FIELD>
+      <FIELD name="decErr" datatype="float" ID="col_8" ucd="stat.error;pos.eq.dec" unit="deg">
+        <DESCRIPTION>Angular error of dec.</DESCRIPTION>
+      </FIELD>
+      <FIELD name="band" datatype="char" ID="col_9">
+        <DESCRIPTION>Filter band this source was observed with.</DESCRIPTION>
+      </FIELD>
+      <FIELD name="psfFlux" datatype="float" ID="col_10" ucd="phot.flux" unit="nJy">
+        <DESCRIPTION>Flux of a point-source (PSF) model fit to the difference image at the diaSource centroid.</DESCRIPTION>
+      </FIELD>
+      <FIELD name="psfFluxErr" datatype="float" ID="col_11" ucd="stat.error;phot.flux" unit="nJy">
+        <DESCRIPTION>Uncertainty of psfFlux.</DESCRIPTION>
+      </FIELD>
+      <FIELD name="timeWithdrawnMjdTai" datatype="double" ID="col_12" ucd="time.epoch">
+        <DESCRIPTION>Time when this record was marked invalid, expressed as Modified Julian Date, International Atomic Time. NULL unless the record has been withdrawn.</DESCRIPTION>
+      </FIELD>
+      <DATA>
+        <TABLEDATA>
+          <TR><TD>9099010100001000001</TD><TD>2099010100001</TD><TD>10</TD><TD>60900.1</TD><TD/><TD>180.0</TD><TD>-30.0</TD><TD>1.4e-05</TD><TD>1.4e-05</TD><TD>r</TD><TD>5200.0</TD><TD>180.0</TD><TD/></TR>
+          <TR><TD>9099010100001000002</TD><TD>2099010100001</TD><TD>11</TD><TD>60900.1</TD><TD/><TD>180.1</TD><TD>-30.0</TD><TD>1.4e-05</TD><TD>1.4e-05</TD><TD>r</TD><TD>4100.0</TD><TD>170.0</TD><TD/></TR>
+          <TR><TD>9099010100001000003</TD><TD>2099010100001</TD><TD>11</TD><TD>60900.1</TD><TD/><TD>180.2</TD><TD>-30.0</TD><TD>1.4e-05</TD><TD>1.4e-05</TD><TD>r</TD><TD>3000.0</TD><TD>160.0</TD><TD>60950.0</TD></TR>
+        </TABLEDATA>
+      </DATA>
+</TABLE>
+  </RESOURCE>
+</VOTABLE>
