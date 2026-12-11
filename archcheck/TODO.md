@@ -38,7 +38,19 @@ the next changes to `main`.
 
 ## 2. Before each shadow source becomes active
 
-CFHT MegaCam (568) is added by #118.
+Details are in `DESIGN.md`, "Before a shadow source becomes active".
+
+CFHT MegaCam (568), `cadc_cfht` and `cadc_ssois`:
+
+- [ ] Check `time_bounds_lower` against raw MegaCam headers (DATE-OBS,
+      UTC-OBS, MJD-OBS, shutter keywords) for 1605920o, 1605921o and 1605958o.
+      Blocked: on 2026-12-11 the header service sent these requests to
+      `/data/auth/` and answered HTTP 401. It needs a CADC account.
+- [ ] Explain the 0.3 to 2.0 s differences between SSOIS mid-times and CADC
+      start + exptime/2 for those exposures.
+- [ ] Decide the time tolerance for 568. Some CADC start times have only five
+      decimals of a day (0.86 s). Tolerances that depend on the obscode
+      come with #119.
 
 Rubin DP2 and PPDB (X05) are added by #119.
 
@@ -48,6 +60,7 @@ Rubin: the questions are added by #119.
 
 CADC:
 
+- [ ] How can the MPC read raw CFHT headers (needed for section 2)?
 - [ ] The missing `userephem` search format. It would let SSOIS queries carry
       a time window.
 - [ ] Agree a usage pattern for SSOIS before heavy use (answers of up to
@@ -99,8 +112,8 @@ These are explained in `DESIGN.md`, "Open decisions for the MPC".
   (Rubin).
 - 2026-12-11: draft pull requests opened: #117 (`archcheck/part-a`) and #118
   (`archcheck/cfht-rubin`).
-- 2026-12-11: NSC asks for VOTable; its answers were recorded again, and the
-  CSV code was removed.
+- 2026-12-11: NSC and CFHT ask for VOTable; their answers were recorded again,
+  and the CSV code was removed.
 - 2026-12-10: the reader keeps `obsSubID` (`d77af47`).
 - 2026-12-10: the review fixes on both branches (`1310615`, `690c634`),
   pyvo, `DESIGN.md` in place of `HANDOFF.md`, and the SSOIS cache.

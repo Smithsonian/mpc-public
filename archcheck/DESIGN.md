@@ -115,10 +115,27 @@ archive images. AI agents often generate these submissions.
 | --- | --- | --- | --- |
 | `noirlab_archive` | W84 (DECam) | authoritative | active |
 | `datalab_nsc` | W84 | fallback 1 | active |
-| `cadc_ssois` | W84 | fallback 2 | active |
+| `cadc_ssois` | W84, 568 | fallback 2 (W84), fallback 1 (568) | active (W84), shadow (568) |
+| `cadc_cfht` | 568 (CFHT MegaCam) | authoritative | shadow |
 
 A source in `shadow` is not used. Its observations are NOT_ACCEPTED, so
 nothing can be wrongly rejected.
+
+## Before a shadow source becomes active
+
+**CFHT MegaCam (568), `cadc_cfht` and `cadc_ssois`:**
+
+1. Check `time_bounds_lower` against raw MegaCam headers (DATE-OBS, UTC-OBS,
+   MJD-OBS, shutter keywords) for a few exposures, for example 1605920o,
+   1605921o and 1605958o:
+   `https://www.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/data/pub/CFHT/<id>?fhead=true`.
+2. Explain the 0.3 to 2.0 s differences between SSOIS mid-times and CADC
+   start + exptime/2 for those exposures. Whole-second truncation explains at
+   most 1 s.
+3. Decide the time tolerance (MPC policy). Some CADC start times have only five
+   decimals of a day (0.86 s), close to the 1 s tolerance. A per-source
+   precision added to the tolerance would change `timing.py` and
+   `verdicts.py`.
 
 ## Known limitations
 
