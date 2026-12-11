@@ -202,9 +202,12 @@ and its cassette README say how the service behaves):
 | W84 (DECam) | NOIRLab Astro Data Archive (`noirlab_archive`) | authoritative | exposure (field circle) | testing |
 | W84 (DECam) | Data Lab NSC DR2 image table (not its detection catalogue), through TAP (`datalab_nsc`) | fallback 1 | each CCD's four corners | testing |
 | W84 (DECam) | CADC SSOIS (`cadc_ssois`) | fallback 2 | none: SSOIS tests containment itself | testing |
+| 568 (CFHT MegaCam) | CADC TAP, CAOM tables (`cadc_cfht`) | authoritative | mosaic outline polygon | testing |
+| 568 (CFHT MegaCam) | CADC SSOIS (`cadc_ssois`) | fallback 1 | none | testing |
 
 Every source stays `testing` until there is a reviewed validation record and
-a period in shadow mode (see `TODO.md`).
+a period in shadow mode (see `TODO.md`). For 568, CADC's start times must
+also be checked against raw MegaCam headers first.
 
 ## Use
 
@@ -322,7 +325,6 @@ check the obscodes again before you register an adapter):
 | Rubin (X05) | Rubin Science Platform | ADAM | needs a data-rights credential |
 | Roman (obscode to confirm) | MAST | none yet | commissioning data public since Dec 8 2026 |
 | SkyMapper (Q55) | SkyMapper DR4 | MAST DR4 mirror; ADAM | |
-| CFHT MegaCam (568) | CADC TAP (ObsCore) | CADC SSOIS | |
 | ESO: VST/OmegaCAM, VISTA (309) | ESO TAP | | |
 | WISE/NEOWISE (C51) | IRSA | | static final release |
 | MAST: HST, JWST, TESS (250, 274, C57) | MAST CAOM/ObsCore TAP | | |

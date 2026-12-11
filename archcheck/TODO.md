@@ -135,7 +135,18 @@ DECam (W84), added by #122 (review, 2026-12-13):
 - [ ] Decide the two section 5 items that change how often W84 rejects:
       recent data (ingest lag), and exposures in their proprietary period.
 
-CFHT MegaCam (568) is added by #118.
+CFHT MegaCam (568), `cadc_cfht` and `cadc_ssois`:
+
+- [ ] Check `time_bounds_lower` against raw MegaCam headers (DATE-OBS,
+      UTC-OBS, MJD-OBS, shutter keywords) for 1605920o, 1605921o and 1605958o:
+      `https://www.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/data/pub/CFHT/<id>?fhead=true`.
+      Blocked: on 2026-12-11 the header service sent these requests to
+      `/data/auth/` and answered HTTP 401. It needs a CADC account.
+- [ ] Explain the 0.3 to 2.0 s differences between SSOIS mid-times and CADC
+      start + exptime/2 for those exposures.
+- [ ] Decide the time tolerance for 568. Some CADC start times have only five
+      decimals of a day (0.86 s). Tolerances that depend on the obscode
+      come with #119.
 
 Rubin DP2 and PPDB (X05) are added by #119.
 
@@ -145,6 +156,7 @@ Rubin: the questions are added by #119.
 
 CADC:
 
+- [ ] How can the MPC read raw CFHT headers (needed for section 2)?
 - [ ] The missing `userephem` search format. It would let SSOIS queries carry
       a time window.
 - [ ] Agree a usage pattern for SSOIS before heavy use (answers of up to
@@ -368,8 +380,8 @@ NOIRLab Astro Data Archive and Data Lab:
 - 2026-12-11: draft pull requests opened: #117 (`archcheck/part-a`) and #118
   (`archcheck/cfht-rubin`).
 - 2026-12-12: #117 was split into #117 (the core) and #122 (DECam).
-- 2026-12-11: NSC asks for VOTable; its answers were recorded again, and the
-  CSV code was removed.
+- 2026-12-11: NSC and CFHT ask for VOTable; their answers were recorded again,
+  and the CSV code was removed.
 - 2026-12-10: the reader keeps `obsSubID` (`d77af47`).
 - 2026-12-10: the review fixes on both branches (`1310615`, `690c634`),
   pyvo, `DESIGN.md` in place of `HANDOFF.md`, and the SSOIS cache.
