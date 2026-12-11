@@ -2,7 +2,9 @@
 
 archcheck checks MPC submissions against official archives. Its results reject
 real people's data. So correctness and caution matter more than new features.
-Read `DESIGN.md` first. It has the design, the decided rules and the next steps.
+Read `DESIGN.md` first. It has the design and the decided rules. `TODO.md` is the running list of
+loose ends, open questions and temporary measures. When you finish an item or find a new loose end,
+update `TODO.md` in the same change.
 
 ## Commands (run from `archcheck/`)
 
@@ -23,6 +25,7 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy archcheck
 - `archcheck/verdicts.py`: the decision rules and roll-ups (MPC policy).
 - `archcheck/api.py`: `Checker.check_observation / check_tracklet / check_batch`.
 - `archcheck/tracklets.py`: `make_tracklet`, which builds a Tracklet from arrays.
+- `archcheck/submissions.py`: reads ADES PSV, ADES XML and MPC 80-column files.
 - `archcheck/adapters/`: one file per archive. `base.py` has the shared HTTP client, the errors and the
   steps every adapter shares. `tap.py` asks TAP services and reads their answers.
 

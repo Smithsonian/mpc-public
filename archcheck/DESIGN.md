@@ -4,6 +4,8 @@ This file states what archcheck does, the rules it follows, and how the code is
 organised. Read it before changing the code. The rules in "Decided rules" are
 MPC policy: do not change them without MPC approval.
 
+The running list of loose ends is `TODO.md`.
+
 How each archive behaves (time conventions, query quirks, what was checked
 live) is written in each adapter's docstring and in the README of its test
 cassettes, `tests/adapters/cassettes/<adapter>/README.md`. `ARCHIVES.md` lists
@@ -101,8 +103,9 @@ archive images. AI agents often generate these submissions.
 | Executor | `archcheck/executor.py` | authoritative source first, fallbacks only on failure. Splits a query when the result is truncated. Any failure of a source gives UNVERIFIED. |
 | Verdicts and roll-ups | `archcheck/verdicts.py` | the rules above |
 | Public API | `archcheck/api.py`, `archcheck/tracklets.py` | `Checker.check_observation / check_tracklet / check_batch`; `make_tracklet` |
+| Submission reader | `archcheck/submissions.py`, `archcheck/__main__.py` | reads ADES PSV, ADES XML and MPC 80-column files. `python -m archcheck FILE` checks a file. |
 | Adapter base and HTTP | `archcheck/adapters/base.py` | rate limit, retries with Retry-After, timeouts, User-Agent, allowed hosts, error mapping, and the steps every adapter shares |
-| TAP services | `archcheck/adapters/tap.py` | sends ADQL through the shared client; reads the VOTable answer with pyvo. NSC still asks for CSV until its test answers are recorded again as VOTable. |
+| TAP services | `archcheck/adapters/tap.py` | sends ADQL through the shared client; reads the VOTable answer with pyvo. Every TAP adapter asks for VOTable, so a full answer is reported by the service (OVERFLOW). |
 | Adapters | `archcheck/adapters/*.py` | see the table below |
 | Adapter template | `templates/adapter_template.py` | starting point for contributors |
 | Tests | `tests/` | offline tests on recorded answers; `tests/adapters/test_common.py` runs the shared checks on every adapter. Live tests: `-m integration` (public archives). |
@@ -138,8 +141,10 @@ nothing can be wrongly rejected.
   may be reported as covered. While NOIRLab is down, an SSOIS answer can be
   large (about 7 MB for a deep field); agree a usage pattern with CADC before
   heavy use.
-- There is no reader for submission files yet. Build `Tracklet`s with
-  `make_tracklet`.
+- **Program codes in 80-column files:** column 14 holds either a note or a
+  program code. The reader treats it as the program code, so routing rules
+  that name program codes should only be trusted for ADES input.
+- There is no writer for annotated ADES yet.
 - The defaults (1 s time tolerance, 10 arcsec margin, 6 h retry-after) are
   starting values. The MPC can tune them in `config.Settings`.
 
@@ -161,15 +166,8 @@ nothing can be wrongly rejected.
 
 ## Next steps
 
-1. CCD-level footprints for DECam.
-2. A reader for submission files (ADES and 80-column), and a writer for
-   annotated ADES.
-3. More authoritative adapters, one archive at a time. Candidates: SBN CATCH
-   for CSS/ATLAS/PS1 DR2, IRSA for ZTF, MAST for PS1 and Roman.
-4. Contribution kit files: CONTRIBUTING.md, registry and fixture JSON schemas,
-   a pull request template, REVIEWING.md and conformance checks in CI.
-5. A persistent cache keyed on exposure ID.
-6. Part B (signal check), then the holdout and validation tooling.
+The working list of tasks, open questions for outside groups and temporary
+measures is `TODO.md`.
 
 ## Running
 

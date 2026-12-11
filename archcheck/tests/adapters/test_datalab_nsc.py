@@ -17,7 +17,7 @@ from archcheck.registry import load_registry
 from archcheck.timing import parse_utc
 
 CASSETTES = Path(__file__).parent / "cassettes"
-CSV = (CASSETTES / "datalab_nsc" / "tap_fixture_227.525_-27.026.csv").read_text()
+ANSWER = (CASSETTES / "datalab_nsc" / "tap_fixture_227.525_-27.026.xml").read_text()
 BAD_COLUMN = (CASSETTES / "datalab_nsc" / "tap_bad_column.xml").read_text()
 DB_DOWN = (CASSETTES / "datalab_nsc" / "sia_nsc_dr2_db_error.xml").read_text()
 SSOIS_EMPTY = (CASSETTES / "cadc_ssois" / "fixed_empty_10.0_85.0.tsv").read_text()
@@ -38,7 +38,7 @@ def nsc(*responses):
 
 
 def ok():
-    return FakeResponse(200, raw_text=CSV)
+    return FakeResponse(200, raw_text=ANSWER)
 
 
 def test_parses_live_answer_with_ccd_corners_and_cutout_url():
@@ -78,11 +78,12 @@ def test_query_is_bounded_in_time_sky_and_rows():
     req = t.requests[0]
     assert req["url"] == "https://datalab.noirlab.edu/tap/sync"
     p = req["params"]
-    assert (p["LANG"], p["FORMAT"], p["MAXREC"]) == (
+    assert (p["REQUEST"], p["LANG"], p["MAXREC"]) == (
+        "doQuery",
         "ADQL",
-        "csv",
         a.max_rows_per_query,
     )
+    assert "FORMAT" not in p  # VOTable, the default answer format
     q = p["QUERY"]
     assert f"mjd_obs BETWEEN {WINDOW.start_mjd!r} AND {WINDOW.end_mjd!r}" in q
     assert f"s_dec BETWEEN {DEC - CCD_REACH_DEG!r}" in q
@@ -96,7 +97,7 @@ def test_ra_wrap_uses_two_ranges():
 
 
 def test_live_query_error_is_api_error():
-    # Recorded live: TAP answers HTTP 200 with a VOTable error, even for CSV.
+    # Recorded live: TAP answers a bad query with HTTP 200 and a VOTable error.
     a, _ = nsc(FakeResponse(200, raw_text=BAD_COLUMN))
     with pytest.raises(ArchiveAPIError, match="does not exist"):
         a.find_exposures("W84", WINDOW, POINT)
@@ -110,10 +111,9 @@ def test_live_database_outage_is_source_unavailable():
 
 
 def test_row_with_missing_corner_raises_rather_than_dropping():
-    header, first, *rest = CSV.splitlines()
-    cells = first.split(",")
-    cells[header.split(",").index("dec3")] = ""
-    body = "\n".join([header, ",".join(cells), *rest]) + "\n"
+    # dec3 of the first CCD (CCD 33) is -27.2813; blank it.
+    body = ANSWER.replace("<TD>-27.2813</TD>", "<TD/>", 1)
+    assert body != ANSWER
     a, _ = nsc(FakeResponse(200, raw_text=body))
     with pytest.raises(ArchiveAPIError):
         a.find_exposures("W84", WINDOW, POINT)

@@ -1,7 +1,7 @@
 """Adapter for NOIRLab Data Lab's NSC DR2 image table through TAP: DECam (W84), fallback only.
 
 Archive documentation: https://datalab.noirlab.edu/nscdr2/index.php
-Endpoint used:        GET https://datalab.noirlab.edu/tap/sync (TAP, ADQL, CSV)
+Endpoint used:        GET https://datalab.noirlab.edu/tap/sync (TAP, ADQL, VOTable)
 Table:                ivoa_nsc_dr2.siav1 (one row per CCD per product)
 Published rate limit: none published; 1 request/s, 1 at a time.
 
@@ -93,7 +93,6 @@ class DatalabNscAdapter(ArchiveAdapter):
             columns=COLUMNS,
             max_rows=self.max_rows_per_query,
             service="NSC TAP",
-            answer_format="csv",
         )
 
     def _exposure(
