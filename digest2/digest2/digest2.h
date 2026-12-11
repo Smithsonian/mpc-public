@@ -77,11 +77,19 @@ typedef struct d2_orbit_buffer d2_orbit_buffer;
 // tracklet.  struct holds working variables and everything associated with
 // computing scores for a single tracklet.
 //
+// Longest tracklet key kept, in characters.  Must match DESIG_MAX in
+// src/digest2/observation.py.
+#define D2_DESIG_MAX 63
+
 // note: some code relies on this structure being zero initialized.
 typedef struct {
   // these few elements really describe the tracklet
   tkstatus status;
-  char desig[13];
+  // MPC 80-column: the first 12 columns of the line.  ADES: the tracklet key
+  // (trkSub, else provID, else permID), which can be longer than 12
+  // characters; keys longer than D2_DESIG_MAX are truncated to D2_DESIG_MAX
+  // characters (the Python package does the same, see observation.py).
+  char desig[D2_DESIG_MAX + 1];
   observation *olist;
   int obsCap;                   // allocated capacity of olist
   // for status=INVALID, this is the number of consecutive

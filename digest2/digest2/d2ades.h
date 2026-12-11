@@ -15,6 +15,7 @@
 #endif //MPCDEV_DIGEST2_D2ADES_H
 
 typedef struct optical {
+    xmlChar *permID;
     xmlChar *provID;
     xmlChar *trkSub;
     xmlChar *obsID;

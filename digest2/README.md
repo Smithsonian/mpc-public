@@ -50,11 +50,24 @@ These are a great starting point for new users.
 
 - **`Digest2(model_path=None, config_path=None, obscodes_path=None, repeatable=True, no_threshold=False)`** -- Stateful classifier; auto-discovers bundled model data. Set `no_threshold=True` to disable per-observation RMS ceiling clamping.
 - **`d2.classify_tracklet(observations)`** -- Classify a list of `Observation` objects. Returns `ClassificationResult`.
-- **`d2.classify_file(filepath)`** -- Classify all tracklets in an MPC 80-col or ADES XML file. Returns `List[ClassificationResult]`.
+- **`d2.classify_file(filepath)`** -- Classify all tracklets in an MPC 80-col, ADES XML or ADES PSV file. Returns `List[ClassificationResult]`.
 - **`classify(input, ...)`** -- One-shot convenience function.
 - **`parse_mpc80(line)`** / **`parse_mpc80_file(path)`** -- Parse MPC 80-column observations.
-- **`parse_ades_xml(path)`** -- Parse ADES XML observations.
+- **`parse_ades_xml(path)`** / **`parse_ades_psv(path)`** -- Parse ADES XML / PSV observations.
+- **`read_mpc80_tracklets(path)`** / **`read_ades_xml_tracklets(path)`** / **`read_ades_psv_tracklets(path)`** (in `digest2.observation`) -- The same, as an ordered list of `(designation, observations)` tracklets.
 - **`digest2.filters`** -- NEOCP threshold filtering tools (requires `pip install digest2[filters]`).
+
+**Tracklet grouping** is the same in the C CLI and the Python package. The file is read
+in order, and each run of *consecutive* observations with the same key is one tracklet.
+The key is the first 12 columns for MPC 80-column input, and `trkSub` (falling back to
+`provID`, then `permID`) for ADES. A tracklet ends when the key changes or at any record
+that cannot be used (an unparseable line, an `s`/`v` second line that cannot be applied or has a
+different designation, an ADES record with no key). ADES keys longer than 63 characters are
+truncated to 63. A key that appears again later in the file starts a **separate** tracklet: observations
+are never merged across the file. `classify_file` reports the plain designation for each
+tracklet, so a designation can appear more than once in the results. In the dicts returned
+by `parse_*`, the first tracklet for a key uses the plain key and later ones use
+`"<key>#2"`, `"<key>#3"`, ...
 
 All classification methods accept `collect_orbits=True` to return individual trial orbit elements alongside scores (see Trial Orbit Collection below).
 

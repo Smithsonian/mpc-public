@@ -14,9 +14,9 @@ from digest2 import _extension
 from digest2.model import find_config_path, find_model_path, find_obscodes_path
 from digest2.observation import (
     Observation,
-    parse_ades_psv,
-    parse_ades_xml,
-    parse_mpc80_file,
+    read_ades_psv_tracklets,
+    read_ades_xml_tracklets,
+    read_mpc80_tracklets,
 )
 from digest2.result import ClassificationResult, Scores, TrialOrbit
 
@@ -236,7 +236,12 @@ class Digest2:
     ) -> List[ClassificationResult]:
         """Classify all tracklets in an observation file.
 
-        Supports MPC 80-column (.obs) and ADES XML (.xml) formats.
+        Supports MPC 80-column (.obs), ADES XML (.xml) and ADES PSV (.psv)
+        formats.  As in the C command-line tool, each run of consecutive
+        observations with the same designation (ADES: ``trkSub``, else
+        ``provID``, else ``permID``) is one tracklet; a designation that
+        reappears later in the file starts a separate tracklet, and so may
+        appear more than once in the results.
 
         With ``max_workers`` > 1, tracklets are scored in parallel using
         threads.  The C scoring engine releases the GIL, so multiple
@@ -261,16 +266,18 @@ class Digest2:
         is_ades = is_xml or is_psv
 
         if is_xml:
-            tracklets = parse_ades_xml(filepath)
+            tracklets = read_ades_xml_tracklets(filepath)
         elif is_psv:
-            tracklets = parse_ades_psv(filepath)
+            tracklets = read_ades_psv_tracklets(filepath)
         else:
-            tracklets = parse_mpc80_file(filepath)
+            tracklets = read_mpc80_tracklets(filepath)
 
-        # Build list of (designation, obs_list) pairs with enough observations
+        # Build list of (designation, obs_list) pairs with enough observations.
+        # Tracklets are consecutive same-key runs in file order (as in the C
+        # tool), so a designation may appear more than once.
         scoreable = [
             (desig.strip(), obs_list)
-            for desig, obs_list in tracklets.items()
+            for desig, obs_list in tracklets
             if len(obs_list) >= 2
         ]
 
