@@ -22,8 +22,8 @@ Please look up the observatory code below and contact the listed reviewer or fol
 | Euclid | 273 | [MPC Helpdesk](https://mpc-service.atlassian.net/servicedesk/customer/portals) |
 | European Southern Observatory | 262, 309, 809 | [Marco Micheli](mailto:marco.bs.it@gmail.com) |
 | Gaia | 258 | [MPC Helpdesk](https://mpc-service.atlassian.net/servicedesk/customer/portals) |
-| Gemini North | T15 | [SARC Chair](mailto:sarc_committee@googlegroups.com) |
-| Gemini South | I11 | [SARC Chair](mailto:sarc_committee@googlegroups.com) |
+| Gemini North | I11 | [SARC Chair](mailto:sarc_committee@googlegroups.com) |
+| Gemini South | T15 | [SARC Chair](mailto:sarc_committee@googlegroups.com) |
 | Haleakala-NEAT/GEODSS | 566 | [SARC Chair](mailto:sarc_committee@googlegroups.com) |
 | Hubble | 250 | [SARC Chair](mailto:sarc_committee@googlegroups.com) |
 | Kitt Peak | 695 | [SARC Chair](mailto:sarc_committee@googlegroups.com) |
