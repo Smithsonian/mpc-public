@@ -244,6 +244,12 @@ store. Each result records what was checked and how: the reported time and
 position, the tolerances, and the query window and region. So a stored result
 can be read without the submission.
 
+To check a submission file (ADES PSV, ADES XML or MPC 80-column):
+
+```bash
+python -m archcheck SUBMISSION [--submission-id ID] [--json] [--registry FILE]
+```
+
 ## Known limitations
 
 - Archive metadata may list exposures still in their proprietary period.
@@ -252,6 +258,7 @@ can be read without the submission.
   submission against a dense survey night is slow (see `TODO.md`).
 - An answer from an archive that has not yet received all of a night's data
   can reject (`TODO.md`, decisions).
+- There is no writer for annotated ADES yet.
 - The defaults (1 s time tolerance, 10 arcsec margin, 6 h retry-after, 200
   fallback queries per batch) are starting values, set in
   `archcheck/config.py`.
