@@ -32,7 +32,7 @@ class Case:
     schema_changed: FakeResponse  # ``full`` with a needed column renamed
 
 
-NSC_CSV = text("datalab_nsc/tap_fixture_227.525_-27.026.csv")
+NSC = text("datalab_nsc/tap_fixture_227.525_-27.026.xml")
 SSOIS_TSV = text("cadc_ssois/fixed_227.525_-27.026.tsv")
 
 CASES = [
@@ -48,11 +48,11 @@ CASES = [
     Case(
         "datalab_nsc",
         "W84",
-        FakeResponse(200, raw_text=NSC_CSV),
+        FakeResponse(200, raw_text=NSC),
         9,
-        FakeResponse(200, raw_text=NSC_CSV.splitlines()[0] + "\n"),
+        FakeResponse(200, raw_text=text("datalab_nsc/tap_empty_10.0_85.0.xml")),
         FakeResponse(200, raw_text=text("datalab_nsc/tap_bad_column.xml")),
-        FakeResponse(200, raw_text=NSC_CSV.replace("ra4,", "rax,", 1)),
+        FakeResponse(200, raw_text=NSC.replace('name="ra4"', 'name="rax"')),
     ),
     Case(
         "cadc_ssois",

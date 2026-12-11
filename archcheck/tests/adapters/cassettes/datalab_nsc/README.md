@@ -1,13 +1,17 @@
 # datalab_nsc cassettes
 
 The adapter queries the NSC DR2 image table `ivoa_nsc_dr2.siav1` through Data
-Lab's TAP service (`https://datalab.noirlab.edu/tap/sync`). Recorded live on
-2026-12-09 with the adapter's own `build_query`:
+Lab's TAP service (`https://datalab.noirlab.edu/tap/sync`). Recorded live
+with the adapter's own `build_query`. The answers were first recorded as CSV
+on 2026-12-09, then recorded again as VOTable on 2026-12-11, when the TAP code
+moved to pyvo. The rows did not change.
 
-- `tap_fixture_227.525_-27.026.csv`: CCD images starting between 07:48:11 and
+- `tap_fixture_227.525_-27.026.xml`: CCD images starting between 07:48:11 and
   08:08:13 UTC on 2014-04-28 near RA 227.525, Dec -27.026. Nine rows from three
   exposures, including CCD 26 of `c4d_140428_080931_ooi_VR_v1`, the
   integration fixture.
+- `tap_empty_10.0_85.0.xml`: the same night at RA 10, Dec +85, which DECam
+  cannot observe (2026-12-11). No rows.
 - `tap_bad_column.xml`: the answer to a query that names a column that does
   not exist. TAP replies with HTTP 200 and a VOTable whose QUERY_STATUS is
   ERROR. It does this even when the query asked for CSV.

@@ -76,6 +76,10 @@ class Observation(_Frozen):
         default="",
         description="MPC program code as submitted (ADES prog); self-asserted",
     )
+    obs_sub_id: str = Field(
+        default="",
+        description="The archive's ID for this detection, as submitted (ADES obsSubID)",
+    )
 
     @model_validator(mode="after")
     def _times_agree(self) -> Self:

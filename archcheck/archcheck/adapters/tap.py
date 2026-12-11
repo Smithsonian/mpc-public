@@ -13,22 +13,15 @@ status 200. This module turns the result into adapter errors:
 * a message about a database connection gives ``SourceUnavailable``;
 * any other error, or an answer that is not a VOTable, gives ``ArchiveAPIError``.
 
-The NSC adapter still asks for CSV, because its recorded test answers are
-CSV. A CSV answer has no ``QUERY_STATUS``, so for NSC a full answer is found
-by counting rows (the base class does this). An error answer is a VOTable even
-when CSV was asked for, so errors still go through pyvo. NSC will move to
-VOTable when its answers are recorded again.
-
 It also checks that every expected column is in the answer. A missing column
 means the schema changed. Rows are returned as dicts. A missing value is None.
 """
 
 from __future__ import annotations
 
-import csv
 import io
 import warnings
-from typing import Any, Literal
+from typing import Any
 
 from astropy.io.votable import parse
 from pyvo.dal import DALFormatError, DALQueryError
@@ -55,7 +48,6 @@ def tap_query(
     columns: tuple[str, ...],
     max_rows: int,
     service: str,
-    answer_format: Literal["votable", "csv"] = "votable",
     headers: dict[str, str] | None = None,
 ) -> list[Row]:
     """Send one ADQL query to a TAP ``sync`` endpoint and return its rows.
@@ -70,11 +62,7 @@ def tap_query(
         "MAXREC": max_rows,
         "QUERY": adql,
     }
-    if answer_format == "csv":
-        params["FORMAT"] = "csv"
     text = http.request_text("GET", url, params=params, headers=headers)
-    if answer_format == "csv" and not text.lstrip().startswith("<"):
-        return _csv_rows(text, columns, service)
     results = _results(text, service, url)
     if results.query_status.upper() == "OVERFLOW":
         raise ResultTruncated(f"{service} reported OVERFLOW")
@@ -86,17 +74,6 @@ def tap_query(
         )
     values = [table[c].tolist() for c in columns]  # a masked value becomes None
     return [dict(zip(columns, row, strict=True)) for row in zip(*values, strict=True)]
-
-
-def _csv_rows(text: str, columns: tuple[str, ...], service: str) -> list[Row]:
-    reader = csv.DictReader(io.StringIO(text))
-    missing = [c for c in columns if c not in (reader.fieldnames or [])]
-    if missing:
-        raise ArchiveAPIError(
-            f"{service} answer lacks {missing}; the schema may have changed"
-        )
-    # An empty cell is a missing value.
-    return [{c: (row[c] if row[c] != "" else None) for c in columns} for row in reader]
 
 
 def _results(text: str, service: str, url: str) -> TAPResults:

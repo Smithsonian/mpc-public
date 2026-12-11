@@ -23,9 +23,14 @@ def make_tracklet(
     tracklet_id: str,
     submission_id: str = "",
     obs_ids: Sequence[str] | None = None,
+    obs_sub_ids: Sequence[str] | None = None,
     program_code: str = "",
 ) -> Tracklet:
-    """Build a Tracklet from arrays. Times are ISO UTC strings or MJD(UTC) floats."""
+    """Build a Tracklet from arrays. Times are ISO UTC strings or MJD(UTC) floats.
+
+    ``obs_sub_ids`` are the archive's IDs for the detections (ADES obsSubID),
+    if the submission gives them.
+    """
     if not len(times_utc) == len(ra_deg) == len(dec_deg):
         raise ValueError("times, ra and dec must have the same length")
     ids = (
@@ -33,6 +38,9 @@ def make_tracklet(
         if obs_ids is not None
         else [f"{submission_id}:{tracklet_id}:{i}" for i in range(len(times_utc))]
     )
+    sub_ids = list(obs_sub_ids) if obs_sub_ids is not None else [""] * len(ids)
+    if len(sub_ids) != len(ids):
+        raise ValueError("obs_sub_ids must have one entry for each observation")
     values = [float(t) if isinstance(t, np.floating) else t for t in times_utc]
     isos, mjds = parse_utc_many(values)
     obs = tuple(
@@ -44,8 +52,11 @@ def make_tracklet(
             ra_deg=float(ra) % 360.0,
             dec_deg=float(dec),
             program_code=program_code.strip(),
+            obs_sub_id=sub.strip(),
         )
-        for oid, iso, mjd, ra, dec in zip(ids, isos, mjds, ra_deg, dec_deg, strict=True)
+        for oid, sub, iso, mjd, ra, dec in zip(
+            ids, sub_ids, isos, mjds, ra_deg, dec_deg, strict=True
+        )
     )
     return Tracklet(
         submission_id=submission_id,

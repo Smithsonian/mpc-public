@@ -25,7 +25,7 @@ def test_nsc_returns_the_ccd_covering_the_fixture_position():
             "W84", window, SkyRegion(ra_deg=RA, dec_deg=DEC, radius_deg=0)
         )
     except SourceUnavailable as exc:  # Data Lab's database is sometimes down
-        pytest.skip(f"NSC SIA unavailable: {exc}")
+        pytest.skip(f"NSC TAP unavailable: {exc}")
     found = {(e.exposure_id, e.ccd) for e in exps}
     assert ("c4d_140428_080931_ooi_VR_v1", "26") in found, sorted(found)
 
