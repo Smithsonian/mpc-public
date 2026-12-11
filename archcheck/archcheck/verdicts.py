@@ -5,7 +5,8 @@ full. README.md gives the same rules in plain language. Adapters never import
 this module.
 
 * An observation with no active authoritative source for its obscode and
-  date gives NOT_CHECKABLE: NO_ADAPTER, OUT_OF_COVERAGE or NOT_VALIDATED.
+  date gives NOT_CHECKABLE: NO_ADAPTER, OUT_OF_COVERAGE, NOT_VALIDATED or
+  UNSUPPORTED_ID.
 * If the authoritative archive answered, the first case that applies gives
   the result:
     - an exposure covers the position and its UTC mid-time matches: PASS / MID_MATCH;
@@ -13,6 +14,18 @@ this module.
     - a covering exposure was open at the reported time: REJECT / TIME_MISMATCH;
     - in every other case: REJECT / NO_EXPOSURE. There is no allowance for
       ingest lag (the delay before new data appear in the archive).
+* A detection source (for example the Rubin PPDB) is asked for the detection
+  with the ID that the submitter quoted (ADES ``obsSubID``). It is judged
+  like an exposure, with three differences:
+    - only the detection with that ID can match, and only if the archive has
+      not withdrawn it;
+    - its "footprint" is its position, and the reported position must lie
+      within the obscode's detection tolerance of it
+      (``Settings.detection_margin_for``);
+    - if no detection matches: REJECT / NO_DETECTION. If the detection
+      matches but its time does not: REJECT / TIME_MISMATCH.
+  A PASS from a detection source shows that the exposure exists (Part A) and
+  that a source was measured in it at that position (Part B).
 * An authoritative source whose registry entry does not say
   ``covers_all_telescopes`` can only confirm. Instead of REJECT, its result
   is UNVERIFIED / INCONCLUSIVE, with the same match and hint. At a shared
@@ -41,7 +54,7 @@ from typing import Any
 from archcheck._version import __version__
 from archcheck.config import Settings
 from archcheck.executor import ExecutionResult, GroupEvidence, SourceAnswer
-from archcheck.footprint import contains
+from archcheck.footprint import angular_separation_deg, contains
 from archcheck.models import (
     Decision,
     Exposure,
@@ -113,18 +126,28 @@ def best_match(
     more, then runs only until the first covering exposure is found. A MID
     match that is not certain for every possible true time (``_certain``) is
     passed over.
+
+    A detection (``source_id`` set) can only match the observation that quotes
+    its ID, and only within the obscode's detection tolerance. A withdrawn
+    exposure or detection never matches.
     """
     reported_tai = utc_mjd_to_tai_mjd(obs.mjd_utc)
+    time_tol = settings.time_tolerance_for(obs.obscode)
     ranked = []
     for exp, t in timed:
-        match, offset = classify(reported_tai, t, settings.time_tolerance_s)
+        if exp.withdrawn or exp.source_id not in (None, obs.obs_sub_id):
+            continue
+        match, offset = classify(reported_tai, t, time_tol)
         key = (_RANK[match], abs(offset), exp.exposure_id, exp.ccd or "")
         ranked.append((key, exp, t, match, offset))
     ranked.sort(key=lambda r: r[0])
     for _, exp, t, match, offset in ranked:
-        covered, edge = contains(
-            exp.footprint, obs.ra_deg, obs.dec_deg, settings.edge_margin_deg
+        margin = (
+            settings.edge_margin_deg
+            if exp.source_id is None
+            else settings.detection_margin_for(obs.obscode)
         )
+        covered, edge = contains(exp.footprint, obs.ra_deg, obs.dec_deg, margin)
         if covered:
             candidate = ExposureMatch(
                 exposure=exp,
@@ -150,20 +173,37 @@ def decide_group(
     ``stamp`` holds the fields that every result carries: versions, check time
     and tolerances.
     """
-    stamp = {**stamp, "query_window": ev.group.window, "query_region": ev.group.region}
+    stamp = {
+        **stamp,
+        "time_tolerance_s": settings.time_tolerance_for(ev.group.obscode),
+        "query_window": ev.group.window,
+        "query_region": ev.group.region,
+    }
     attempts = tuple(a.attempt for a in ev.answers)
     auth = ev.authoritative
     out = []
     if auth.exposures is not None:
         timed = with_times(auth)
+        if auth.detections:  # record the margin that was applied
+            stamp = {
+                **stamp,
+                "edge_margin_deg": settings.detection_margin_for(ev.group.obscode),
+            }
         for obs in ev.group.observations:
             m = best_match(obs, evidence_for(obs, auth, timed), settings)
             decision, reason = _REASON[m.time_match if m else TimeMatch.OUTSIDE]
             hint = ""
             if m and decision is Decision.REJECT:
                 hint = timescale_hint(
-                    m.offset_from_mid_s, obs.mjd_utc, settings.time_tolerance_s
+                    m.offset_from_mid_s,
+                    obs.mjd_utc,
+                    settings.time_tolerance_for(obs.obscode),
                 )
+            if auth.detections and m is None:
+                reason = Reason.NO_DETECTION
+                hint = _detection_hint(obs, auth.exposures)
+            elif auth.detections and m and m.time_match is TimeMatch.OUTSIDE:
+                reason = Reason.TIME_MISMATCH
             if decision is Decision.REJECT and not auth.entry.covers_all_telescopes:
                 decision, reason = Decision.UNVERIFIED, Reason.INCONCLUSIVE
                 limited = (
@@ -217,6 +257,24 @@ def decide_group(
                 )
             )
     return out
+
+
+def _detection_hint(obs: Observation, exposures: Sequence[Exposure]) -> str:
+    """Say why no detection matched the observation."""
+    if not obs.obs_sub_id:
+        return "no obsSubID was given; this source can only look up detections by ID"
+    found = [e for e in exposures if e.source_id == obs.obs_sub_id]
+    if not found:
+        return f"the archive has no detection with ID {obs.obs_sub_id}"
+    live = [e for e in found if not e.withdrawn]
+    if not live:
+        return f"the archive has withdrawn detection {obs.obs_sub_id}"
+    center = live[0].footprint.center or (float("nan"), float("nan"))
+    sep = angular_separation_deg(center[0], center[1], obs.ra_deg, obs.dec_deg)
+    return (
+        f"detection {obs.obs_sub_id} is {sep * 3600:.2f} arcsec"
+        " from the reported position"
+    )
 
 
 def _confirm(
@@ -283,7 +341,11 @@ def decide(
     out: dict[str, ObservationResult] = {}
     for obs, reason in result.plan.not_checkable:
         out[obs.obs_id] = _result(
-            obs, Decision.NOT_CHECKABLE, reason, stamp, hint=_NOT_CHECKABLE_HINT[reason]
+            obs,
+            Decision.NOT_CHECKABLE,
+            reason,
+            {**stamp, "time_tolerance_s": settings.time_tolerance_for(obs.obscode)},
+            hint=_NOT_CHECKABLE_HINT[reason],
         )
     for ev in result.evidence:
         for r in decide_group(ev, settings, stamp, retry_after):
@@ -302,6 +364,10 @@ _NOT_CHECKABLE_HINT = {
     ),
     Reason.NOT_VALIDATED: (
         "the adapter for this obscode's archive is built but not yet validated"
+    ),
+    Reason.UNSUPPORTED_ID: (
+        "the archive for this obscode can look up only detections whose obsSubID"
+        " has a supported form, and this one does not"
     ),
 }
 
