@@ -35,7 +35,7 @@
 #   docs_url       = "https://..."
 #   contact        = "..."
 
-registry_version = "2026-12-12.2"
+registry_version = "2026-12-12.3"
 
 [[source]]
 obscode            = "W84"
@@ -81,6 +81,32 @@ priority           = 2
 # 2026-01-05, when checked on 2026-12-09.
 status             = "testing"
 coverage_start     = "2012-09-01"
+coverage_end       = "open"
+docs_url           = "https://www.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/en/ssois/"
+contact            = "cadc@nrc-cnrc.gc.ca"
+
+[[source]]
+obscode            = "568"
+adapter            = "cadc_cfht"
+role               = "authoritative"
+priority           = 0
+# "testing" until the times are checked against raw MegaCam headers (CADC's
+# file service was down on 2026-12-09; see TODO.md). Until then 568
+# observations are NOT_CHECKABLE, so nothing can be wrongly rejected.
+status             = "testing"
+coverage_start     = "2003-01-01"
+coverage_end       = "open"
+docs_url           = "https://www.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/en/doc/tap/"
+contact            = "cadc@nrc-cnrc.gc.ca"
+
+[[source]]
+obscode            = "568"
+adapter            = "cadc_ssois"
+role               = "fallback"
+priority           = 1
+# Derived index; confirms only, and only while cadc_cfht is unreachable.
+status             = "testing"
+coverage_start     = "2003-01-01"
 coverage_end       = "open"
 docs_url           = "https://www.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/en/ssois/"
 contact            = "cadc@nrc-cnrc.gc.ca"

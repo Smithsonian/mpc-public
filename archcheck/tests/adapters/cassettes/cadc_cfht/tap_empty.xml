@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VOTABLE xmlns="http://www.ivoa.net/xml/VOTable/v1.3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.4">
+  <RESOURCE type="results">
+    <INFO name="QUERY_STATUS" value="OK" />
+    <INFO name="QUERY_TIMESTAMP" value="2026-12-11T15:33:53.527" />
+    <INFO name="QUERY" value="SELECT o.observationID, p.productID, p.time_bounds_lower, p.time_exposure, p.position_bounds, p.dataRelease, o.proposal_id FROM caom2.Observation o JOIN caom2.Plane p ON p.obsID = o.obsID WHERE o.collection = 'CFHT' AND o.instrument_name = 'MegaPrime' AND o.intent = 'science' AND o.type = 'OBJECT' AND p.calibrationLevel = 1 AND p.time_bounds_lower BETWEEN 56309.8 AND 56309.85 AND INTERSECTS(CIRCLE('ICRS', 150.1208, 2.2057, 0.0002777777777777778), p.position_bounds) = 1" />
+    <TABLE>
+      <FIELD name="observationID" datatype="char" arraysize="128*" utype="caom2:Observation.observationID">
+        <DESCRIPTION>collection-specific unique observation identifier</DESCRIPTION>
+      </FIELD>
+      <FIELD name="productID" datatype="char" arraysize="64*" utype="caom2:Plane.productID">
+        <DESCRIPTION>name of this product</DESCRIPTION>
+      </FIELD>
+      <FIELD name="time_bounds_lower" datatype="double" unit="d" utype="caom2:Plane.time.bounds.lower">
+        <DESCRIPTION>lower bound on time axis (Modified Julian Day)</DESCRIPTION>
+      </FIELD>
+      <FIELD name="time_exposure" datatype="double" unit="s" utype="caom2:Plane.time.exposure">
+        <DESCRIPTION>median exposure time per pixel</DESCRIPTION>
+      </FIELD>
+      <FIELD name="position_bounds" datatype="char" arraysize="*" unit="deg" utype="caom2:Plane.position.bounds" xtype="shape">
+        <DESCRIPTION>positional coverage of the data</DESCRIPTION>
+      </FIELD>
+      <FIELD name="dataRelease" datatype="char" arraysize="23*" utype="caom2:Plane.dataRelease" xtype="timestamp">
+        <DESCRIPTION>date the data for a plane is public (UTC)</DESCRIPTION>
+      </FIELD>
+      <FIELD name="proposal_id" datatype="char" arraysize="128*" utype="caom2:Observation.proposal.id">
+        <DESCRIPTION>collection-specific unique proposal identifier</DESCRIPTION>
+      </FIELD>
+      <DATA>
+        <TABLEDATA></TABLEDATA>
+      </DATA>
+    </TABLE>
+    <INFO name="placeholder" value="ignore" />
+  </RESOURCE>
+</VOTABLE>
