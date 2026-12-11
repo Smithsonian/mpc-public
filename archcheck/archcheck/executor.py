@@ -11,6 +11,9 @@ Policy (decided with the MPC, Dec 2026):
   times. After that, the group counts as an API failure.
 * Any other failure of a source, even an unexpected exception, counts as an
   API failure. A failure can only lead to UNVERIFIED, never to REJECT.
+* A detection source (``lookup = "id"``) is asked once per group, with the
+  ``obsSubID`` of every observation in the group. Such a query is bounded by
+  its IDs, so it is never split.
 * The executor caches no answers. An archive can add an exposure to a past
   window later, so an old answer could wrongly reject a resubmission. A
   fallback adapter may keep its own cache (``cadc_ssois`` does), because a
@@ -41,6 +44,7 @@ class SourceAnswer:
     entry: SourceEntry
     attempt: SourceAttempt
     exposures: list[Exposure] | None
+    detections: bool = False  # True if the source looks up detections by ID
 
 
 @dataclass
@@ -108,7 +112,13 @@ def _ask(
         )
         return SourceAnswer(entry, attempt, None)
     try:
-        exposures = _find_regions(adapter, group, settings.max_split_depth)
+        if adapter.lookup == "id":
+            ids = sorted({o.obs_sub_id for o in group.observations if o.obs_sub_id})
+            exposures = adapter.find_exposures(
+                group.obscode, group.window, group.region, ids
+            )
+        else:
+            exposures = _find_regions(adapter, group, settings.max_split_depth)
     except CredentialError as exc:
         return _failed(entry, "credential_failed", exc)
     except SourceUnavailable as exc:
@@ -121,7 +131,7 @@ def _ask(
         outcome="answered",
         n_exposures=len(exposures),
     )
-    return SourceAnswer(entry, attempt, exposures)
+    return SourceAnswer(entry, attempt, exposures, adapter.lookup == "id")
 
 
 def _find_regions(

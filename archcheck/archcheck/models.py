@@ -34,6 +34,7 @@ class Reason(StrEnum):
 
     MID_MATCH = "MID_MATCH"
     NO_EXPOSURE = "NO_EXPOSURE"
+    NO_DETECTION = "NO_DETECTION"
     START_TIME = "START_TIME"
     END_TIME = "END_TIME"
     TIME_MISMATCH = "TIME_MISMATCH"
@@ -160,6 +161,17 @@ class Exposure(_Frozen):
     time_convention: Literal["START", "MID"]
     exptime_s: float
     footprint: Footprint
+    source_id: str | None = Field(
+        default=None,
+        description=(
+            "Detection sources only: the ID a submitter quotes for this detection"
+            " (ADES obsSubID). Then the footprint is the detection's position."
+        ),
+    )
+    withdrawn: bool = Field(
+        default=False,
+        description="The archive has withdrawn this exposure or detection",
+    )
     extra: dict[str, Any] = Field(default_factory=dict)
 
 

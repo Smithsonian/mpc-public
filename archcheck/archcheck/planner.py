@@ -15,6 +15,10 @@ The observations to check are then grouped in three steps:
 
 Each group becomes one adapter call. Many tracklets from one night and field
 share one call.
+
+A detection source (an adapter with ``lookup = "id"``) is asked by ID, not
+by time and sky. So its observations are only split into groups small enough
+for one query, in time order.
 """
 
 from __future__ import annotations
@@ -88,7 +92,11 @@ def build_plan(
     )
     for obs in observations:
         route = registry.resolve(
-            obs.obscode, obs.program_code, obs_datetime(obs), received
+            obs.obscode,
+            obs.program_code,
+            obs_datetime(obs),
+            received,
+            obs.obs_sub_id,
         )
         plan.routes[obs.obs_id] = route
         if route.action == "exempt":
@@ -105,6 +113,9 @@ def build_plan(
         # smaller limits. The executor asks those once per sub-region, and only
         # when needed.
         auth = adapter_classes[sources[0].adapter]
+        if auth.lookup == "id":
+            plan.groups += _id_groups(obscode, sources, obs_list, auth, settings)
+            continue
         max_window = auth.max_window_days
         max_region = auth.max_region_deg
         max_exptime = max(
@@ -120,10 +131,32 @@ def build_plan(
                         sources,
                         cluster,
                         max_exptime,
-                        settings.time_tolerance_s,
+                        settings.time_tolerance_for(obscode),
                     )
                 )
     return plan
+
+
+def _id_groups(
+    obscode: str,
+    sources: tuple[SourceEntry, ...],
+    obs: list[Observation],
+    adapter: type[ArchiveAdapter],
+    settings: Settings,
+) -> list[QueryGroup]:
+    size = adapter.max_rows_per_query - 1  # a full answer would count as truncated
+    ordered = sorted(obs, key=lambda o: o.mjd_utc)
+    chunks = [ordered[i : i + size] for i in range(0, len(ordered), size)]
+    return [
+        _group(
+            obscode,
+            sources,
+            c,
+            adapter.max_exptime_s,
+            settings.time_tolerance_for(obscode),
+        )
+        for c in chunks
+    ]
 
 
 def _time_runs(

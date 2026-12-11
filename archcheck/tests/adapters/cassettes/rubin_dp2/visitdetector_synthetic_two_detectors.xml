@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VOTABLE xmlns="http://www.ivoa.net/xml/VOTable/v1.3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.4">
+  <RESOURCE type="results">
+    <INFO name="QUERY_STATUS" value="OK" />
+    <INFO name="QUERY_TIMESTAMP" value="2026-12-09T18:44:06.515" />
+    <INFO name="QUERY" value="SYNTHETIC: rows invented for offline tests; FIELD list copied from a live answer" />
+    <TABLE>
+      <FIELD name="visitId" datatype="long" ID="col_0" ucd="meta.id.parent;obs">
+        <DESCRIPTION>Reference to the corresponding entry in the Visit table.</DESCRIPTION>
+      </FIELD>
+      <FIELD name="detector" datatype="long" ID="col_1">
+        <DESCRIPTION>Detector ID. A detector associated with a particular instrument (not an observation of that detector).</DESCRIPTION>
+      </FIELD>
+      <FIELD name="obsStartMJD" datatype="double" ID="col_2" ucd="time.start;obs.exposure" unit="d">
+        <DESCRIPTION>Start of the exposure in MJD, TAI, accurate to 10ms.</DESCRIPTION>
+      </FIELD>
+      <FIELD name="expTime" datatype="double" ID="col_3" unit="s">
+        <DESCRIPTION>Spatially-averaged duration of visit, accurate to 10ms.</DESCRIPTION>
+      </FIELD>
+      <FIELD name="ra" datatype="double" ID="col_4" unit="deg">
+        <DESCRIPTION>Right Ascension of Ccd center.</DESCRIPTION>
+      </FIELD>
+      <FIELD name="dec" datatype="double" ID="col_5" unit="deg">
+        <DESCRIPTION>Declination of Ccd center.</DESCRIPTION>
+      </FIELD>
+      <FIELD name="llcra" datatype="double" ID="col_6" unit="deg">
+        <DESCRIPTION>Right Ascension of lower left corner.</DESCRIPTION>
+      </FIELD>
+      <FIELD name="llcdec" datatype="double" ID="col_7" unit="deg">
+        <DESCRIPTION>Declination of lower left corner.</DESCRIPTION>
+      </FIELD>
+      <FIELD name="ulcra" datatype="double" ID="col_8" unit="deg">
+        <DESCRIPTION>Right Ascension of upper left corner.</DESCRIPTION>
+      </FIELD>
+      <FIELD name="ulcdec" datatype="double" ID="col_9" unit="deg">
+        <DESCRIPTION>Declination of upper left corner.</DESCRIPTION>
+      </FIELD>
+      <FIELD name="urcra" datatype="double" ID="col_10" unit="deg">
+        <DESCRIPTION>Right Ascension of upper right corner.</DESCRIPTION>
+      </FIELD>
+      <FIELD name="urcdec" datatype="double" ID="col_11" unit="deg">
+        <DESCRIPTION>Declination of upper right corner.</DESCRIPTION>
+      </FIELD>
+      <FIELD name="lrcra" datatype="double" ID="col_12" unit="deg">
+        <DESCRIPTION>Right Ascension of lower right corner.</DESCRIPTION>
+      </FIELD>
+      <FIELD name="lrcdec" datatype="double" ID="col_13" unit="deg">
+        <DESCRIPTION>Declination of lower right corner.</DESCRIPTION>
+      </FIELD>
+      <DATA>
+      <TABLEDATA>
+<TR><TD>2099010100001</TD><TD>10</TD><TD>60900.1</TD><TD>30.0</TD><TD>180.0</TD><TD>-30.0</TD><TD>179.86720943808638</TD><TD>-30.115</TD><TD>179.86720943808638</TD><TD>-29.885</TD><TD>180.13279056191362</TD><TD>-29.885</TD><TD>180.13279056191362</TD><TD>-30.115</TD></TR>
+<TR><TD>2099010100001</TD><TD>11</TD><TD>60900.1</TD><TD>30.0</TD><TD>180.25</TD><TD>-30.0</TD><TD>180.11720943808638</TD><TD>-30.115</TD><TD>180.11720943808638</TD><TD>-29.885</TD><TD>180.38279056191362</TD><TD>-29.885</TD><TD>180.38279056191362</TD><TD>-30.115</TD></TR>
+</TABLEDATA>
+    </DATA>
+</TABLE>
+  </RESOURCE>
+</VOTABLE>
