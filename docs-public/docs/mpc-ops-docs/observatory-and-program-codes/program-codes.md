@@ -27,7 +27,7 @@ The MPC assigns a program code to each new observatory code by default.
 The MPC holds your first submission until an MPC staff member validates the observations. Once validated, those observations are processed automatically.
 
 ### Whatcode directory
-If you haven't been assigned a program code or if the MPC believes that your observations have not reached the desired quality, your observations are held in the `whatcode` directory. If you believe this was done by mistake, please let us know. If you don't have a program code yet, and you are submitting observations from publicly available archives, then you need to [follow these instructions]. In all the other cases, please [contact the MPC Helpdesk](https://mpc-service.atlassian.net/servicedesk/customer/portals).
+If you haven't been assigned a program code or if the MPC believes that your observations have not reached the desired quality, your observations are held in the `whatcode` directory. If you believe this was done by mistake, please let us know. If you don't have a program code yet, and you are submitting observations from publicly available archives, then you need to [follow these instructions](../archival-submissions/how-to-submit-archival-observations.md). In all the other cases, please [contact the MPC Helpdesk](https://mpc-service.atlassian.net/servicedesk/customer/portals).
 
 ### Archival observations
 Please [follow these instructions](../archival-submissions/how-to-submit-archival-observations.md) if you need to report observations from publicly available archives and you do not have a verified program code.
