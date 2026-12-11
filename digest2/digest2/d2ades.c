@@ -254,6 +254,8 @@ _Bool processOptical(opticalPtr optical, observation *obsp) {
  * tracklet_key - the key used to group consecutive observations into tracklets:
  * trkSub, falling back to provID then permID when trkSub is absent or empty.
  * Returns NULL if none is present; the record is then treated as invalid.
+ * Keys are compared on their first D2_DESIG_MAX characters (the length
+ * resetValid stores in tk->desig).
  * (Must match _ADES_KEY_FIELDS in the Python package, observation.py.)
  */
 static char *tracklet_key(opticalPtr opt) {
@@ -283,7 +285,8 @@ tracklet *parse_nodes(xmlXPathObjectPtr optical_nodes) {
         _Bool pGood = key != NULL && processOptical(opt, &obs1);
 
         if (pGood) {
-            if (tk == NULL || tk->status == INVALID || strcmp(key, tk->desig)) {
+            if (tk == NULL || tk->status == INVALID
+                || strncmp(key, tk->desig, D2_DESIG_MAX)) {
                 if(tk != NULL)
                     eval(tk);
                 tk = resetValid(key, &obs1);

@@ -404,9 +404,14 @@ class _RunBuilder:
         """End the current run (called on any record that cannot be used)."""
         self._open = False
 
-    def last_obs(self) -> Optional[Observation]:
-        """Last observation of the open run, or None if no run is open."""
-        return self.runs[-1][1][-1] if self._open else None
+    def last_obs(self, desig: str) -> Optional[Observation]:
+        """Last observation of the open run, if that run has key ``desig``.
+
+        Returns None if no run is open or the open run has a different key.
+        """
+        if self._open and self.runs[-1][0] == desig:
+            return self.runs[-1][1][-1]
+        return None
 
 
 def _runs_to_dict(runs: List[Tracklet]) -> Dict[str, List[Observation]]:
@@ -438,7 +443,8 @@ def read_mpc80_tracklets(filepath: str) -> List[Tracklet]:
     designation is the first 12 characters of the line.  Grouping follows
     the C tool: see the "Tracklet grouping" note above.  Satellite/roving
     second lines (note2 's' / 'v') are applied to the preceding observation
-    of the current tracklet; if that fails, the tracklet ends.
+    of the current tracklet if they carry the same designation; otherwise,
+    or if the line cannot be applied, the tracklet ends.
     """
     runs = _RunBuilder()
 
@@ -450,7 +456,9 @@ def read_mpc80_tracklets(filepath: str) -> List[Tracklet]:
                 continue
 
             if line[14] in ("s", "v"):
-                prev = runs.last_obs()
+                # Applies only to the preceding observation of the same
+                # designation; otherwise the line is invalid (as in C).
+                prev = runs.last_obs(line[0:12])
                 if prev is None or not _apply_mpc80_second_line(line, prev):
                     runs.end()
                 continue
@@ -487,6 +495,11 @@ def parse_mpc80_file(filepath: str) -> Dict[str, List[Observation]]:
 
 _ADES_KEY_FIELDS = ("trkSub", "provID", "permID")
 
+#: Longest ADES tracklet key kept, in characters.  Longer keys are truncated
+#: so that grouping matches the C tool, which stores the key in a fixed-size
+#: buffer.  Must match D2_DESIG_MAX in digest2/digest2.h.
+DESIG_MAX = 63
+
 
 def read_ades_xml_tracklets(filepath: str) -> List[Tracklet]:
     """Read an ADES XML file as an ordered list of tracklets.
@@ -515,7 +528,7 @@ def read_ades_xml_tracklets(filepath: str) -> List[Tracklet]:
         for name in _ADES_KEY_FIELDS:
             el = optical.find(f"{ns}{name}")
             if el is not None and el.text and el.text.strip():
-                desig = el.text.strip()
+                desig = el.text.strip()[:DESIG_MAX]
                 break
         if obs is None or desig is None:
             runs.end()
@@ -672,11 +685,8 @@ def read_ades_psv_tracklets(filepath: str) -> List[Tracklet]:
     """
 
     def _split(line: str) -> List[str]:
-        """Split a PSV line on '|', strip whitespace, and drop trailing empty field."""
-        parts = [p.strip() for p in line.split("|")]
-        if parts and parts[-1] == "":
-            parts = parts[:-1]
-        return parts
+        """Split a PSV line on '|' and strip whitespace from each field."""
+        return [p.strip() for p in line.split("|")]
 
     runs = _RunBuilder()
     headers: Optional[List[str]] = None
@@ -695,15 +705,22 @@ def read_ades_psv_tracklets(filepath: str) -> List[Tracklet]:
                 line = line[1:]  # strip leading "!" from "!Obstype|..." header
             if headers is None:
                 headers = _split(line)
+                # A trailing '|' gives an empty last name: not a column.
+                if headers and headers[-1] == "":
+                    headers = headers[:-1]
                 continue
             fields = _split(line)
+            # Drop the empty field after a trailing '|', but keep an empty
+            # value in the last column (e.g. a blank final "remarks" field).
+            if len(fields) == len(headers) + 1 and fields[-1] == "":
+                fields = fields[:-1]
             if len(fields) != len(headers):
                 runs.end()
                 continue
 
             row = dict(zip(headers, fields))
             desig = next(
-                (v for k in _ADES_KEY_FIELDS
+                (v[:DESIG_MAX] for k in _ADES_KEY_FIELDS
                  if (v := row.get(k, "")) and v != "None"),
                 None,
             )

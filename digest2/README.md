@@ -61,8 +61,9 @@ These are a great starting point for new users.
 in order, and each run of *consecutive* observations with the same key is one tracklet.
 The key is the first 12 columns for MPC 80-column input, and `trkSub` (falling back to
 `provID`, then `permID`) for ADES. A tracklet ends when the key changes or at any record
-that cannot be used (an unparseable line, a rejected `s`/`v` second line, an ADES record with
-no key). A key that appears again later in the file starts a **separate** tracklet: observations
+that cannot be used (an unparseable line, an `s`/`v` second line that cannot be applied or has a
+different designation, an ADES record with no key). ADES keys longer than 63 characters are
+truncated to 63. A key that appears again later in the file starts a **separate** tracklet: observations
 are never merged across the file. `classify_file` reports the plain designation for each
 tracklet, so a designation can appear more than once in the results. In the dicts returned
 by `parse_*`, the first tracklet for a key uses the plain key and later ones use

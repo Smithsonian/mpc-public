@@ -17,6 +17,7 @@ import pytest
 
 from digest2 import Digest2
 from digest2.observation import (
+    DESIG_MAX,
     _runs_to_dict,
     parse_ades_psv,
     parse_ades_xml,
@@ -43,6 +44,35 @@ S1_BADPOS = "     K16S99K 1s2022 12 25.38496508 1 - 6000.0000 + 1000.0000 + 1000
 
 A = "     K16S99K"
 B = "     K16S99L"
+
+
+def _sat_second_line(desig, xyz_km, obscode="C51", date="2022 12 25.38496"):
+    """A well-formed note2 's' line (geocentric position in km)."""
+    line = [" "] * 80
+
+    def put(col, text):  # 1-based column, as in the MPC format description
+        line[col - 1:col - 1 + len(text)] = text
+
+    put(1, desig.rjust(12))
+    put(15, "s")
+    put(16, date)
+    put(33, "1")
+    for col, value in zip((35, 47, 59), xyz_km):
+        put(col, f"{value:+11.4f}")
+    put(78, obscode)
+    return "".join(line)
+
+
+# Satellite (note2 'S') observations of K16S99K from C51.
+SAT = [
+    "     K16S99K 1S2022 12 25.38496508 32 36.283+17 10 35.94         21.98GV     C51",
+    "     K16S99K 1S2022 12 25.39527308 32 35.635+17 10 37.27         21.72GV     C51",
+    "     K16S99K 1S2022 12 25.40040208 32 35.473+17 10 37.38         21.31GV     C51",
+]
+SAT_POS = (5634.1234, 2345.6789, 1234.5678)
+SAT_S = _sat_second_line("K16S99K", SAT_POS)
+# Second line for a DIFFERENT object at the same station.
+OTHER_S = _sat_second_line("K16S99L", (-4000.0, 5000.0, -1000.0))
 
 
 def _write(tmp_path, name, lines):
@@ -125,6 +155,23 @@ class TestMpc80Grouping:
         f = _write(tmp_path, "t.obs", [A1, S1, S1_BADPOS, A2, A3])
         assert _shape(read_mpc80_tracklets(f)) == [(A, 2), (A, 2)]
 
+    def test_second_line_for_other_designation_ends_tracklet(self, tmp_path):
+        # The 's' line belongs to K16S99L, same station: it must not set the
+        # observer position of the preceding K16S99K observation.
+        f = _write(tmp_path, "t.obs", [SAT[0], OTHER_S, SAT[1], SAT_S])
+        runs = read_mpc80_tracklets(f)
+        assert _shape(runs) == [(A, 1), (A, 1)]
+        first = runs[0][1][0]
+        assert not first.spacebased
+        assert first.earth_obs == [0.0, 0.0, 0.0]
+        assert runs[1][1][0].spacebased
+
+    def test_second_line_for_same_designation_is_applied(self, tmp_path):
+        f = _write(tmp_path, "t.obs", [SAT[0], SAT_S, SAT[1], SAT_S])
+        runs = read_mpc80_tracklets(f)
+        assert _shape(runs) == [(A, 2)]
+        assert all(o.spacebased for o in runs[0][1])
+
     def test_second_line_with_no_open_tracklet_is_ignored(self, tmp_path):
         f = _write(tmp_path, "t.obs", [S1_BADPOS, A1, A2])
         assert _shape(read_mpc80_tracklets(f)) == [(A, 2)]
@@ -163,6 +210,21 @@ class TestAdesXmlGrouping:
             _optical(permid="433", **T_LATE),
         ])
         assert _shape(read_ades_xml_tracklets(f)) == [("2016 SK99", 2), ("433", 2)]
+
+    def test_fallback_key_longer_than_12_characters(self, tmp_path):
+        f = _write_xml(tmp_path, "t.xml", [
+            _optical(provid="C/2023 A123-B", **T_EARLY),
+            _optical(provid="C/2023 A123-B", **T_MID),
+        ])
+        assert _shape(read_ades_xml_tracklets(f)) == [("C/2023 A123-B", 2)]
+
+    def test_key_longer_than_desig_max_is_truncated(self, tmp_path):
+        long_key = "X" * (DESIG_MAX + 7)
+        f = _write_xml(tmp_path, "t.xml", [
+            _optical(provid=long_key, **T_EARLY),
+            _optical(provid=long_key, **T_MID),
+        ])
+        assert _shape(read_ades_xml_tracklets(f)) == [("X" * DESIG_MAX, 2)]
 
     def test_record_without_any_key_ends_tracklet(self, tmp_path):
         f = _write_xml(tmp_path, "t.xml", [
@@ -205,6 +267,17 @@ class TestAdesPsvGrouping:
         for _, obs in runs:
             assert obs[0].mjd < obs[1].mjd
         assert list(parse_ades_psv(f)) == ["T1", "T2", "T1#2"]
+
+    @pytest.mark.parametrize("trailing", ["", "|"], ids=["no-trailing-pipe", "trailing-pipe"])
+    def test_blank_final_field_does_not_end_tracklet(self, tmp_path, trailing):
+        header = PSV_HEADER + "|remarks" + trailing
+        rows = [
+            _psv_row("T1", "2022-07-26T16:41:16.426Z") + "|ok" + trailing,
+            _psv_row("T1", "2022-07-26T17:01:38.208Z") + "|" + trailing,
+            _psv_row("T1", "2022-07-26T17:22:00.077Z") + "|ok" + trailing,
+        ]
+        f = _write(tmp_path, "t.psv", [header] + rows)
+        assert _shape(read_ades_psv_tracklets(f)) == [("T1", 3)]
 
     def test_comments_and_metadata_do_not_end_tracklet(self, tmp_path):
         f = _write(tmp_path, "t.psv", [
@@ -274,14 +347,24 @@ def _c_results(path, tmp_path):
     r = subprocess.run([str(binary), "-c", str(config), path], cwd=data_dir,
                        capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stderr
+    n = len(_C_CLASSES)
     rows = []
+    after_notice = False
     for line in r.stdout.splitlines()[1:]:
-        parts = line.split()
-        # Skip C's notices for invalid tracklets ("N lines skipped ..." and
-        # the blank-designation score row that follows it).
-        if len(parts) != 2 + len(_C_CLASSES) or "skipped" in line:
+        # C prints a notice for each tracklet it does not score ("... skipped.",
+        # "... out of order.", "... shows no motion.") followed by a row of zero
+        # scores.  Python reports nothing for these, so skip both lines.
+        if line.rstrip().endswith("."):
+            after_notice = True
             continue
-        rows.append((parts[0], *parts[2:]))
+        if after_notice:
+            after_notice = False
+            continue
+        # Row: <designation, may contain spaces> <RMS> <one score per class>
+        parts = line.split()
+        if len(parts) < n + 2:
+            continue
+        rows.append((" ".join(parts[:-(n + 1)]), *parts[-n:]))
     return sorted(rows)
 
 
@@ -308,6 +391,17 @@ def test_c_parity_mpc80(tmp_path, model_path, obscodes_path, name, content):
     assert _py_results(f, model_path, obscodes_path, tmp_path) == c
 
 
+def test_c_parity_second_line_for_other_designation(tmp_path, model_path, obscodes_path):
+    # Two 2-observation satellite tracklets of K16S99K, separated by an 's'
+    # line that belongs to K16S99L at the same station.  Both readers must
+    # end the first tracklet there and not apply K16S99L's position.
+    content = [SAT[0], SAT_S, SAT[1], SAT_S, OTHER_S, SAT[1], SAT_S, SAT[2], SAT_S]
+    f = _write(tmp_path, "sat.obs", content)
+    c = _c_results(f, tmp_path)
+    assert [row[0] for row in c] == ["K16S99K", "K16S99K"]
+    assert _py_results(f, model_path, obscodes_path, tmp_path) == c
+
+
 @pytest.mark.parametrize("name,opticals", [
     ("interleave.xml", [
         _optical("T1", **T_EARLY), _optical("T1", **T_MID),
@@ -318,6 +412,12 @@ def test_c_parity_mpc80(tmp_path, model_path, obscodes_path, name, content):
     # Before this change the C tool crashed on records without trkSub.
     ("provid_only.xml", [
         _optical(provid="2016SK99", **T_EARLY), _optical(provid="2016SK99", **T_MID),
+    ]),
+    # A fallback key longer than 12 characters (C used to truncate the stored
+    # key, so every observation became a separate tracklet).
+    ("long_provid.xml", [
+        _optical(provid="C/2023 A123-B", **T_EARLY),
+        _optical(provid="C/2023 A123-B", **T_MID),
     ]),
 ])
 def test_c_parity_ades_xml(tmp_path, model_path, obscodes_path, name, opticals):
