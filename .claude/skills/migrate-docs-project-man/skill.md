@@ -71,9 +71,9 @@ Cross-check the tracker against the codebase for inconsistencies.
    - Is the URL in the tracker? If not, flag it as **missing from tracker**.
    - Is the URL marked as `migrated` in the tracker? If so, flag it as **TODO comment should be removed** (the link should be updated to the new local path).
    - Is the URL marked as `skip`? If so, flag the TODO comment as **incorrect** (skip pages don't get migrated, so the TODO is misleading).
-4. Check the "Completed Migrations" section of `CLAUDE.md` against the tracker:
-   - Every page listed in CLAUDE.md should have a `migrated` row in the tracker.
-   - Every `migrated` row in the tracker should have a corresponding entry in CLAUDE.md.
+4. Check the "Completed Migrations" section of `AGENTS.md` against the tracker:
+   - Every page listed in AGENTS.md should have a `migrated` row in the tracker.
+   - Every `migrated` row in the tracker should have a corresponding entry in AGENTS.md.
 5. Verify summary counts match the detailed tables:
    - Count rows by status in each category table.
    - Compare against the Summary and By Category tables.
