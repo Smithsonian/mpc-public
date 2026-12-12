@@ -20,11 +20,13 @@ from __future__ import annotations
 
 import math
 from enum import StrEnum
+from functools import cached_property
 from typing import Any, Literal, Self
 
+from astropy.wcs import WCS
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from archcheck.footprint import polygon_problem
+from archcheck.footprint import image_wcs, polygon_problem
 
 
 class Decision(StrEnum):
@@ -40,6 +42,7 @@ class Reason(StrEnum):
     """The reason code that explains a decision."""
 
     MID_MATCH = "MID_MATCH"
+    INCONCLUSIVE = "INCONCLUSIVE"
     NO_EXPOSURE = "NO_EXPOSURE"
     NO_DETECTION = "NO_DETECTION"
     START_TIME = "START_TIME"
@@ -145,12 +148,24 @@ class Footprint(_Frozen):
 
     ``kind == "polygon"``: ``vertices`` are (ra, dec) in degrees, in order.
     ``kind == "circle"``: ``center`` and ``radius_deg`` describe the field.
+    ``kind == "image"``: ``wcs_header`` maps the image to the sky. The edges of
+    the science pixels are ``pixel_bounds`` (xmin, xmax, ymin, ymax). The
+    centre of the first pixel in the file is (0, 0).
     """
 
-    kind: Literal["polygon", "circle"]
+    kind: Literal["polygon", "circle", "image"]
     vertices: tuple[tuple[float, float], ...] = ()
     center: tuple[float, float] | None = None
     radius_deg: float | None = None
+    wcs_header: str | None = None
+    pixel_bounds: tuple[float, float, float, float] | None = None
+
+    @cached_property
+    def _wcs(self) -> WCS:
+        """Build the transform once per image. Only the FITS cards are stored."""
+        if self.kind != "image" or not self.wcs_header or self.pixel_bounds is None:
+            raise ValueError("an image footprint needs a WCS and pixel bounds")
+        return image_wcs(self.wcs_header, self.pixel_bounds)
 
     @model_validator(mode="after")
     def _check(self) -> Self:
@@ -158,7 +173,11 @@ class Footprint(_Frozen):
         # exposure with a bad WCS. Such a footprint must fail here. If it
         # did not, the containment test would say "not covered", and the
         # observation would be wrongly rejected.
-        if self.kind == "polygon":
+        if self.kind == "image":
+            # Validate the mapping here, while the caller can still report
+            # the archive failure. Do this for stored results too.
+            _ = self._wcs
+        elif self.kind == "polygon":
             if len(self.vertices) < 3:
                 raise ValueError("a polygon footprint needs 3 or more vertices")
             if not all(_finite(v) for v in self.vertices):
@@ -253,11 +272,11 @@ class Exposure(_Frozen):
     exposure_id: str
     ccd: str | None = None
     time_native: str = Field(description="Archive's time string, unconverted")
-    time_format: Literal["isot", "mjd"] = Field(
+    time_format: Literal["isot", "mjd", "btjd"] = Field(
         default="isot",
-        description="How time_native is written: ISO 8601 or an MJD number",
+        description="How time_native is written: ISO 8601, MJD or TESS BTJD",
     )
-    time_scale: Literal["UTC", "TAI", "TT"]
+    time_scale: Literal["UTC", "TAI", "TT", "TDB"]
     time_convention: Literal["START", "MID"]
     exptime_s: float = Field(ge=0.0, allow_inf_nan=False)
     time_resolution_s: float = Field(

@@ -32,6 +32,7 @@ class FakeResponse:
     body: Any = None
     headers: dict[str, str] = field(default_factory=dict)
     raw_text: str | None = None
+    closed: bool = False
 
     @property
     def text(self) -> str:
@@ -41,6 +42,14 @@ class FakeResponse:
         if self.raw_text is not None:
             return json.loads(self.raw_text)
         return self.body
+
+    def iter_content(self, chunk_size):
+        assert isinstance(self.body, bytes)
+        for offset in range(0, len(self.body), chunk_size):
+            yield self.body[offset : offset + chunk_size]
+
+    def close(self):
+        self.closed = True
 
 
 @dataclass

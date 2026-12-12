@@ -35,7 +35,7 @@
 #   docs_url       = "https://..."
 #   contact        = "..."
 
-registry_version = "2026-12-14.2"
+registry_version = "2026-12-14.3"
 
 [[source]]
 obscode            = "W84"
@@ -134,3 +134,16 @@ coverage_start     = "2025-05-01"
 coverage_end       = "open"
 docs_url           = "https://sdm-schemas.lsst.io/apdb.html"
 contact            = "https://community.lsst.org/"
+
+# TESS. Single calibrated SPOC full-frame images only. The index can miss
+# earlier releases. A miss is inconclusive even in a private trial.
+[[source]]
+obscode            = "C57"
+adapter            = "mast_tess"
+role               = "authoritative"
+priority           = 0
+status             = "testing"
+coverage_start     = "2018-07-25"
+coverage_end       = "open"
+docs_url           = "https://archive.stsci.edu/missions/tess/ffi/"
+contact            = "https://stsci.service-now.com/mast"

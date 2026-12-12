@@ -13,6 +13,7 @@ from conftest import FakeResponse, FakeTransport, cassette, make_client
 from archcheck.adapters import ADAPTER_CLASSES
 from archcheck.adapters.base import ArchiveAPIError, ResultTruncated
 from archcheck.models import SkyRegion, TimeWindow
+from archcheck.timing import parse_utc
 
 DIR = Path(__file__).parent / "cassettes"
 
@@ -21,15 +22,22 @@ def text(path):
     return (DIR / path).read_text()
 
 
+# Wide enough to hold every row of each ``full`` answer.
+WINDOW = TimeWindow(start_mjd=50000.0, end_mjd=62000.0)  # 1995 to 2028
+REGION = SkyRegion(ra_deg=180.0, dec_deg=0.0, radius_deg=0.0)
+
+
 @dataclass(frozen=True)
 class Case:
     adapter: str
     obscode: str
-    full: FakeResponse  # a real answer with rows
+    full: FakeResponse | tuple[FakeResponse, ...]  # a real answer with rows
     n_rows: int  # rows in ``full``
-    empty: FakeResponse  # a real answer with no rows
+    empty: FakeResponse | tuple[FakeResponse, ...]  # a real answer with no rows
     bad_query: FakeResponse  # what the archive says to a bad query
     schema_changed: FakeResponse  # ``full`` with a needed column renamed
+    window: TimeWindow = WINDOW
+    region: SkyRegion = REGION
     ids: tuple[str, ...] = ()  # detection sources only: the IDs to look up
 
 
@@ -38,7 +46,33 @@ SSOIS_TSV = text("cadc_ssois/fixed_227.525_-27.026.tsv")
 CFHT = text("cadc_cfht/tap_1605920_150.121_2.206.xml")
 PPDB = text("rubin_ppdb/diasource_synthetic_three.xml")
 
+TESS = FakeResponse(200, cassette("mast_tess", "sector"))
+MIT = FakeResponse(200, raw_text=text("mast_tess/schedule.csv"))
+
 CASES = [
+    Case(
+        "mast_tess",
+        "C57",
+        (
+            TESS,
+            MIT,
+            FakeResponse(200, raw_text=text("mast_tess/juno.xml")),
+            FakeResponse(
+                206,
+                (DIR / "mast_tess/juno.fits.header").read_bytes(),
+                {"Content-Range": "bytes 0-23039/35547840"},
+            ),
+        ),
+        1,
+        (FakeResponse(200, cassette("mast_tess", "sector46")), MIT),
+        FakeResponse(400, cassette("mast_tess", "bad_query")),
+        FakeResponse(200, {"renamed": TESS.body["results"]}),
+        window=TimeWindow(
+            start_mjd=parse_utc("2023-11-25T23:58:20Z"),
+            end_mjd=parse_utc("2023-11-25T23:58:35Z"),
+        ),
+        region=SkyRegion(ra_deg=162.597211171, dec_deg=0.249182324, radius_deg=0.0),
+    ),
     Case(
         "noirlab_archive",
         "W84",
@@ -87,17 +121,14 @@ CASES = [
         ids=("LSST-AP-DS-9099010100001000001", "LSST-AP-DS-9099010100001000002"),
     ),
 ]
-# Wide enough to hold every row of each ``full`` answer.
-WINDOW = TimeWindow(start_mjd=50000.0, end_mjd=62000.0)  # 1995 to 2028
-REGION = SkyRegion(ra_deg=180.0, dec_deg=0.0, radius_deg=0.0)
 
 
 def run(case, response, **attrs):
-    t = FakeTransport([response])
+    t = FakeTransport(list(response) if isinstance(response, tuple) else [response])
     a = ADAPTER_CLASSES[case.adapter](http=make_client(t), credential="test-token")
     for k, v in attrs.items():
         setattr(a, k, v)
-    return a.find_exposures(case.obscode, WINDOW, REGION, case.ids), t
+    return a.find_exposures(case.obscode, case.window, case.region, case.ids), t
 
 
 @pytest.fixture(params=CASES, ids=[c.adapter for c in CASES])
@@ -117,7 +148,7 @@ def test_full_answer_gives_one_exposure_per_row(case):
     assert {(e.time_scale, e.time_convention, e.time_format) for e in exposures} == {
         (cls.time_scale, cls.time_convention, cls.time_format)
     }
-    assert len(t.requests) == 1
+    assert len(t.requests) == (len(case.full) if isinstance(case.full, tuple) else 1)
 
 
 def test_empty_answer_is_empty_list(case):
