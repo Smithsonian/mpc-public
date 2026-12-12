@@ -9,9 +9,13 @@ coordinates.)
 from __future__ import annotations
 
 import math
+import re
+import warnings
 from typing import TYPE_CHECKING
 
 import numpy as np
+from astropy.io import fits
+from astropy.wcs import WCS, FITSFixedWarning, NoConvergence
 
 if TYPE_CHECKING:
     from archcheck.models import Footprint
@@ -21,6 +25,168 @@ if TYPE_CHECKING:
 # about 0.11 arcsec.
 MAX_POLYGON_WIDTH_DEG = 10.0
 MIN_VERTEX_GAP_DEG = 1.0 / 3600.0
+
+PixelBounds = tuple[float, float, float, float]
+
+# The primary spatial WCS only. A FITS header may also describe times,
+# physical pixel coordinates and the instrument.
+_SPATIAL = re.compile(
+    r"WCSAXES|RADESYS|EQUINOX|LONPOLE|LATPOLE|"
+    r"(?:CTYPE|CUNIT|CRPIX|CRVAL|CDELT)[12]|(?:CD|PC)[12]_[12]|"
+    r"(?:A|B|AP|BP)_(?:ORDER|[0-9]_[0-9])"
+)
+
+
+class ImageProjectionError(ValueError):
+    """The image mapping cannot be trusted at the reported position."""
+
+
+def image_footprint(header: fits.Header, bounds: PixelBounds) -> Footprint:
+    """Build a footprint from an image WCS and zero-based science pixel edges."""
+    from archcheck.models import Footprint
+
+    if header.get("NAXIS", 2) != 2:
+        raise ValueError("expected a two-dimensional image")
+    for axis, upper in enumerate((bounds[1], bounds[3]), start=1):
+        length = header.get(f"NAXIS{axis}")
+        if length is not None and upper > length - 0.5:
+            raise ValueError("science pixel bounds extend beyond the image")
+    # Keep each original card. Reformatting a coefficient can lose digits.
+    cards = fits.Header(
+        card for card in header.cards if _SPATIAL.fullmatch(card.keyword)
+    )
+    return Footprint(
+        kind="image",
+        wcs_header=cards.tostring(padding=False),
+        pixel_bounds=bounds,
+    )
+
+
+def image_wcs(text: str, bounds: PixelBounds) -> WCS:
+    """Check the stored TAN-SIP sky mapping, including the pixel distortion."""
+    xmin, xmax, ymin, ymax = bounds
+    if not (
+        all(map(math.isfinite, bounds)) and -0.5 <= xmin < xmax and -0.5 <= ymin < ymax
+    ):
+        raise ValueError("invalid science pixel bounds")
+    header = fits.Header.fromstring(text)
+    if len(set(header)) != len(header) or any(
+        not _SPATIAL.fullmatch(k) for k in header
+    ):
+        raise ValueError("unexpected or duplicate image WCS card")
+    if (header.get("CTYPE1"), header.get("CTYPE2")) != ("RA---TAN-SIP", "DEC--TAN-SIP"):
+        raise ValueError("expected a TAN-SIP mapping of RA and Dec")
+    # Astropy supplies defaults for missing coordinates and scales. These
+    # defaults could put a real exposure at the wrong position.
+    required = {"CRVAL1", "CRVAL2", "CRPIX1", "CRPIX2"}
+    if any(k.startswith(("CD1_", "CD2_")) for k in header):
+        required.update(("CD1_1", "CD1_2", "CD2_1", "CD2_2"))
+    else:
+        required.update(("CDELT1", "CDELT2"))
+    if not required.issubset(header):
+        raise ValueError("incomplete image WCS")
+    if header.get("WCSAXES", 2) != 2:
+        raise ValueError("expected a two-dimensional image WCS")
+    for key in ("A_ORDER", "B_ORDER"):
+        if header.get(key) not in range(2, 10):
+            raise ValueError(f"missing or invalid SIP order {key}")
+    for key in ("AP_ORDER", "BP_ORDER"):
+        if key in header and header[key] not in range(1, 10):
+            raise ValueError(f"invalid inverse SIP order {key}")
+    try:
+        # An invalid number can be silently replaced by a default if the
+        # warning from the FITS reader is ignored.
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", FITSFixedWarning)
+            wcs = WCS(header, fix=False)
+        if (
+            wcs.naxis != 2
+            or not wcs.is_celestial
+            or wcs.sip is None
+            or wcs.wcs.radesys != "ICRS"
+        ):
+            raise ValueError(
+                "expected a two-dimensional ICRS image with SIP distortion"
+            )
+        # A transform can load successfully but fold or diverge at the edge.
+        # Check the corners, edge midpoints and centre in both directions.
+        grid = np.array(
+            [
+                (x, y)
+                for x in np.linspace(xmin, xmax, 3)
+                for y in np.linspace(ymin, ymax, 3)
+            ]
+        )
+        sky = wcs.all_pix2world(grid, 0)
+        back = wcs.all_world2pix(sky, 0, tolerance=1e-8, maxiter=50)
+        if not np.allclose(back, grid, rtol=0, atol=1e-5):
+            raise ValueError("image WCS fails the pixel round trip")
+    except (
+        FITSFixedWarning,
+        NoConvergence,
+        ValueError,
+        TypeError,
+        ArithmeticError,
+        RuntimeError,
+    ) as exc:
+        raise ValueError(f"unusable image WCS: {exc}") from exc
+    return wcs
+
+
+def image_pixel(fp: Footprint, ra: float, dec: float) -> tuple[float, float]:
+    """Map a sky position to a zero-based pixel, including SIP distortion.
+
+    A failed inverse gives no evidence about coverage. Raise an error so
+    that a failure cannot be treated as a position outside the image.
+    """
+    try:
+        wcs = fp._wcs
+        xy = wcs.all_world2pix([[ra, dec]], 0, tolerance=1e-8, maxiter=50)
+        if not np.isfinite(xy).all():
+            raise ValueError("no finite image position")
+        check = wcs.all_pix2world(xy, 0)[0]
+        if not angular_separation_deg(ra, dec, *check) <= 1e-8:
+            raise ValueError("image position fails the sky round trip")
+    except (NoConvergence, ValueError, ArithmeticError, RuntimeError) as exc:
+        raise ImageProjectionError(
+            f"cannot locate the sky position on the image: {exc}"
+        ) from exc
+    return float(xy[0, 0]), float(xy[0, 1])
+
+
+def _image_edge_distance(fp: Footprint, ra: float, dec: float) -> float:
+    """Measure the distance to the science edges on the sky."""
+    if fp.pixel_bounds is None:
+        raise ImageProjectionError("missing science pixel bounds")
+    if angular_separation_deg(ra, dec, *fp._wcs.wcs.crval) >= 90.0:
+        # A tangent-plane projection cannot cover the opposite hemisphere.
+        return -180.0
+    x, y = image_pixel(fp, ra, dec)
+    xmin, xmax, ymin, ymax = fp.pixel_bounds
+    cx = min(max(x, xmin), xmax)
+    cy = min(max(y, ymin), ymax)
+    edges = np.array([(xmin, cy), (xmax, cy), (cx, ymin), (cx, ymax)])
+    # SIP can tilt the rows relative to the columns. Improve each initial
+    # estimate by moving along that edge's local direction on the sky.
+    steps = np.array([(0, 1), (0, 1), (1, 0), (1, 0)])
+    try:
+        with np.errstate(invalid="raise", divide="raise", over="raise"):
+            directions = fp._wcs.all_pix2world(np.vstack((edges, edges + steps)), 0)
+            plane = np.array([_gnomonic(r, d, ra, dec) for r, d in directions])
+            move = plane[4:] - plane[:4]
+            offset = -np.sum(plane[:4] * move, axis=1) / np.sum(move**2, axis=1)
+            closest = np.clip(
+                edges + offset[:, None] * steps, [xmin, ymin], [xmax, ymax]
+            )
+            sky = fp._wcs.all_pix2world(closest, 0)
+        if not np.isfinite(sky).all():
+            raise ValueError("no finite sky position")
+    except (ValueError, ArithmeticError, RuntimeError) as exc:
+        raise ImageProjectionError("cannot project an image edge onto the sky") from exc
+    distance = min(angular_separation_deg(ra, dec, *point) for point in sky)
+    if distance < 1e-10:
+        return 0.0
+    return distance if xmin <= x <= xmax and ymin <= y <= ymax else -distance
 
 
 def angular_separation_deg(ra1: float, dec1: float, ra2: float, dec2: float) -> float:
@@ -133,6 +299,8 @@ def _cross(
 
 def edge_distance_deg(fp: Footprint, ra: float, dec: float) -> float:
     """Signed distance from the footprint edge: positive inside, negative outside."""
+    if fp.kind == "image":
+        return _image_edge_distance(fp, ra, dec)
     if fp.kind == "circle":
         if fp.center is None or fp.radius_deg is None:
             raise ValueError("circle footprint needs center and radius_deg")

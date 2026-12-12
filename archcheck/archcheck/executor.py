@@ -56,6 +56,7 @@ from archcheck.adapters.base import (
     unique_exposures,
 )
 from archcheck.config import Settings
+from archcheck.footprint import ImageProjectionError, edge_distance_deg
 from archcheck.models import Exposure, Route, SourceAttempt, TimeWindow
 from archcheck.planner import (
     QueryGroup,
@@ -139,6 +140,7 @@ class SourceAnswer:
     times: list[ExposureTimes] = field(default_factory=list)
     evidence: dict[str, list[int]] | None = None
     trip: SourceAttempt | None = None
+    can_reject: bool = True
     route: Route = "exposure_search"  # how the source answers (models.Route)
 
 
@@ -225,7 +227,14 @@ def _ask(
             exposures, times, evidence, partial = _find_ids(q, group)
         else:
             exposures, times, evidence, partial = _find_regions(q, group, fallback)
-    except _KNOWN as exc:
+        # A failed WCS inversion is a failure of the archive evidence.
+        # Check it while we can still record a failed attempt.
+        for exp in exposures:
+            fp = exp.coverage.footprint
+            if fp is not None and fp.kind == "image":
+                for obs in group.observations:
+                    edge_distance_deg(fp, obs.ra_deg, obs.dec_deg)
+    except (*_KNOWN, ImageProjectionError) as exc:
         failed = _failed(entry, _outcome(exc), exc)
         if isinstance(exc, (SourceDown, CredentialError)):
             failed.trip = failed.attempt
@@ -250,6 +259,7 @@ def _ask(
         times=times,
         evidence=evidence,
         trip=trip,
+        can_reject=adapter.can_reject,
         route=adapter.route,
     )
 
