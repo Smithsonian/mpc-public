@@ -8,6 +8,8 @@ against the official archive for their observatory code (obscode).
 
 For TESS, see the [research report](docs/tess-research.md), [validation plan](docs/tess-plan.md),
 [working examples](docs/tess-usage.md), the [independent review](docs/tess-review.md) and the [validation record](docs/tess-validation.md). The C57 trial can only confirm a match, except that it rejects a positively identified wrong time (rule 17).
+A separate experimental [single-image measurement](docs/tess-usage.md#measure-a-single-point-source)
+returns fit diagnostics for review. It has no effect on decisions.
 
 ## What archcheck checks
 
