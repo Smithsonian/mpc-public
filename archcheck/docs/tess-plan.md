@@ -1,30 +1,104 @@
-# TESS research and implementation plan
+# TESS research and validation plan
 
-**MPC observatory code C57 · 12 December 2026**
+**MPC observatory code C57 · updated 12 December 2026 after the
+[independent review](tess-review.md)**
 
-The aim is to check an ordinary observation in one archived TESS full-frame image (FFI). The first question is whether the reported time and position match that image. The second is whether the pixels support a point source there. Neither answer alone establishes the object's identity. Exclude trails and measurements made by stacking several FFIs.
+The aim is to check an ordinary observation in one archived TESS
+full-frame image (FFI). Part A asks whether the reported time and position
+match that image. Part B asks whether the pixels show the object there.
+Neither answer alone establishes the object's identity. Trails and
+measurements made by stacking several FFIs are excluded.
 
-## 1. Establish which archive can answer each question
+Rules that hold throughout:
 
-The [research note](tess-research.md) gives the source survey, links, working time conversion, measured offsets and sample images. MAST holds the calibrated images. We found no public catalogue with documented completeness for this test. Use catalogue matches for corroboration only. Ask the LINEAR-TESS and TESS Asteroid Database teams about measured positions, file identifiers and data releases.
+- C57 stays `testing`. No TESS result can reject an observation.
+- A missing product, an incomplete search, an outage, a bad header, an
+  unknown release or a failed coordinate transformation gives UNVERIFIED.
+- Part B gives measurements for people to read. It never changes a
+  decision, and has no detection threshold until a validation study has
+  set one and the MPC has agreed it.
+- Live tests use public observations and public ephemerides only. No
+  confidential submission goes to an external service, and TESScut
+  receives a sky position with each search.
 
-## 2. Check time and detector coverage
+## 1. Decisions needed from the MPC first
 
-Develop `archcheck/tess-part-a` against the current Rubin branch. Keep the C57 registry entry in testing. Use only published positions in the live experiments, because a TESScut search sends a sky position to MAST.
+1. **Release-dependent times (Sectors 1-19).** Times in the first releases
+   were about 2 s late; NASA corrected them in reprocessed releases (review
+   §2.2). The reports in the MPC follow the first release. Options:
+   (a) compare with the release the submitter used, and record the known
+   correction; (b) compare with the corrected time and accept a documented,
+   per-sector, per-camera offset; (c) leave Sectors 1-19 UNVERIFIED. The
+   review recommends (a). Widening the tolerance is not an option.
+2. **Required submission fields.** Should C57 submissions quote the FFI
+   file name and data release (for example in ADES `notes` or a new
+   field)? With them, Part A needs no search.
+3. **Correction of old observations.** Whether the MPC corrects the times
+   of existing C57 observations is outside archcheck. The astrometric effect
+   is small (about 0.02 arcsec for Paolicchi).
 
-1. Search the TESScut detector list, MIT observing intervals and public MAST file index. Include nearby start times across hour, day and year boundaries. Allow a direct file lookup for a known release.
-2. Recover the UTC spacecraft midpoint from the science extension. Store the path, release, detector, processing version, quality, native clock and cadence identifier where available.
-3. Use that image's distorted sky mapping and its science pixels. Check the observer's geocentric position separately against JPL Horizons when ADES supplies the vector.
-4. Replay known positive, missing and corrupted responses offline. Verify a real midnight crossing for Juno and the conflicting Sector 1 time for Paolicchi. Compare the same reports alone, in a batch and in reverse order.
+## 2. Part A: validation before any use
 
-A matching midpoint and footprint can confirm Part A. An index miss, a conflicting release, failed projection or archive error must stay unresolved. Before operational use, measure the miss rate across all four cameras, cadence regimes, releases, chip edges and observing gaps.
+1. **Independent positives in correct releases.** Find real C57 reports
+   from Sector 20 or later, which were correct when first released. Check
+   that each matches an image mid-time within 1 s, on the right CCD.
+   The usage example (Juno) is not independent: its "reported" time came
+   from the code.
+2. **Original releases.** Extend the search to `s00NN_original` for
+   Sectors 1-6 and 8-19. For a sample of reports in each of these sectors,
+   measure report − original and report − reprocessed. Confirm that the
+   difference matches the documented corrections, camera by camera
+   (0 to 1.5 s camera offsets for Sectors 1-18).
+3. **Coverage near edges.** For known stars near CCD edges and corners,
+   compare the WCS position with the catalogue position. Measure the WCS
+   error as a function of position on the CCD, and choose an edge margin.
+4. **Completeness of the search.** For a random sample of (sector, CCD,
+   time) triples, check that the search finds every image that exists, in
+   every cadence regime (1800, 600 and 200 s), across day, year and orbit
+   boundaries and in data gaps.
+5. **A search without TESScut.** Find out whether a per-sector file list
+   (MAST bulk-download scripts or CAOM) is complete. If so, use it.
+6. **Batches.** The same reports, alone and in batches, in both orders,
+   give the same results (already tested offline; repeat live).
 
-## 3. Measure a point source in one image
+## 3. Part B: method development
 
-Develop `archcheck/tess-point-sources` separately on top of Part A. Read a small science cutout and its uncertainty pixels from the exact file. Evaluate the local TESS pixel response function (PRF) at the reported position and search nearby for a centroid. Retain both flux estimates, uncertainties, offsets, residuals, quality flags and calibration files. Return measurements for human review without a pass or rejection threshold.
+1. **Motion check first.** From the ephemeris or the submitted tracklet,
+   compute the motion during `TELAPSE`. If it is more than a fraction of a
+   pixel (to be measured, for example 0.2 pixel), the source is not a
+   point source: report "trailed", and do not fit a point source.
+2. **Remove the stationary sky.** For the same sky position, take images
+   from nearby times when the object has moved away (at least 3 pixels).
+   Use their median as the model of stars and background, and fit only the
+   difference. In this review this turned Paolicchi from an ambiguous fit
+   (χ²/dof ≈ 290 on every day) into a clear result: −44 ± 1 e/s without the
+   asteroid and +130 ± 1 e/s with it.
+3. **Continuous position.** Interpolate the PRF between its 1/9-pixel
+   samples and fit the position continuously. A bright source half-way
+   between samples now gives χ²/dof of about 280 from this alone.
+4. **Honest errors.** Estimate errors from the scatter of the difference
+   images at blank positions near the target, not only from the pipeline's
+   uncertainty image.
 
-Validate with predicted Metis and Juno positions and with published C57 reports. Include displaced positions and blank sky. Where possible, inspect nearby individual frames for stationary stars. A bright coincident source is a useful clue, but a fixed star can produce one too.
+## 4. Part B: validation study
 
-## 4. Decide when the evidence is reliable
+Use a held-out sample, chosen before the method is fixed:
 
-Use a separate held-out sample and injected point sources to estimate missed detections, false associations and astrometric bias by brightness, crowding, detector position and image quality. Keep a record of archive failures separately from usable images with no clear signal. Have MPC staff inspect disagreements and decide the time convention, required submission fields, tolerances and acceptable error rates before any use in adjudication.
+- **Known objects** with good orbits (numbered asteroids), predicted with
+  JPL Horizons as seen from TESS, across all cameras, brightnesses, crowding
+  and quality flags.
+- **Displaced positions** (the same images, positions moved by a few
+  pixels) and **blank sky**, to measure false detections.
+- **Injected sources** (the PRF, with known flux, added to real images), to
+  measure completeness and astrometric bias.
+- **Real C57 reports**, after Part A, compared with the known-object
+  results.
+
+Report recovery, false-detection rate and position error by brightness,
+crowding, motion, detector position and quality flag. MPC staff inspect
+every disagreement. Only then propose thresholds, for the MPC to decide.
+
+## 5. Order of work
+
+See the pull-request sequence in the [review](tess-review.md), section 6.
+Part A and Part B stay in separate branches and pull requests.

@@ -128,8 +128,10 @@ DECam (W84), added by #122 (review, 2026-12-13):
 
 TESS (C57):
 
-- [ ] C57 (2026-12-12). Follow the [TESS validation plan](docs/tess-plan.md).
-      Resolve release-dependent times and identify the submitted product.
+- [ ] C57 (2026-12-12). Follow the [TESS validation plan](docs/tess-plan.md),
+      updated after the [review](docs/tess-review.md). Decide how to treat
+      Sectors 1-19, whose first-release times NASA corrected by about −2 s.
+      Identify the submitted product.
       Measure index completeness at edges, in gaps and for recent sectors.
       Review the disclosure of search coordinates to TESScut and the cost
       of repeated header reads. Keep the trial confirmation-only. Validate
