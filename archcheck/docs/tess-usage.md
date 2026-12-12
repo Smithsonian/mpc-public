@@ -18,7 +18,7 @@ from archcheck.registry import Registry, load_registry
 from archcheck.footprint import image_pixel
 
 registry = load_registry()
-entry, = (s for s in registry.source if s.adapter == "mast_tess")
+(entry,) = (s for s in registry.source if s.adapter == "mast_tess")
 trial = Registry(
     registry_version=registry.registry_version + "-C57-trial",
     source=(entry.model_copy(update={"status": "active"}),),
@@ -82,8 +82,12 @@ ICRF kilometres only. The result is a distance, without a verdict.
 from archcheck.tess_state import compare_tess_position
 
 state = compare_tess_position(
-    "2018-08-11T06:14:42.147Z", sys="ICRF_KM", ctr=399,
-    pos1=121472.600, pos2=207815.323, pos3=109516.158,
+    "2018-08-11T06:14:42.147Z",
+    sys="ICRF_KM",
+    ctr=399,
+    pos1=121472.600,
+    pos2=207815.323,
+    pos3=109516.158,
 )
 print(state.residual_km * 1000)  # about 1.34 metres with a numeric JD
 ```
