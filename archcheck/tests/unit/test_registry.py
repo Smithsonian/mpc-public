@@ -1,0 +1,92 @@
+from datetime import date
+
+import pytest
+from pydantic import ValidationError
+
+from archcheck.models import Reason
+from archcheck.registry import Registry, load_registry
+
+ENTRY = {
+    "obscode": "T01",
+    "adapter": "a",
+    "role": "authoritative",
+    "priority": 0,
+    "status": "active",
+    "coverage_start": "2012-09-01",
+    "coverage_end": "open",
+}
+DAY = date(2019, 3, 5)
+
+
+def reg(*entries):
+    return Registry(registry_version="t", source=entries)
+
+
+def test_packaged_registry_loads():
+    assert load_registry().registry_version
+
+
+def test_active_authoritative_source_covering_the_date_is_used():
+    assert [s.adapter for s in reg(ENTRY).sources_for("T01", DAY)] == ["a"]
+
+
+def test_fallbacks_follow_the_authoritative_source_in_priority_order():
+    r = reg(
+        dict(ENTRY, adapter="fb2", role="fallback", priority=2),
+        dict(ENTRY, adapter="fb1", role="fallback", priority=1),
+        ENTRY,
+    )
+    assert [s.adapter for s in r.sources_for("T01", DAY)] == ["a", "fb1", "fb2"]
+
+
+def test_fallbacks_in_testing_are_left_out():
+    r = reg(
+        ENTRY, dict(ENTRY, adapter="fb", role="fallback", priority=1, status="testing")
+    )
+    assert [s.adapter for s in r.sources_for("T01", DAY)] == ["a"]
+
+
+@pytest.mark.parametrize(
+    ("entries", "obscode", "day", "reason"),
+    [
+        ((ENTRY,), "ZZZ", DAY, Reason.NO_ADAPTER),
+        ((ENTRY,), "T01", date(2010, 1, 1), Reason.OUT_OF_COVERAGE),
+        ((dict(ENTRY, coverage_end="2015-01-01"),), "T01", DAY, Reason.OUT_OF_COVERAGE),
+        ((dict(ENTRY, status="testing"),), "T01", DAY, Reason.NOT_VALIDATED),
+        # A fallback alone cannot check: it can never reject.
+        (
+            (dict(ENTRY, role="fallback", priority=1),),
+            "T01",
+            DAY,
+            Reason.OUT_OF_COVERAGE,
+        ),
+    ],
+)
+def test_not_checkable_reasons(entries, obscode, day, reason):
+    r = reg(*entries)
+    assert r.sources_for(obscode, day) == ()
+    assert r.not_checkable_reason(obscode, day) is reason
+
+
+def test_authoritative_sources_may_follow_each_other_in_time():
+    r = reg(
+        dict(ENTRY, coverage_end="2015-12-31"),
+        dict(ENTRY, adapter="b", coverage_start="2016-01-01"),
+    )
+    assert [s.adapter for s in r.sources_for("T01", date(2017, 1, 1))] == ["b"]
+
+
+def test_overlapping_authoritative_rejected():
+    with pytest.raises(ValidationError, match="overlapping"):
+        reg(ENTRY, dict(ENTRY, adapter="b"))
+
+
+def test_priority_must_match_role():
+    with pytest.raises(ValidationError):
+        reg(dict(ENTRY, priority=1))
+
+
+@pytest.mark.parametrize("status", ["proposed", "shadow", "retired"])
+def test_only_active_and_testing_statuses(status):
+    with pytest.raises(ValidationError):
+        reg(dict(ENTRY, status=status))

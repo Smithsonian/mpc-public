@@ -25,3 +25,8 @@ Last Update: 2026-02-11
 ### digest2
 Last Update: 2026-02-10
  - XML-enhanced repository of digest2 code, population model and the configuration files.
+
+### archcheck
+Last Update: 2026-12-12 (work in progress)
+ - Checks that observations submitted to the MPC match real exposures in the official archive for each observatory code.
+ - See `archcheck/README.md` for the rules and how to use it, and `archcheck/AGENTS.md` for how to contribute.

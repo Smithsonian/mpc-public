@@ -1,0 +1,50 @@
+name: PyTest archcheck
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "archcheck/**"
+      - ".github/workflows/archcheck_pytest.yml"
+  pull_request:
+    paths:
+      - "archcheck/**"
+      - ".github/workflows/archcheck_pytest.yml"
+
+# Unit and adapter tests only: recorded responses, no network, no secrets.
+# Safe for pull requests from forks.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python-version: ["3.12", "3.13"]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v9.0.0
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        working-directory: ./archcheck
+        run: uv sync --all-groups --locked
+
+      - name: Lint and type-check
+        working-directory: ./archcheck
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+          uv run mypy archcheck
+
+      - name: Run archcheck tests
+        working-directory: ./archcheck
+        run: uv run pytest -v -m "not integration and not credentialed"

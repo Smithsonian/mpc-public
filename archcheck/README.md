@@ -1,0 +1,248 @@
+# archcheck
+
+archcheck checks observations submitted to the Minor Planet Center (MPC)
+against the official archive for their observatory code (obscode).
+
+**Status: first pass (0.1.0.dev0), Part A only. No archive is registered yet.**
+
+## What archcheck checks
+
+For each reported observation, archcheck asks three questions.
+
+1. **Exposure.** Does the official archive hold an exposure at the reported
+   UTC mid-time?
+2. **Coverage.** Does that exposure cover the reported position?
+3. **Signal.** Is there a source at that position in that exposure?
+
+Questions 1 and 2 are Part A. Question 3 is Part B. This version answers
+Part A only. A PASS from Part A shows that a matching exposure exists. It
+does not show that the object was detected.
+
+### What is in scope in this phase
+
+archcheck checks measurements made on one exposure, where the source can be
+seen in that exposure.
+
+- **Stacked and trailed data are not checked yet.** The submitter must label
+  such data. An observation that is labelled as stacked or as trailed gets
+  NOT_CHECKABLE. Data without a label are checked like any other
+  observation, and can be rejected.
+- **A source that is too faint is rejected.** If the signal check finds no
+  source, by a criterion that is written in the code and listed here, the
+  result is REJECT. No criterion is defined yet, because no signal check is
+  in this version.
+
+### How the questions can be answered
+
+Archives differ, so any of these routes is acceptable. More can be added.
+Where an archive offers more than one route, the cheaper one is preferred.
+A catalogue lookup is cheaper than a cutout.
+
+| Route | Answers | Status |
+| --- | --- | --- |
+| Exposure search. The archive returns exposures with footprints. | 1, 2 | In the core. No adapter yet. |
+| Position lookup. The archive lists the images that contain a position. | 1, 2 | Planned. |
+| Detection catalogue, asked by the ID that the submitter quotes. | 1, 2, 3 | Planned. |
+| Detection catalogue, asked by position and time. | 3 | Planned. |
+| Cutout of the image, then a measured peak. | 3 | Planned. |
+
+## How one observation is checked
+
+```mermaid
+flowchart TD
+    M[MPC processing, outside archcheck:<br/>decides whether to check the observation] -.-> A
+    A[Observation:<br/>obscode, UTC mid-time, RA/Dec] --> R{Registry: an active official archive<br/>for this obscode and date?}
+    R -- no --> NC([NOT_CHECKABLE: NO_ADAPTER /<br/>OUT_OF_COVERAGE / NOT_VALIDATED])
+    R -- yes --> AUTH[Ask the official archive]
+    AUTH -- answered --> DEC{Exposure covering the position<br/>at the reported time?}
+    DEC -- yes, at mid-time --> PASS([PASS: MID_MATCH])
+    DEC -- yes, but the time is the<br/>start, the end, or another instant --> REJ1([REJECT: START_TIME / END_TIME /<br/>TIME_MISMATCH])
+    DEC -- no --> REJ2([REJECT: NO_EXPOSURE])
+    AUTH -- unreachable, API error<br/>or credential failure --> FB[Ask every fallback, in priority order]
+    FB --> FBD{Any fallback shows an exposure<br/>covering the position at mid-time?}
+    FBD -- yes --> PASS2([PASS: MID_MATCH<br/>decided_by = first such fallback])
+    FBD -- no --> UV([UNVERIFIED: SOURCE_DOWN /<br/>API_ERROR / CREDENTIAL_FAILED])
+    style M stroke-dasharray: 5 5
+```
+
+The dashed box is the MPC's own processing, not this package.
+
+## Decisions
+
+| Decision | Reason | When |
+| --- | --- | --- |
+| PASS | MID_MATCH | An exposure covers the position and its UTC mid-time matches the reported time |
+| REJECT | START_TIME, END_TIME | An exposure covers the position, but the reported time is its start or end |
+| REJECT | TIME_MISMATCH | An exposure covers the position and was open at the reported time, but not at mid-time |
+| REJECT | NO_EXPOSURE | The official archive answered and has no covering exposure at that time |
+| UNVERIFIED | SOURCE_DOWN, API_ERROR, CREDENTIAL_FAILED | The official archive could not be asked, and no fallback confirmed |
+| NOT_CHECKABLE | NO_ADAPTER | archcheck has no adapter for this obscode's archive yet. See [Contributing](#contributing). |
+| NOT_CHECKABLE | OUT_OF_COVERAGE | The observation date is outside the dates the archive covers |
+| NOT_CHECKABLE | NOT_VALIDATED | The adapter is built but not yet validated (status `testing`) |
+
+A REJECT gets a hint when the time offset looks like TAI or TT instead of
+UTC. A tracklet (a short series of observations of one object) passes only
+if every observation in it passes. It is rejected if any observation is
+rejected. Otherwise it is UNVERIFIED if any observation is UNVERIFIED, so
+that the retry is not lost, and NOT_CHECKABLE if not.
+
+## Rules
+
+These rules are MPC policy. Do not change them without MPC approval. The
+code that applies them is `archcheck/verdicts.py`.
+
+1. **Decisions.** archcheck gives only the four decisions above.
+2. **Only the official archive rejects.** The official (authoritative)
+   archive is the primary archive that holds the data. If it answers and has
+   no matching exposure, the result is REJECT. There is no allowance for
+   ingest lag (the delay before new data appear in the archive).
+3. **Outages never reject.** UNVERIFIED is used only when the official
+   archive cannot be asked, or the adapter fails in any way, including a bad
+   row in an answer. The result carries a retry-after time. A source that is
+   down, or that refuses the credential, is not asked again in the same
+   batch.
+4. **Fallbacks only confirm.** A fallback is a copy or an index made from the
+   archive. It is asked only while the official archive cannot be asked. A
+   MID match from it gives PASS. If it finds nothing, that proves nothing.
+5. **NOT_CHECKABLE is never a rejection.** It means no active official
+   archive covers the obscode and date.
+6. **Times are the UTC mid-time of the exposure.** All time conversion is in
+   `archcheck/timing.py`. A time difference equal to the tolerance counts as
+   a match (with a 10 microsecond allowance for rounding). A time that does
+   not exist, for example 09:58:99, or 23:59:60 on a day without a leap
+   second, is refused. In an archive's answer it gives UNVERIFIED.
+7. **Edge margin.** A position within 10 arcsec of a footprint edge counts as
+   covered (`Settings.edge_margin_deg`). The query region is padded by the
+   same margin, so the archive also returns such exposures. Footprints that
+   cannot be used (for example with crossing edges, or wider than 10 degrees)
+   are refused, which gives UNVERIFIED.
+8. **Few, bounded queries.** Observations are grouped by obscode, night and
+   field. Each query is bounded by time, sky region and a row limit. The
+   padded time window fits within the adapter's `max_window_days`. A
+   fallback with smaller limits is asked once per piece. A query whose
+   answer is cut off is split.
+9. **Adapters report; the core decides.** See [AGENTS.md](AGENTS.md).
+10. **Secrets** come from `ARCHCHECK_<ADAPTER>_TOKEN` or from
+    `~/.config/archcheck/credentials.toml`, never from the repository.
+11. **Repository model.** Public code, with the same layout as `wis`. Outside
+    contributors open pull requests. Only MPC staff merge.
+12. **archcheck checks; the MPC decides what to check.** archcheck checks
+    every observation that it can. Whether an observation *should* be checked
+    (for example a survey's own live data, which cannot be in its archive
+    yet) is MPC policy. MPC processing decides it before it calls archcheck.
+    archcheck does not use the program code.
+13. **No cache in the core.** An archive can add an exposure later, so an old
+    empty answer could wrongly reject a resubmission.
+
+## Which archive is asked
+
+The registry, `archcheck/registry/obscodes.toml`, lists the archives
+(sources) for each obscode:
+
+- one **authoritative** source (priority 0), whose answer decides, and
+  optional **fallbacks** (priority 1, 2, ...);
+- the **status** of each: `active` (used) or `testing` (built, but not yet
+  validated, and never asked);
+- the **coverage** of each: the observation dates the archive can hold.
+
+While the official archive is down, every fallback is asked. The first one
+that confirms, in priority order, is named in `decided_by`. So the order does
+not change whether an observation passes. To argue for a different order,
+open an issue. Give the obscode, the sources and the reason: footprint
+precision, time precision, freshness, reliability, or cost to the service.
+
+A `testing` source is never asked. To try one without acting on it, pass
+your own copy of the registry to `Checker(registry=...)`, with that source
+set to `active`.
+
+## Use
+
+```python
+from archcheck import Checker, make_tracklet
+
+checker = Checker()
+
+# one observation (an ISO time, for example an ADES obsTime, or an MJD)
+r = checker.check_observation("W84", "2019-03-05T03:13:15.1Z", 150.1234, -12.3456)
+print(r.decision, r.reason, r.hint, r.match)
+
+# one tracklet, or many (one archive call per night and field)
+times = ["2019-03-05T03:13:15.1Z", "2019-03-05T03:28:40.7Z"]
+trk1 = make_tracklet(
+    "W84",
+    times,
+    [150.1234, 150.1301],
+    [-12.3456, -12.3477],
+    tracklet_id="trk1",
+    submission_id="sub1",
+)
+trk2 = make_tracklet(
+    "W84",
+    times,
+    [151.0002, 151.0050],
+    [-11.9001, -11.8990],
+    tracklet_id="trk2",
+    submission_id="sub1",
+)
+batch = checker.check_batch([trk1, trk2])
+print(batch.counts, batch.n_archive_calls)
+```
+
+Results are pydantic models. `result.model_dump_json()` gives the record to
+store. Each result records what was checked and how: the reported time and
+position, the tolerances, and the query window and region. So a stored result
+can be read without the submission.
+
+## Known limitations
+
+- Archive metadata may list exposures still in their proprietary period.
+  Part A treats them as existing.
+- Matching is done in Python, one observation at a time. A very large
+  submission against a dense survey night is slow (see `TODO.md`).
+- An answer from an archive that has not yet received all of a night's data
+  can reject (`TODO.md`, decisions).
+- The defaults (1 s time tolerance, 10 arcsec margin, 6 h retry-after) are
+  starting values, set in `archcheck/config.py`.
+
+## Development
+
+```bash
+cd archcheck
+uv sync --all-groups --locked
+uv run pytest -m "not integration and not credentialed"   # offline
+uv run pytest -m integration                               # live archives
+uv run ruff check . && uv run ruff format --check . && uv run mypy archcheck
+```
+
+## Contributing
+
+- **Write an adapter.** An adapter is the code that asks one archive. Read
+  [AGENTS.md](AGENTS.md) ("Hard rules for adapters"). Register it in
+  `obscodes.toml` with `status = "testing"`. MPC staff set it to `active`
+  once it has been validated.
+- **Supply a fixture.** Each adapter needs real exposures, checked against
+  the live archive. Never invent one.
+- **Report archive behaviour** you have seen: outages, lag, or the meaning
+  of fields.
+
+Archives we would like adapters for (from the MPC's survey, December 2026;
+check the obscodes again before you register an adapter):
+
+| Survey (obscodes) | Proposed official source | Proposed fallbacks | Notes |
+| --- | --- | --- | --- |
+| Catalina Sky Survey (703, G96, I52, V06, V00) | PDS SBN CSS bundle | SBN CATCH | archived nightly |
+| ATLAS (T05, T08, W68, M22) | PDS SBN ATLAS bundle | SBN CATCH; ADAM | |
+| Pan-STARRS1 (F51) | MAST PS1 DR2 | SBN CATCH; CADC SSOIS | 2009 to 2015 only; warp times are TAI |
+| ZTF (I41) | IRSA | ADAM | check whether `obsjd` is the exposure start |
+| Rubin (X05) | Rubin Science Platform | ADAM | needs a data-rights credential |
+| Roman (obscode to confirm) | MAST | none yet | commissioning data public since Dec 8 2026 |
+| SkyMapper (Q55) | SkyMapper DR4 | MAST DR4 mirror; ADAM | |
+| ESO: VST/OmegaCAM, VISTA (309) | ESO TAP | | |
+| WISE/NEOWISE (C51) | IRSA | | static final release |
+| MAST: HST, JWST, TESS (250, 274, C57) | MAST CAOM/ObsCore TAP | | |
+| Gaia DR4 (258) | `sso_observation` table | | a table lookup, not an exposure search |
+
+For some surveys we found no public archive of single exposures: LS4, GOTO,
+WFST, BlackGEM, KMTNet, LINEAR, MOA, Subaru HSC and Tomo-e. They cannot be
+checked until their teams publish one, or give the MPC a credential and an
+adapter.

@@ -1,0 +1,33 @@
+# archcheck source registry: which archives can check each obscode.
+#
+# There is one [[source]] for each (obscode, adapter):
+#   role, priority  "authoritative" with priority 0: its answer decides. At
+#                   most one for each obscode and date. "fallback" with
+#                   priority 1, 2, ...: confirms only, and is asked only while
+#                   the authoritative source cannot be asked.
+#   status          "active": trusted, and used. "testing": built, but not yet
+#                   validated, and never asked. Contributors add "testing"
+#                   entries; only MPC staff set "active".
+#   coverage_start, coverage_end
+#                   the observation dates the archive can hold ("open" for no
+#                   end). Outside them, an observation is NOT_CHECKABLE, never
+#                   rejected.
+#
+# README.md explains how these are used.
+#
+# Example (not active; the obscode and adapter are placeholders):
+#
+#   [[source]]
+#   obscode        = "T08"
+#   adapter        = "atlas_archive"
+#   role           = "authoritative"
+#   priority       = 0
+#   status         = "testing"
+#   coverage_start = "2015-06-01"
+#   coverage_end   = "open"
+#   docs_url       = "https://..."
+#   contact        = "..."
+
+registry_version = "2026-12-12.1"
+
+# No archive is registered yet.
