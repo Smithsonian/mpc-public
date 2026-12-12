@@ -35,7 +35,7 @@
 #   docs_url       = "https://..."
 #   contact        = "..."
 
-registry_version = "2026-12-14.2"
+registry_version = "2026-12-14.3"
 
 [[source]]
 obscode            = "W84"
@@ -136,3 +136,18 @@ coverage_start     = "2025-05-01"
 coverage_end       = "open"
 docs_url           = "https://sdm-schemas.lsst.io/apdb.html"
 contact            = "https://community.lsst.org/"
+
+# Roman Wide Field Instrument. Checked against the live archive on
+# 2026-12-12 (the cassette README). It stays "testing" until the MPC has
+# defined the reported time for Roman (TODO.md, section 2). The coverage
+# starts with the earliest released commissioning observation.
+[[source]]
+obscode            = "289"
+adapter            = "mast_roman_wfi"
+role               = "authoritative"
+priority           = 0
+status             = "testing"
+coverage_start     = "2026-09-14"
+coverage_end       = "open"
+docs_url           = "https://outerspace.stsci.edu/spaces/Roman/pages/473858402/APIs"
+contact            = "archive@stsci.edu"
