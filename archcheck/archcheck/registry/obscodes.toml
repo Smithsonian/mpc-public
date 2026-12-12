@@ -35,7 +35,7 @@
 #   docs_url       = "https://..."
 #   contact        = "..."
 
-registry_version = "2026-12-14.2"
+registry_version = "2026-12-14.3"
 
 [[source]]
 obscode            = "W84"
@@ -135,4 +135,28 @@ covers_all_telescopes = true
 coverage_start     = "2025-05-01"
 coverage_end       = "open"
 docs_url           = "https://sdm-schemas.lsst.io/apdb.html"
+contact            = "https://community.lsst.org/"
+
+# Rubin Data Preview 2 (DP2). ON HOLD, AND MAYBE NOT NEEDED: it depends on
+# Rubin's answer about pDP2-DS IDs (see TODO.md).
+#
+# DP2 holds only some LSSTCam visits, so it is the right archive only for data
+# marked as coming from DP2. The mark is an obsSubID that starts
+# "LSST-pDP2-DS-". This pattern is a PLACEHOLDER: Rubin has not yet confirmed
+# the form or the meaning of these IDs. Every X05 observation without the mark
+# is not sent to DP2.
+#
+# Not public: only Rubin data-rights holders can read DP2, so the MPC needs
+# its own Rubin token. "testing" until Rubin has answered and the MPC has a
+# service token (see TODO.md).
+[[source]]
+obscode            = "X05"
+adapter            = "rubin_dp2"
+role               = "authoritative"
+priority           = 0
+sub_id_pattern     = "LSST-pDP2-DS-.+"
+status             = "testing"
+coverage_start     = "2025-04-25"
+coverage_end       = "2026-01-08"
+docs_url           = "https://dp2.lsst.io/"
 contact            = "https://community.lsst.org/"
