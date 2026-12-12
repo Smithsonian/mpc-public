@@ -451,10 +451,12 @@ def test_position_just_outside_a_detector_passes():
     ],
 )
 def test_the_289_time_tolerance_covers_half_a_read(offset_s, decision):
-    # TEMPORARY: 2 s for 289, because the archive gives no mid-time
-    # (archcheck/config.py). The two other candidate mid-times are half a read
-    # (1.581 s) from the middle of start and end. The result records the
-    # tolerance that was used.
+    # TEMPORARY: 2 s for 289 (README.md rule 17). The archive gives no
+    # mid-time, and the two other reasonable mid-times are half a read
+    # (1.581 s) from the middle of start and end, which archcheck uses. Both
+    # must pass; one read (3.2 s) must not. When the MPC defines the reported
+    # time for Roman, change this test with the tolerance. The result records
+    # the tolerance that was used.
     r = check(at(offset_s), ON_WFI01)
     assert r.decision is decision
     assert r.time_tolerance_s == 2.0

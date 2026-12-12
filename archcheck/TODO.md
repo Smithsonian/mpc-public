@@ -264,16 +264,14 @@ NOIRLab Astro Data Archive and Data Lab:
       Most likely fix: Rubin publishes the corrected time for every
       detection (or its shutter model), Rubin's guidance asks every
       submitter for it, and `rubin_ppdb` reads it.
-- [ ] **289 time tolerance is 2 s; the default is 1 s** (proposed
-      2026-12-12, not yet decided by the MPC). The Roman archive gives no
-      mid-time. The detector is read many times in one exposure, and
-      reasonable definitions of the mid-time differ by 1.58 s (half of one
-      3.16 s read) from the middle of `start_time` and `end_time`, which
-      archcheck uses (checked on live rows). Undo it when STScI has said what the times mean and the MPC
-      has defined the reported time for Roman. See `STATION_TOLERANCES` in
-      `archcheck/config.py` and the test
-      `test_the_289_time_tolerance_covers_half_a_read`. What it costs: a
-      time wrong by up to 2 s also passes.
+- [ ] **289 time tolerance is 2 s; the default is 1 s** (kept by the MPC
+      on 2026-12-12 until the reported time for Roman is defined). Why:
+      Roman's detectors are read up the ramp and the archive gives no
+      mid-time, so three reasonable mid-times exist, 1.581 s (half a read)
+      apart; with 1 s, honest submissions would be rejected. What it costs:
+      a time wrong by up to 2 s also passes. How to undo it: README.md
+      rule 17. Code: `STATION_TOLERANCES` in `archcheck/config.py`; test:
+      `test_the_289_time_tolerance_covers_half_a_read`.
 - [ ] **Trailed Rubin rows are not checked** (since 2026-12-11). They are
       NOT_CHECKABLE / UNSUPPORTED_ID. Change the X05 `sub_id_pattern` once
       we know how to check them.
