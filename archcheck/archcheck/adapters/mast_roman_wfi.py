@@ -33,9 +33,10 @@ Conventions (checked live on 2026-12-12):
   metadata explains it: ``exposure_time`` is 93 science reads of 3.16247 s,
   and start_time is the start of the reset read before them. So other
   reasonable mid-times (the middle of the science reads; start +
-  exposure_time / 2) are 1.58 s from the middle of start and end. Which one
-  the MPC requires is not yet decided (TODO.md). Until then obscode 289 has
-  a 2 s time tolerance (``archcheck/config.py``), which lets each pass.
+  exposure_time / 2) are 1.581 s from the middle of start and end. Which one
+  the MPC requires is not yet decided. Until then obscode 289 has a 2 s time
+  tolerance (``archcheck/config.py``), which lets each pass. README.md
+  rule 17 explains why, what it costs, and how to undo it.
   ``exposure_time`` and the end time are kept in ``extra``.
 * ``s_region`` is the detector's outline, written ``POLYGON ICRS  ra1 dec1
   ra2 dec2 ...`` (with two spaces) in degrees. A detector is 7.5 arcmin on
