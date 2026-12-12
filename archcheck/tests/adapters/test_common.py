@@ -37,6 +37,8 @@ NSC = text("datalab_nsc/tap_fixture_227.525_-27.026.xml")
 SSOIS_TSV = text("cadc_ssois/fixed_227.525_-27.026.tsv")
 CFHT = text("cadc_cfht/tap_1605920_150.121_2.206.xml")
 PPDB = text("rubin_ppdb/diasource_synthetic_three.xml")
+# Recorded live: one hour of commissioning dataset K (180 detector rows).
+ROMAN = text("mast_roman_wfi/search_dataset_k.json")
 
 CASES = [
     Case(
@@ -85,6 +87,15 @@ CASES = [
         FakeResponse(200, raw_text=PPDB.replace('name="band"', 'name="filter"')),
         # Two IDs, so that the three-row answer can test the row limit.
         ids=("LSST-AP-DS-9099010100001000001", "LSST-AP-DS-9099010100001000002"),
+    ),
+    Case(
+        "mast_roman_wfi",
+        "289",
+        FakeResponse(200, raw_text=ROMAN),
+        180,
+        FakeResponse(200, cassette("mast_roman_wfi", "search_empty")),
+        FakeResponse(422, cassette("mast_roman_wfi", "search_bad_query")),
+        FakeResponse(200, raw_text=ROMAN.replace('"s_region"', '"sregion"')),
     ),
 ]
 # Wide enough to hold every row of each ``full`` answer.

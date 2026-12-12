@@ -153,6 +153,19 @@ Rubin PPDB (X05), `rubin_ppdb`:
       entry's `sub_id_pattern` does not match them. Waiting for Rubin
       (section 3).
 
+Roman WFI (289), `mast_roman_wfi` (written 2026-12-12 from STScI's
+documentation, then checked against the live service the same day; the
+cassette README lists what it showed):
+
+- [ ] Decide what the reported time means for Roman, and its tolerance
+      (sections 4 and 5). The adapter takes the middle of the archive's
+      start and end times. The other candidates are 1.58 s from it.
+- [ ] Find out when a row first appears after an exposure, and whether
+      `s_region` is filled then. Only commissioning data could be seen.
+- [ ] Decide what to do about recent data. Prompt products reach MAST one to
+      two days after the exposure, plus the time for downlink. Until then an
+      observation gets REJECT / NO_EXPOSURE (section 5, recent data).
+
 Development credentials:
 
 - [ ] Replace the personal Rubin token used in development with an MPC
@@ -192,6 +205,27 @@ Rubin (draft reply to Mario Jurić, kept outside the repository; not yet sent):
 - [ ] The example `obsSubID` in Rubin's guidance (`LSST-AP-DS-170046089977660741`)
       is not in `ppdb.DiaSource`. Is it made up, or is a row missing?
 
+STScI and MAST, for Roman (not yet sent):
+
+- [ ] Times: live rows show end - start = `exposure_time` + one read
+      (3.162 s), and one file shows that `exposure_time` counts only the
+      science reads. Please confirm that `start_time` is the start of the
+      reset read, and correct the description of `exposure_time` ("from the
+      start of the first reset/read"). Which instant does STScI recommend
+      for the astrometry of a slowly moving object? How accurate is the UTC?
+- [ ] Search service: the largest `limit` and cone, and any rate limit.
+      A condition on an unknown column is ignored without a message (seen
+      live 2026-12-12): could the service refuse it instead?
+- [ ] What do `exposure_data_problem` values mean ("?" on every row seen)?
+- [ ] When does a dataset row first appear, and is `s_region` filled then?
+- [ ] Are dataset IDs (`fileSetName`) permanent? When a prompt product is
+      made again, do the outline and the times change? How is a withdrawn
+      exposure shown?
+- [ ] Signal: will single-exposure source catalogues ever be searchable, or
+      carry a stable detection ID? Is a cutout service planned? The default
+      pipeline removes flux from moving sources as cosmic rays: is an option
+      or a product planned that keeps it?
+
 CADC:
 
 - How SSOIS makes its MegaCam mid-times: see the CFHT item in section 2.
@@ -218,6 +252,16 @@ NOIRLab Astro Data Archive and Data Lab:
       Most likely fix: Rubin publishes the corrected time for every
       detection (or its shutter model), Rubin's guidance asks every
       submitter for it, and `rubin_ppdb` reads it.
+- [ ] **289 time tolerance is 2 s; the default is 1 s** (proposed
+      2026-12-12, not yet decided by the MPC). The Roman archive gives no
+      mid-time. The detector is read many times in one exposure, and
+      reasonable definitions of the mid-time differ by 1.58 s (half of one
+      3.16 s read) from the middle of `start_time` and `end_time`, which
+      archcheck uses (checked on live rows). Undo it when STScI has said what the times mean and the MPC
+      has defined the reported time for Roman. See `STATION_TOLERANCES` in
+      `archcheck/config.py` and the test
+      `test_the_289_time_tolerance_covers_half_a_read`. What it costs: a
+      time wrong by up to 2 s also passes.
 - [ ] **Trailed Rubin rows are not checked** (since 2026-12-11). They are
       NOT_CHECKABLE / UNSUPPORTED_ID. Change the X05 `sub_id_pattern` once
       we know how to check them.
@@ -292,6 +336,22 @@ NOIRLab Astro Data Archive and Data Lab:
         with each observation (this removes the search), and ask archives
         for detection catalogues.
       - Agree request rates with each archive before heavy use.
+- [ ] Define the reported time for Roman (289), and its tolerance
+      (2026-12-12). The archive gives a start time, an end time and no
+      mid-time. The simplest rule that the archive can check is the middle
+      of `start_time` and `end_time`. The same question applies to JWST
+      (274), whose detectors are also read many times in one exposure.
+- [ ] Decide whether Roman submissions must quote the dataset ID
+      (`fileSetName`) of the exposure and detector, for example in
+      `obsSubID` (2026-12-12). A lookup by ID is one small request, and it
+      is the base for any later check of the signal.
+- [ ] Decide how to check the signal for Roman (2026-12-12). The catalogue
+      for each detector is a file of tens of MB, and reading it needs
+      `pyarrow`. A cutout needs `asdf`, `gwcs` and `lz4`. All are new
+      dependencies. Also, the default pipeline removes flux from moving
+      sources as cosmic rays, so the calibrated image and its catalogue can
+      miss a real object. With "too faint is rejected", a check built on
+      them could reject real data.
 
 ## 6. Later work
 
@@ -367,7 +427,7 @@ NOIRLab Astro Data Archive and Data Lab:
         detections on masked pixels, and a fast object is trailed. The
         criterion must check the mask and the trail length.
 - [ ] The next authoritative adapter: SBN CATCH (CSS, ATLAS, PS1 DR2). Then
-      IRSA for ZTF, and MAST for PS1 and Roman.
+      IRSA for ZTF, and MAST for PS1.
 - [ ] A persistent cache keyed on exposure ID.
 - [ ] Contribution kit: CONTRIBUTING.md, registry and fixture JSON schemas, a
       pull request template, REVIEWING.md, conformance checks in CI.
@@ -424,6 +484,16 @@ NOIRLab Astro Data Archive and Data Lab:
   API error. NOIRLab rows are checked strictly, and the answer must state
   its row limit. NSC rows must be DECam images. The Data Lab "could not get
   JDBC connection" error is SourceUnavailable.
+- 2026-12-12: Roman WFI (289): the adapter `mast_roman_wfi`, for the MAST
+  Mission Search API. It is `testing`. Obscode 289 is in the MPC's list
+  ("Nancy Grace Roman Space Telescope"). Written from STScI's documentation,
+  then checked live: cassettes recorded, fixture filled in from one real
+  exposure and its file's metadata. The live service changed three things in
+  the adapter: the exposure length is `exposure_time` +
+  `exposure_frame_time`, which equals end - start; rows that start outside the range sent are an error (an
+  unknown condition is ignored); the categories "microlensing" and
+  "spectra" are out of scope.
+
 - 2026-12-12: third review of #117. An answer for one sub-region is
   evidence only for that sub-region's observations (N1). A time difference
   equal to the tolerance always passes, with a 10 microsecond guard (N2,
