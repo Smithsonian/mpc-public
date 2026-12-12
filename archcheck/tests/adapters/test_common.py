@@ -36,6 +36,7 @@ class Case:
 NSC = text("datalab_nsc/tap_fixture_227.525_-27.026.xml")
 SSOIS_TSV = text("cadc_ssois/fixed_227.525_-27.026.tsv")
 CFHT = text("cadc_cfht/tap_1605920_150.121_2.206.xml")
+DP2 = text("rubin_dp2/visitdetector_synthetic_two_detectors.xml")
 PPDB = text("rubin_ppdb/diasource_synthetic_three.xml")
 
 CASES = [
@@ -74,6 +75,15 @@ CASES = [
         FakeResponse(200, raw_text=text("cadc_cfht/tap_empty.xml")),
         FakeResponse(400, raw_text=text("cadc_cfht/tap_bad_column.txt")),
         FakeResponse(200, raw_text=CFHT.replace('name="time_exposure"', 'name="texp"')),
+    ),
+    Case(
+        "rubin_dp2",
+        "X05",
+        FakeResponse(200, raw_text=DP2),
+        2,
+        FakeResponse(200, raw_text=text("rubin_dp2/visitdetector_empty_10.0_80.0.xml")),
+        FakeResponse(400, raw_text=text("rubin_dp2/bad_column_400.xml")),
+        FakeResponse(200, raw_text=DP2.replace('name="expTime"', 'name="exp_time"')),
     ),
     Case(
         "rubin_ppdb",
