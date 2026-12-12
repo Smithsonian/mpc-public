@@ -338,6 +338,13 @@ NOIRLab Astro Data Archive and Data Lab:
         then check the line or record, and whether a record is an error or
         skipped, not the wording.
       Until then, add no new ADES reading features here (2026-12-16).
+- [ ] C57 point sources (2026-12-12). The first three fits have large
+      residuals. Estimate the rate of chance associations with stars.
+      Compare the source and background-only models on held-out images,
+      offset positions and injected sources. Check pointing changes,
+      bad pixels, blends and saturation. Keep the measurements separate
+      from verdicts until there is an agreed review and calibration.
+
 - [ ] Move `STATION_TOLERANCES` into a versioned data file next to the
       registry, as a standard table that the MPC maintains (`README.md`
       rule 15).
