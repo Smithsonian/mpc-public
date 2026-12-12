@@ -86,6 +86,21 @@ STATION_TOLERANCES: Mapping[str, Tolerances] = MappingProxyType(
         # for example when Rubin publishes the corrected time for every
         # detection. See README.md, rule 16, and TODO.md.
         "X05": Tolerances(time_s=0.3, detection_deg=0.1 / 3600.0),
+        # Roman Wide Field Instrument.
+        #
+        # TEMPORARY, AND NOT YET DECIDED BY THE MPC (proposed 2026-12-12): the
+        # time tolerance is 2 s, not the default 1 s. The archive gives no
+        # mid-time. The detector is read many times during one exposure, and
+        # each read takes 3.16 s. archcheck takes the middle of the archive's
+        # start and end times. Other reasonable definitions of the mid-time
+        # (checked on live rows, 2026-12-12) differ from it by 1.58 s (half a
+        # read). 2 s lets each of them pass. It is still
+        # far below the shortest exposure (60 s), so a reported start or end
+        # time is still rejected. Go back to 1 s when STScI has said what the
+        # times mean and the MPC has defined the reported time for Roman. See
+        # TODO.md. The position tolerance is the default; Roman has no
+        # detection source yet.
+        "289": Tolerances(time_s=2.0, detection_deg=1.0 / 3600.0),
     }
 )
 
