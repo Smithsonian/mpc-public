@@ -151,6 +151,14 @@ original image has `DQUALITY=0`. The reprocessed image has `DQUALITY=2048`,
 which indicates predicted stray light from Earth or the Moon. Check the
 local background before using the pixels.
 
+> **Correction (independent review, 12 December 2026).** NASA's release
+> notes say that TESS times in Sectors 1-19 were first released about 2 s
+> too late, and were corrected in reprocessed releases (DRN 27, 30 and 42).
+> So the reprocessed times are the better estimate of when the light
+> arrived, and the MPC reports below inherit the original error. For camera
+> 1 the documented corrections predict a shift of −1.979 s, as measured.
+> See [the review](tess-review.md), section 2.2.
+
 These seven headers support the original release as the source of the
 reported times. The agreement measures consistency with that release.
 It does not establish millisecond accuracy of the spacecraft clock.
