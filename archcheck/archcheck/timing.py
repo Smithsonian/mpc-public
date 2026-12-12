@@ -1,12 +1,13 @@
 """Time-scale handling and mid-time classification.
 
 The MPC requires reported times to be the UTC mid-time of the exposure.
-Archives report times in their own time scale (UTC, TAI, TT). They also use
+Archives report times in their own time scale (UTC, TAI, TT, TDB). They also use
 their own convention: the time is either the exposure start or the mid-time.
 This module is the only place where these times are converted.
 
-All arithmetic uses TAI MJD floats. TAI has no leap seconds, so intervals
-that cross a leap second are correct.
+Matching uses TAI MJD floats. TAI has no leap seconds, so intervals
+that cross a leap second are correct. For TESS images we first undo the
+barycentric correction and convert the spacecraft time from TDB to UTC.
 
 A time that does not exist, for example 09:58:99, or 23:59:60 on a day
 without a leap second, is refused. astropy only warns about it, and would
@@ -23,15 +24,17 @@ takes more than a second.
 
 from __future__ import annotations
 
+import math
 import warnings
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
 
 import numpy as np
-from astropy.time import Time
+from astropy.time import Time, TimeDelta
 
-from archcheck.models import Exposure, TimeMatch
+from archcheck.models import Exposure, TimeMatch, TimeWindow
 
 SECONDS_PER_DAY = 86400.0
 TOLERANCE_GUARD_S = 1e-5
@@ -95,7 +98,9 @@ def utc_mjd_to_tai_mjd(mjd_utc: float) -> float:
     return float(Time(mjd_utc, format="mjd", scale="utc").tai.mjd)
 
 
-def utc_mjd_to_scale(mjd_utc: float, scale: Literal["UTC", "TAI", "TT"]) -> float:
+def utc_mjd_to_scale(
+    mjd_utc: float, scale: Literal["UTC", "TAI", "TT", "TDB"]
+) -> float:
     """Convert an MJD(UTC) to an MJD in ``scale``.
 
     Adapters use this to send a query window in the archive's own time scale.
@@ -109,6 +114,77 @@ def utc_mjd_to_isot(mjd_utc: float) -> str:
     return str(Time(mjd_utc, format="mjd", scale="utc").isot)
 
 
+def tess_ffi_times(header: Mapping[str, Any]) -> tuple[float, float]:
+    """Return the UTC mid-time (MJD) and elapsed seconds of one SPOC full frame image.
+
+    Read extension 1. TSTART and TSTOP include the light travel correction
+    for the reference pixel. DATE-OBS and DATE-END still include it too.
+    The detector readout offset is already applied (TESS DRN 30, section 2.1).
+    EXPOSURE excludes dead time, so use TELAPSE for the duration.
+    """
+    expected = {
+        "TIMESYS": "TDB",
+        "TIMEREF": "SOLARSYSTEM",
+        "TASSIGN": "SPACECRAFT",
+        "TIMEUNIT": "d",
+        "BJDREFI": 2457000,
+        "BJDREFF": 0.0,
+    }
+    for key, value in expected.items():
+        if header.get(key) != value:
+            raise ValueError(f"TESS image requires {key} = {value}")
+    try:
+        start, stop, correction, elapsed = (
+            float(header[k]) for k in ("TSTART", "TSTOP", "BARYCORR", "TELAPSE")
+        )
+    except (KeyError, ValueError, TypeError) as exc:
+        raise ValueError("missing or invalid TESS image time") from exc
+    if not all(map(math.isfinite, (start, stop, correction, elapsed))):
+        raise ValueError("non-finite TESS image time")
+    # The light travel time across one astronomical unit is about 499 s.
+    if abs(correction) * SECONDS_PER_DAY > 600.0:
+        raise ValueError("implausible TESS BARYCORR")
+    # The barycentric correction can change slightly during one cadence.
+    duration = elapsed * SECONDS_PER_DAY
+    span = (stop - start) * SECONDS_PER_DAY
+    if start >= stop or duration <= 0 or abs(span - duration) > 1.0:
+        raise ValueError("inconsistent TESS time bounds and TELAPSE")
+    mid = (start + stop) / 2 - correction
+    time = Time(header["BJDREFI"], mid, format="jd", scale="tdb")
+    return float(time.utc.mjd), duration
+
+
+def tess_filename_bounds(window: TimeWindow) -> tuple[str, str]:
+    """Return inclusive UTC filename limits (YYYYDDDHHMMSS), rounded outwards.
+
+    The filename clock can differ from the start in the header. Include a
+    minute on each side, then check the actual starts using the headers.
+    """
+    if window.start_mjd > window.end_mjd:
+        raise ValueError("reversed TESS start window")
+    bounds = Time([window.start_mjd, window.end_mjd], format="mjd", scale="utc")
+    padded = bounds + TimeDelta([-60, 60], format="sec")
+    # Remove MJD rounding noise at exact seconds. Keep leap seconds in UTC.
+    padded.precision = 6
+    start, end = padded
+    if not end.yday.endswith(".000000"):
+        end += TimeDelta(1, format="sec")
+    return start.strftime("%Y%j%H%M%S"), end.strftime("%Y%j%H%M%S")
+
+
+def tess_index_dates(window: TimeWindow) -> list[tuple[int, int, int]]:
+    """List UTC (year, day of year, hour) entries for the TESS filename index."""
+    hour, last = (
+        datetime.strptime(t[:9], "%Y%j%H").replace(tzinfo=UTC)
+        for t in tess_filename_bounds(window)
+    )
+    entries = []
+    while hour <= last:
+        entries.append((hour.year, hour.timetuple().tm_yday, hour.hour))
+        hour += timedelta(hours=1)
+    return entries
+
+
 def _start_mid_tai(exposures: Sequence[Exposure]) -> tuple[np.ndarray, np.ndarray]:
     """Return the start and mid of each exposure, as TAI MJD arrays.
 
@@ -118,7 +194,31 @@ def _start_mid_tai(exposures: Sequence[Exposure]) -> tuple[np.ndarray, np.ndarra
     tai = np.empty(len(exposures))
     kinds: dict[tuple[str, str], list[int]] = {}
     for i, e in enumerate(exposures):
-        kinds.setdefault((e.time_format, e.time_scale.lower()), []).append(i)
+        if e.time_format == "btjd":
+            # BTJD includes a light travel term that differs between files.
+            # Retain TSTART as written, but use both endpoints for the mid-time.
+            clock = e.extra.get("clock")
+            if (
+                not isinstance(clock, dict)
+                or e.time_scale != "TDB"
+                or e.time_convention != "START"
+            ):
+                raise ValueError("TESS BTJD needs the science header and a TDB start")
+            mid, elapsed = tess_ffi_times(clock)
+            if float(e.time_native) != clock["TSTART"] or elapsed != e.exptime_s:
+                raise ValueError("TESS clock does not match the exposure")
+            start_tai = utc_mjd_to_tai_mjd(mid) - elapsed / (2 * SECONDS_PER_DAY)
+            stamp = e.exposure_id.rsplit("/", 1)[-1][4:17]
+            if len(stamp) != 13 or not stamp.isdigit():
+                raise ValueError("missing TESS filename timestamp")
+            by_name = Time.strptime(stamp, "%Y%j%H%M%S", scale="utc")
+            if abs(start_tai - by_name.tai.mjd) * SECONDS_PER_DAY > 60:
+                raise ValueError(
+                    "TESS start differs from filename by more than a minute"
+                )
+            tai[i] = start_tai
+        else:
+            kinds.setdefault((e.time_format, e.time_scale.lower()), []).append(i)
     for (fmt, scale), idx in kinds.items():
         values = [exposures[i].time_native for i in idx]
         if fmt == "mjd":

@@ -20,6 +20,8 @@ this module.
   or a point that the archive confirmed. A point counts only for a reported
   position within the edge margin of it. Question 3 (signal) uses the
   ``Detection``.
+* A source with can_reject=False can only confirm a match. Any other
+  answer from it gives UNVERIFIED / INCONCLUSIVE, with the closest evidence.
 * A detection source (for example the Rubin PPDB) is asked for the detection
   with the ID that the submitter quoted (ADES ``obsSubID``). It is judged
   like an exposure, with three differences:
@@ -265,6 +267,12 @@ def decide_group(
                 hint = (
                     "the archive has an exposure at the reported time, but it"
                     " does not cover the reported position"
+                )
+            if decision is Decision.REJECT and not auth.can_reject:
+                decision, reason = Decision.UNVERIFIED, Reason.INCONCLUSIVE
+                hint = (
+                    "This index can miss exposures or releases. Check the original product."
+                    + (" " + hint if hint else "")
                 )
             if decision is Decision.REJECT and not auth.entry.covers_all_telescopes:
                 decision, reason = Decision.UNVERIFIED, Reason.INCONCLUSIVE

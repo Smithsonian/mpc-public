@@ -126,6 +126,15 @@ DECam (W84), added by #122 (review, 2026-12-13):
 - [ ] Decide the two section 5 items that change how often W84 rejects:
       recent data (ingest lag), and exposures in their proprietary period.
 
+TESS (C57):
+
+- [ ] C57 (2026-12-12). Follow the [TESS validation plan](docs/tess-plan.md).
+      Resolve release-dependent times and identify the submitted product.
+      Measure index completeness at edges, in gaps and for recent sectors.
+      Review the disclosure of search coordinates to TESScut and the cost
+      of repeated header reads. Keep the trial confirmation-only. Validate
+      the optional observer comparison independently of the image match.
+
 CFHT (T14), `cadc_cfht` (no fallback):
 
 - [ ] Known limit (decided 2026-12-16): only MegaCam (`MegaPrime`) is asked

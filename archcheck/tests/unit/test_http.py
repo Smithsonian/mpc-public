@@ -1,11 +1,15 @@
+import io
+
 import pytest
 import requests
 from conftest import FakeResponse, FakeTransport, make_client
 
 from archcheck.adapters.base import (
+    MAX_RANGE_BYTES,
     ArchiveAdapter,
     ArchiveAPIError,
     CredentialError,
+    HttpClient,
     SourceUnavailable,
 )
 
@@ -99,8 +103,6 @@ def test_user_agent_and_timeout_sent():
 
 
 def test_rate_limit_sleeps_between_requests():
-    from archcheck.adapters.base import HttpClient
-
     sleeps = []
     now = [0.0]
     c = HttpClient(
@@ -266,3 +268,129 @@ def test_adapters_cannot_share_a_client_with_other_hosts():
     HostA(http=shared)
     with pytest.raises(ValueError, match="Give each adapter its own client"):
         HostB(http=shared)
+
+
+FILE = "https://x.example/image.fits"
+
+
+@pytest.mark.parametrize(
+    ("start", "size"),
+    [(-1, 1), (0, 0), (0, -1), (0, MAX_RANGE_BYTES + 1), (0.1, 1), (0, True)],
+)
+def test_bad_range_refused_before_request(start, size):
+    t = FakeTransport()
+    with pytest.raises(ValueError):
+        make_client(t).request_range(FILE, start, size)
+    assert not t.requests
+
+
+def test_range_retry_and_redirect_keep_request_headers():
+    content = b"\xff\x00\x01"
+    replies = [
+        FakeResponse(429, headers={"Retry-After": "7"}),
+        FakeResponse(302, headers={"Location": "https://y.example/download"}),
+        FakeResponse(
+            206, content, {"Content-Range": "bytes 10-12/13", "Content-Length": "3"}
+        ),
+    ]
+    t = FakeTransport(replies.copy())
+    c = make_client(t)
+    c.allowed_hosts = frozenset({"x.example", "y.example"})
+    assert c.request_range(FILE, 10, 3) == content
+    assert c.n_requests == 3 and 7.0 in c.sleeps
+    assert all(r.closed for r in replies)
+    assert t.requests[-1]["url"] == "https://y.example/download"
+    for req in t.requests:
+        assert req["method"] == "GET" and req["stream"]
+        assert req["headers"]["User-Agent"].startswith("archcheck/")
+        assert req["headers"]["Range"] == "bytes=10-12"
+        assert req["headers"]["Accept-Encoding"] == "identity"
+
+
+def test_range_redirect_checks_hosts():
+    redirect = FakeResponse(302, headers={"Location": "https://other.example/data"})
+    c = make_client(FakeTransport([redirect]))
+    c.allowed_hosts = frozenset({"x.example"})
+    with pytest.raises(ArchiveAPIError, match="allowed_hosts"):
+        c.request_range(FILE, 0, 1)
+    assert redirect.closed and c.n_requests == 1
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        FakeResponse(200),
+        FakeResponse(416),
+        FakeResponse(206, b"ab"),
+        FakeResponse(206, b"ab", {"Content-Range": "bytes 0-1/6"}),
+        FakeResponse(206, b"ab", {"Content-Range": "bytes 1-3/6"}),
+        FakeResponse(206, b"ab", {"Content-Range": "bytes 1-2/2"}),
+        FakeResponse(206, b"ab", {"Content-Range": "bytes 1-2/*"}),
+        FakeResponse(
+            206, b"ab", {"Content-Range": "bytes 1-2/6", "Content-Encoding": "gzip"}
+        ),
+        FakeResponse(
+            206, b"ab", {"Content-Range": "bytes 1-2/6", "Content-Length": "3"}
+        ),
+        FakeResponse(206, b"a", {"Content-Range": "bytes 1-2/6"}),
+        FakeResponse(206, b"abc", {"Content-Range": "bytes 1-2/6"}),
+    ],
+)
+def test_range_rejects_wrong_or_missing_bytes(reply):
+    with pytest.raises(ArchiveAPIError):
+        make_client(FakeTransport([reply])).request_range(FILE, 1, 2)
+    assert reply.closed
+
+
+def test_range_restarts_an_interrupted_read():
+    class Broken(FakeResponse):
+        def iter_content(self, chunk_size):
+            yield b"x"
+            raise requests.Timeout()
+
+    headers = {"Content-Range": "bytes 0-1/3"}
+    first = Broken(206, headers=headers)
+    c = make_client(FakeTransport([first, FakeResponse(206, b"ab", headers)]))
+    assert c.request_range(FILE, 0, 2) == b"ab"
+    assert first.closed and c.n_requests == 2
+
+
+@pytest.mark.parametrize(("status", "bytes_read"), [(200, 0), (206, 4), (416, 0)])
+def test_requests_transport_bounds_reads(monkeypatch, status, bytes_read):
+    # Run the real requests session. Only replace its network connection.
+    # A redirect body must also remain unread.
+    class Stream(io.BytesIO):
+        count = 0
+
+        def read(self, n=-1):
+            assert 0 < n <= 4
+            chunk = super().read(n)
+            self.count += len(chunk)
+            return chunk
+
+    redirect = Stream(b"unexpected redirect body")
+    image = Stream(b"more bytes than requested")
+
+    def serve(self, request, **kwargs):
+        assert kwargs["stream"] and request.headers["Range"] == "bytes=0-2"
+        resp = requests.Response()
+        resp.request = request
+        resp.url = request.url
+        if request.url == FILE:
+            resp.status_code = 302
+            resp.headers["Location"] = "/data"
+            resp.raw = redirect
+        else:
+            assert request.url == "https://x.example/data"
+            resp.status_code = status
+            resp.headers["Content-Range"] = "bytes 0-2/100"
+            resp.raw = image
+        return resp
+
+    monkeypatch.setattr(requests.adapters.HTTPAdapter, "send", serve)
+    c = HttpClient(sleep=lambda _: None)
+    with pytest.raises(ArchiveAPIError):
+        c.request_range(FILE, 0, 3)
+    assert c.n_requests == 2
+    assert redirect.count == 0 and image.count == bytes_read
+    assert redirect.closed and image.closed

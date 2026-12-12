@@ -6,6 +6,9 @@ against the official archive for their observatory code (obscode).
 **Status: first pass (0.1.0.dev0), Part A only. Every registered archive is
 `testing`, so no observation is checked yet.**
 
+For TESS, see the [research report](docs/tess-research.md), [validation plan](docs/tess-plan.md)
+and [working examples](docs/tess-usage.md). The C57 trial can only confirm a match.
+
 ## What archcheck checks
 
 For each reported observation, archcheck asks three questions.
@@ -86,7 +89,8 @@ flowchart TD
     style M stroke-dasharray: 5 5
 ```
 
-The dashed box is the MPC's own processing, not this package.
+The dashed box is the MPC's own processing. For an archive with
+`can_reject=False`, both rejection paths give UNVERIFIED / INCONCLUSIVE.
 
 ## Decisions
 
@@ -97,6 +101,7 @@ The dashed box is the MPC's own processing, not this package.
 | REJECT | TIME_MISMATCH | An exposure covers the position and was open at the reported time, but not at mid-time. For a detection source: the detection matches, but its mid-time does not |
 | REJECT | NO_EXPOSURE | The official archive answered and has no covering exposure at that time |
 | REJECT | NO_DETECTION | A detection source answered, but has no usable detection with the quoted ID at the reported position (not found, withdrawn, or too far away; the hint says which) |
+| UNVERIFIED | INCONCLUSIVE | A search that can only confirm a match gave no confirmation |
 | UNVERIFIED | SOURCE_DOWN, API_ERROR, CREDENTIAL_FAILED | The official archive could not be asked, and no fallback confirmed |
 | UNVERIFIED | INCONCLUSIVE | The official archive does not hold every telescope at the site, and did not confirm (rule 2) |
 | NOT_CHECKABLE | NO_ADAPTER | archcheck has no adapter for this obscode's archive yet. See [Contributing](#contributing). |
@@ -118,7 +123,9 @@ code that applies them is `archcheck/verdicts.py`.
 1. **Decisions.** archcheck gives only the four decisions above.
 2. **Only the official archive rejects.** The official (authoritative)
    archive is the primary archive that holds the data. If it answers and has
-   no matching exposure, the result is REJECT. There is no allowance for
+   no matching exposure, the result is REJECT unless the adapter can
+   only confirm matches. The TESS index can miss releases, so that
+   trial gives UNVERIFIED in this case. There is no allowance for
    ingest lag (the delay before new data appear in the archive). A REJECT
    needs an answer that is complete, has only usable rows, and gives exact
    times. Any doubt about the answer gives UNVERIFIED instead (rule 3).
@@ -153,12 +160,12 @@ code that applies them is `archcheck/verdicts.py`.
    second, is refused. In an archive's answer it gives UNVERIFIED.
 7. **Edge margin.** A position within 10 arcsec of a footprint edge counts as
    covered (`Settings.edge_margin_deg`). The query region is padded by the
-   same margin, so the archive also returns such exposures. Footprints that
-   cannot be used (for example with crossing edges, two corners less than 1
-   arcsec apart, or wider than 10 degrees) are refused, which gives
-   UNVERIFIED. Each result records `coverage_level`: `field` if the footprint
-   is the whole field of view (so a position in a gap between CCDs counts as
-   covered), or `detector` if it is one CCD.
+   same margin, so the archive also returns such exposures. Polygon
+   footprints that cannot be used (for example with crossing edges, two
+   corners less than 1 arcsec apart, or wider than 10 degrees) are refused,
+   which gives UNVERIFIED. Each result records `coverage_level`: `field` if
+   the footprint is the whole field of view (so a position in a gap between
+   CCDs counts as covered), or `detector` if it is one CCD.
 8. **Few, bounded queries.** Observations are grouped by obscode, night and
    field. Each query is bounded by time, sky region and a row limit. The
    padded time window fits within the adapter's `max_window_days`. A
@@ -236,6 +243,7 @@ and its cassette README say how the service behaves):
 | W84 (DECam) | Data Lab NSC DR2 image table (not its detection catalogue), through TAP (`datalab_nsc`) | fallback 1 | each CCD's four corners | testing |
 | W84 (DECam) | CADC SSOIS (`cadc_ssois`) | fallback 2 | none: SSOIS tests containment itself | testing |
 | T14 (CFHT MegaCam) | CADC TAP, CAOM tables (`cadc_cfht`) | authoritative | mosaic outline polygon | testing |
+| C57 (TESS) | MAST calibrated SPOC FFIs (`mast_tess`) | authoritative, confirmation only | image WCS and active pixels | testing |
 | X05 (Rubin LSSTCam) | Rubin PPDB, `ppdb.DiaSource` by `obsSubID` (`rubin_ppdb`; needs a Rubin token) | authoritative detection source | the detection's own position | testing |
 
 Every source stays `testing` until there is a reviewed validation record and
@@ -379,7 +387,7 @@ check the obscodes again before you register an adapter):
 | SkyMapper (Q55) | SkyMapper DR4 | MAST DR4 mirror; ADAM | |
 | ESO: VST/OmegaCAM, VISTA (309) | ESO TAP | | |
 | WISE/NEOWISE (C51) | IRSA | | static final release |
-| MAST: HST, JWST, TESS (250, 274, C57) | MAST CAOM/ObsCore TAP | | |
+| MAST: HST, JWST (250, 274) | MAST CAOM/ObsCore TAP | | |
 | Gaia DR4 (258) | `sso_observation` table | | a table lookup, not an exposure search |
 
 For some surveys we found no public archive of single exposures: LS4, GOTO,
