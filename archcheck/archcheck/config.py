@@ -88,18 +88,25 @@ STATION_TOLERANCES: Mapping[str, Tolerances] = MappingProxyType(
         "X05": Tolerances(time_s=0.3, detection_deg=0.1 / 3600.0),
         # Roman Wide Field Instrument.
         #
-        # TEMPORARY, AND NOT YET DECIDED BY THE MPC (proposed 2026-12-12): the
-        # time tolerance is 2 s, not the default 1 s. The archive gives no
-        # mid-time. The detector is read many times during one exposure, and
-        # each read takes 3.16 s. archcheck takes the middle of the archive's
-        # start and end times. Other reasonable definitions of the mid-time
-        # (checked on live rows, 2026-12-12) differ from it by 1.58 s (half a
-        # read). 2 s lets each of them pass. It is still
-        # far below the shortest exposure (60 s), so a reported start or end
-        # time is still rejected. Go back to 1 s when STScI has said what the
-        # times mean and the MPC has defined the reported time for Roman. See
-        # TODO.md. The position tolerance is the default; Roman has no
-        # detection source yet.
+        # TEMPORARY (kept by the MPC on 2026-12-12 until the reported time for
+        # Roman is defined): the time tolerance is 2 s, not the default 1 s.
+        # README.md rule 17 explains it in full. In short:
+        # - The detector is read up the ramp: a reset read, then reads of
+        #   3.16247 s each. The archive gives start and end times, no mid-time.
+        # - There are three reasonable mid-times: start + exposure_time / 2;
+        #   the middle of start and end (archcheck uses this one); and the
+        #   middle of the reads after the reset. They are 1.581 s (half a
+        #   read) apart, for every exposure length.
+        # - With 1 s, an honest submitter using either other mid-time would
+        #   get REJECT. 2 s lets all three pass, with 0.42 s to spare, and
+        #   still rejects a reported start or end time (exposures are 60 s or
+        #   longer).
+        # - Cost: a time wrong by up to 2 s also passes.
+        # - Undo: when STScI has said what start_time marks and the MPC has
+        #   defined the reported time, go back to 1 s or less (README.md
+        #   rule 17 lists the steps).
+        # The position tolerance is the default; Roman has no detection
+        # source yet.
         "289": Tolerances(time_s=2.0, detection_deg=1.0 / 3600.0),
     }
 )
