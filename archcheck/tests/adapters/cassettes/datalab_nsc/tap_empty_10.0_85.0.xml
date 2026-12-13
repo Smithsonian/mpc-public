@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VOTABLE xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+xsi:noNamespaceSchemaLocation="xmlns:http://www.ivoa.net/xml/VOTable-1.2.xsd" version="1.2">
+<RESOURCE type="results">
+<DESCRIPTION>DALServer TAP Query</DESCRIPTION>
+<INFO name="QUERY_STATUS" value="OK"/>
+<INFO name="QUERY" value="SELECT access_url, s_ra, s_dec, ra1, dec1, ra2, dec2, ra3, dec3, ra4, dec4, date_obs, exptime, prodtype FROM ivoa_nsc_dr2.siav1 WHERE prodtype = 'image' AND mjd_obs BETWEEN 56775.3 AND 56775.4 AND s_dec BETWEEN 84.8 AND 85.2 AND s_ra BETWEEN 7.609881038571626 AND 12.390118961428374"/>
+<INFO name="TableRows" value="0"/>
+<TABLE>
+<FIELD ID="access_url" name="access_url" datatype="char" ucd="meta.ref.url" arraysize="255">
+<DESCRIPTION>URL used to access (download) dataset</DESCRIPTION>
+</FIELD>
+<FIELD ID="s_ra" name="s_ra" datatype="double" ucd="pos.eq.ra" unit="deg">
+<DESCRIPTION>Central Spatial Position in ICRS Right ascension</DESCRIPTION>
+</FIELD>
+<FIELD ID="s_dec" name="s_dec" datatype="double" ucd="pos.eq.dec" unit="deg">
+<DESCRIPTION>Central Spatial Position in ICRS Declination </DESCRIPTION>
+</FIELD>
+<FIELD ID="ra1" name="ra1" datatype="double">
+<DESCRIPTION>Lower-left RA (ICRS) position of image</DESCRIPTION>
+</FIELD>
+<FIELD ID="dec1" name="dec1" datatype="double">
+<DESCRIPTION>Lower-left Dec (ICRS) position of image</DESCRIPTION>
+</FIELD>
+<FIELD ID="ra2" name="ra2" datatype="double">
+<DESCRIPTION>Lower-right RA (ICRS) position of image</DESCRIPTION>
+</FIELD>
+<FIELD ID="dec2" name="dec2" datatype="double">
+<DESCRIPTION>Lower-right Dec (ICRS) position of image</DESCRIPTION>
+</FIELD>
+<FIELD ID="ra3" name="ra3" datatype="double">
+<DESCRIPTION>Upper-right RA (ICRS) position of image</DESCRIPTION>
+</FIELD>
+<FIELD ID="dec3" name="dec3" datatype="double">
+<DESCRIPTION>Upper-right Dec (ICRS) position of image</DESCRIPTION>
+</FIELD>
+<FIELD ID="ra4" name="ra4" datatype="double">
+<DESCRIPTION>Upper-left RA (ICRS) position of image</DESCRIPTION>
+</FIELD>
+<FIELD ID="dec4" name="dec4" datatype="double">
+<DESCRIPTION>Upper-left Dec (ICRS) position of image</DESCRIPTION>
+</FIELD>
+<FIELD ID="date_obs" name="date_obs" datatype="char" arraysize="32">
+<DESCRIPTION>Date of observation</DESCRIPTION>
+</FIELD>
+<FIELD ID="exptime" name="exptime" datatype="float" unit="sec">
+<DESCRIPTION>Exposure time</DESCRIPTION>
+</FIELD>
+<FIELD ID="prodtype" name="prodtype" datatype="char" arraysize="20">
+<DESCRIPTION>Product type (image, dqmask, expmap, etc)</DESCRIPTION>
+</FIELD>
+<DATA>
+<TABLEDATA>
+</TABLEDATA>
+</DATA>
+</TABLE>
+</RESOURCE>
+</VOTABLE>

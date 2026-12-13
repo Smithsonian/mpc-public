@@ -1,30 +1,93 @@
 """Offline test helpers.
 
+* ``FakeTransport`` replays prepared responses and records requests.
 * ``FakeArchive`` is an adapter that returns fixed exposures, for tests of the core.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from typing import ClassVar
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, ClassVar
 
-from archcheck.adapters.base import ArchiveAdapter
+import pytest
+
+from archcheck.adapters.base import ArchiveAdapter, HttpClient
 from archcheck.footprint import contains
 from archcheck.models import Exposure, Footprint
+from archcheck.registry import Registry, load_registry
 from archcheck.timing import start_utc_mjd
+
+CASSETTES = Path(__file__).parent / "adapters" / "cassettes"
+
+
+def cassette(adapter: str, name: str) -> Any:
+    return json.loads((CASSETTES / adapter / f"{name}.json").read_text())
 
 
 @dataclass
-class NoHttp:
-    """Stands in for an adapter's HTTP client in tests that send no request."""
+class FakeResponse:
+    status_code: int
+    body: Any = None
+    headers: dict[str, str] = field(default_factory=dict)
+    raw_text: str | None = None
 
-    n_requests: int = 0
-    allowed_hosts: frozenset[str] | None = None
+    @property
+    def text(self) -> str:
+        return self.raw_text if self.raw_text is not None else json.dumps(self.body)
+
+    def json(self) -> Any:
+        if self.raw_text is not None:
+            return json.loads(self.raw_text)
+        return self.body
 
 
-def no_http() -> NoHttp:
+@dataclass
+class FakeTransport:
+    """Each call takes the next item from the list: a FakeResponse, or an exception to raise."""
+
+    queue: list[Any] = field(default_factory=list)
+    repeat_last: bool = False
+    requests: list[dict[str, Any]] = field(default_factory=list)
+
+    def __call__(self, method: str, url: str, **kwargs: Any) -> FakeResponse:
+        self.requests.append({"method": method, "url": url, **kwargs})
+        item = (
+            self.queue[0]
+            if (self.repeat_last and len(self.queue) == 1)
+            else self.queue.pop(0)
+        )
+        if isinstance(item, BaseException):
+            raise item
+        return item
+
+
+def make_client(transport: FakeTransport) -> HttpClient:
+    sleeps: list[float] = []
+    client = HttpClient(
+        rate_limit_per_s=1000.0,
+        transport=transport,
+        sleep=sleeps.append,
+        backoff_s=0.01,
+    )
+    client.sleeps = sleeps  # type: ignore[attr-defined]
+    return client
+
+
+def no_http() -> HttpClient:
     """An HTTP client for an adapter that never sends a request."""
-    return NoHttp()
+    return make_client(FakeTransport([]))
+
+
+@pytest.fixture
+def ok_two() -> FakeResponse:
+    return FakeResponse(200, cassette("noirlab_archive", "find_two_exposures"))
+
+
+@pytest.fixture
+def ok_empty() -> FakeResponse:
+    return FakeResponse(200, cassette("noirlab_archive", "find_empty"))
 
 
 class FakeArchive(ArchiveAdapter):
@@ -92,4 +155,25 @@ def mid_exposure(archive, mid_utc, center, radius_deg=1.0, exptime_s=30.0, eid="
         time_convention="MID",
         exptime_s=exptime_s,
         footprint=Footprint(kind="circle", center=center, radius_deg=radius_deg),
+    )
+
+
+def all_active(
+    obscode: str | None = None, registry: Registry | None = None
+) -> Registry:
+    """A copy of the registry (by default the packaged one) with every source active.
+
+    The packaged registry ships every source as "testing", which is never
+    asked. End-to-end tests use this copy. With ``obscode``, the copy holds
+    only that obscode's sources, so a test needs only their adapters.
+    """
+    r = registry or load_registry()
+    return r.model_copy(
+        update={
+            "source": tuple(
+                s.model_copy(update={"status": "active"})
+                for s in r.source
+                if obscode is None or s.obscode == obscode
+            )
+        }
     )
