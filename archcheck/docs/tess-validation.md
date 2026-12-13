@@ -32,11 +32,13 @@ observation (median), 74 s at most.
 | Result | n | Reported − image mid-time | Where |
 | --- | ---: | --- | --- |
 | PASS / MID_MATCH | 157 | −2.2 to +2.1 ms (median −1.0 ms) | Sectors 22-50, all 4 cameras, 16 CCDs |
-| UNVERIFIED / INCONCLUSIVE: time is the image start | 24 | −100.0003 to −100.0019 s | **every** report in Sectors 71-73 (200 s images) |
-| UNVERIFIED / INCONCLUSIVE: time is 69.18 s late | 10 | +69.1824 to +69.1858 s | Sector 45 CCD 4-3, and Sector 50 CCD 1-4, only |
+| Time is the image start | 24 | −100.0003 to −100.0019 s | **every** report in Sectors 71-73 (200 s images) |
+| Time is 69.18 s late | 10 | +69.1824 to +69.1858 s | Sector 45 CCD 4-3, and Sector 50 CCD 1-4, only |
 
-No result was a REJECT (TESScut cannot reject), and no check failed with an
-error.
+At the time of the run, the 34 wrong times gave UNVERIFIED / INCONCLUSIVE
+(TESScut could not reject), and no check failed with an error. Under README
+rule 17 as decided later the same day, all 34 are now REJECT, with the image
+mid-time in the hint: they are positive evidence of a wrong time.
 
 **1. The adapter works for correct reports.** 157 of 157 reports in
 sectors 22-50 that were not affected by findings 2 and 3 match an image
@@ -84,6 +86,9 @@ stated uncertainty, though small against the 21 arcsec pixels.
 
 ### Changes made because of this step
 
-- The hint for a downgraded REJECT now keeps the diagnosis: "The reported
-  time matches the start of the exposure, not its mid-time." Before, the
-  TESS result said only that the index can miss exposures.
+- The hint now names the diagnosis: "The reported time matches the start
+  of the exposure, not its mid-time." Before, the TESS result said only
+  that the index can miss exposures.
+- Policy (README rule 17): a positively identified wrong time is rejected,
+  even by a source that can only confirm, with the correct time in the
+  hint.
