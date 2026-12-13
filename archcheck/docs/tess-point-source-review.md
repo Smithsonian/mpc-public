@@ -103,13 +103,23 @@ arcsec, small compared with a 21-arcsec pixel.
 
 ## Recommendations, in order
 
-1. **Check motion first** (P1). Compute the motion during `TELAPSE` from
-   the ephemeris or the tracklet. Above a limit to be measured (perhaps 0.2
-   pixel), report "trailed" and do not fit a point source.
-2. **Fit the difference with nearby images** (P0). Model the stationary sky
-   as the median of images taken when the object is at least a few pixels
-   away, then fit the PRF to the difference. Estimate the errors from the
-   scatter of the difference at nearby blank positions.
+Updated 13 December 2026: the checks must not assume which object it is,
+or how fast it moves. See [tess-plan.md](tess-plan.md), section 3, which
+splits the work into Part B (signal in this image) and Part C (is that
+signal transient?).
+
+1. **Check motion only when the tracklet gives it** (P1). With a known
+   rate, compute the motion during `TSTOP - TSTART`; above a limit to be
+   measured (perhaps 0.2 pixel), report "trailed". With no tracklet, flag
+   that the motion is unknown. Never use an orbit or the designation.
+2. **Part C: a light curve at the fixed position** (P0). Measure the same
+   sky position in every image of the sector. Classify: transient, not
+   shown to be transient, or undetermined. Do not subtract a reference that
+   is assumed to be free of the object: a slow object (a distant TNO) can
+   stay in one pixel for days, and subtracting such a reference would
+   remove its own signal. "Not shown to be transient" never counts against
+   an observation. (The Paolicchi experiment above chose its comparison
+   days from the published reports; a check cannot assume that.)
 3. **Continuous position** (P1). Interpolate the PRF between samples and
    fit position and flux together.
 4. **Report, do not decide** (policy). Keep returning measurements only.
