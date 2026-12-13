@@ -198,9 +198,9 @@ can be read without the submission.
 - Archive metadata may list exposures still in their proprietary period.
   Part A treats them as existing.
 - Matching is done in Python, one observation at a time. A very large
-  submission against a dense survey night is slow (see `TODO.md`).
+  submission against a dense survey night is slow.
 - An answer from an archive that has not yet received all of a night's data
-  can reject (`TODO.md`, decisions).
+  can reject.
 - The defaults (1 s time tolerance, 10 arcsec margin, 6 h retry-after) are
   starting values, set in `archcheck/config.py`.
 

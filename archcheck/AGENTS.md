@@ -3,9 +3,6 @@
 archcheck checks MPC submissions against official archives. Its results reject
 real people's data. So correctness and caution matter more than new features.
 Read [README.md](README.md) first: it has the rules, and how to run the tests.
-[TODO.md](TODO.md) is the running list of loose ends, open questions and
-temporary measures. When you finish an item or find a new loose end, update
-`TODO.md` in the same change.
 
 ## Commands (run from `archcheck/`)
 
@@ -28,7 +25,7 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy archcheck
 | `archcheck/models.py` | The records, and the Decision and Reason values. |
 | `archcheck/config.py` | `Settings` (tolerances) and credential lookup. |
 | `archcheck/registry/` | `obscodes.toml` (which archive serves each obscode) and its loader. |
-| `archcheck/adapters/base.py` | The HTTP client, the errors, and the steps every adapter shares. |
+| `archcheck/adapters/base.py` | The errors, and the steps every adapter shares. |
 | `archcheck/tracklets.py` | `make_tracklet`: builds a Tracklet from arrays. |
 
 ## Hard rules for adapters
