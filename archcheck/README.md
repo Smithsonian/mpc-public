@@ -22,13 +22,17 @@ For each reported observation, archcheck asks four questions.
 4. **Transient.** Is that signal absent at the same position at other
    times? A star or galaxy is always there; a moving object is not.
 
+archcheck must work in the same way for known objects and for new ones. A
+new object has no orbit and no ephemeris, so no question may depend on
+them: each uses only what was reported (the time, the position, and the
+submitter's own tracklet, if there is one), and the archive.
+
 Questions 1 and 2 are Part A. Question 3 is Part B. Question 4 is Part C.
 Part C is needed only when Part B measured the image itself. A detection
 catalogue made from difference images (for example the Rubin PPDB, whose
 DiaSources are found after the static sky is subtracted) already answers
-it. A catalogue of every source in single images does not. Part C uses
-only the reported time and position (and the submitter's own tracklet, if
-there is one). It never assumes which object it is, or how fast it moves:
+it. A catalogue of every source in single images does not. Like every
+question, Part C never assumes which object it is, or how fast it moves:
 a slow object, such as a distant TNO, can stay in one pixel for days, and
 then looks static. So "not shown to be transient" is never evidence
 against an observation. This version answers Part A only. A PASS from Part A shows that a matching exposure exists. It
