@@ -27,7 +27,7 @@ def test_adapter_declares_conventions(name):
     assert cls.name == name
     assert cls.time_scale in {"UTC", "TAI", "TT", "TDB"}
     assert cls.time_convention in {"START", "MID"}
-    assert cls.time_format in {"isot", "mjd", "btjd"}
+    assert cls.time_format in {"isot", "mjd", "jd"}
     assert cls.allowed_hosts
 
 

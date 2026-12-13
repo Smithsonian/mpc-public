@@ -3,11 +3,12 @@
 The MPC requires reported times to be the UTC mid-time of the exposure.
 Archives report times in their own time scale (UTC, TAI, TT, TDB). They also use
 their own convention: the time is either the exposure start or the mid-time.
-This module is the only place where these times are converted.
+Some (spacecraft archives such as TESS) add a light-travel-time correction to
+their times; each Exposure states its size (``light_time_s``), and it is
+removed here. This module is the only place where these times are converted.
 
 Matching uses TAI MJD floats. TAI has no leap seconds, so intervals
-that cross a leap second are correct. For TESS images we first undo the
-barycentric correction and convert the spacecraft time from TDB to UTC.
+that cross a leap second are correct.
 
 A time that does not exist, for example 09:58:99, or 23:59:60 on a day
 without a leap second, is refused. astropy only warns about it, and would
@@ -24,9 +25,8 @@ takes more than a second.
 
 from __future__ import annotations
 
-import math
 import warnings
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any, Literal
@@ -66,6 +66,17 @@ class ExposureTimes:
 def parse_utc(value: str | float) -> float:
     """Return the MJD(UTC) of a reported UTC time: an ISO string or an MJD float."""
     return parse_utc_many([value])[0]
+
+
+def parse_utc_formatted(text: str, fmt: str) -> float:
+    """Read a UTC time written with a strptime format (for example in a file name).
+
+    Returns MJD(UTC). Raises ValueError if the text does not match.
+    """
+    try:
+        return float(Time.strptime(text, fmt, scale="utc").mjd)
+    except (ValueError, TypeError) as exc:
+        raise ValueError(f"cannot read {text!r} as {fmt}") from exc
 
 
 def parse_utc_many(values: Sequence[str | float]) -> list[float]:
@@ -114,46 +125,6 @@ def utc_mjd_to_isot(mjd_utc: float) -> str:
     return str(Time(mjd_utc, format="mjd", scale="utc").isot)
 
 
-def tess_ffi_times(header: Mapping[str, Any]) -> tuple[float, float]:
-    """Return the UTC mid-time (MJD) and elapsed seconds of one SPOC full frame image.
-
-    Read extension 1. TSTART and TSTOP include the light travel correction
-    for the reference pixel. DATE-OBS and DATE-END still include it too.
-    The detector readout offset is already applied (TESS DRN 30, section 2.1).
-    EXPOSURE excludes dead time, so use TELAPSE for the duration.
-    """
-    expected = {
-        "TIMESYS": "TDB",
-        "TIMEREF": "SOLARSYSTEM",
-        "TASSIGN": "SPACECRAFT",
-        "TIMEUNIT": "d",
-        "BJDREFI": 2457000,
-        "BJDREFF": 0.0,
-    }
-    for key, value in expected.items():
-        if header.get(key) != value:
-            raise ValueError(f"TESS image requires {key} = {value}")
-    try:
-        start, stop, correction, elapsed = (
-            float(header[k]) for k in ("TSTART", "TSTOP", "BARYCORR", "TELAPSE")
-        )
-    except (KeyError, ValueError, TypeError) as exc:
-        raise ValueError("missing or invalid TESS image time") from exc
-    if not all(map(math.isfinite, (start, stop, correction, elapsed))):
-        raise ValueError("non-finite TESS image time")
-    # The light travel time across one astronomical unit is about 499 s.
-    if abs(correction) * SECONDS_PER_DAY > 600.0:
-        raise ValueError("implausible TESS BARYCORR")
-    # The barycentric correction can change slightly during one cadence.
-    duration = elapsed * SECONDS_PER_DAY
-    span = (stop - start) * SECONDS_PER_DAY
-    if start >= stop or duration <= 0 or abs(span - duration) > 1.0:
-        raise ValueError("inconsistent TESS time bounds and TELAPSE")
-    mid = (start + stop) / 2 - correction
-    time = Time(header["BJDREFI"], mid, format="jd", scale="tdb")
-    return float(time.utc.mjd), duration
-
-
 def tess_filename_bounds(window: TimeWindow) -> tuple[str, str]:
     """Return inclusive UTC filename limits (YYYYDDDHHMMSS), rounded outwards.
 
@@ -192,43 +163,30 @@ def _start_mid_tai(exposures: Sequence[Exposure]) -> tuple[np.ndarray, np.ndarra
         ValueError: if a native time cannot be read.
     """
     tai = np.empty(len(exposures))
-    kinds: dict[tuple[str, str], list[int]] = {}
+    kinds: dict[tuple[str, str, float], list[int]] = {}
     for i, e in enumerate(exposures):
-        if e.time_format == "btjd":
-            # BTJD includes a light travel term that differs between files.
-            # Retain TSTART as written, but use both endpoints for the mid-time.
-            clock = e.extra.get("clock")
-            if (
-                not isinstance(clock, dict)
-                or e.time_scale != "TDB"
-                or e.time_convention != "START"
-            ):
-                raise ValueError("TESS BTJD needs the science header and a TDB start")
-            mid, elapsed = tess_ffi_times(clock)
-            if float(e.time_native) != clock["TSTART"] or elapsed != e.exptime_s:
-                raise ValueError("TESS clock does not match the exposure")
-            start_tai = utc_mjd_to_tai_mjd(mid) - elapsed / (2 * SECONDS_PER_DAY)
-            stamp = e.exposure_id.rsplit("/", 1)[-1][4:17]
-            if len(stamp) != 13 or not stamp.isdigit():
-                raise ValueError("missing TESS filename timestamp")
-            by_name = Time.strptime(stamp, "%Y%j%H%M%S", scale="utc")
-            if abs(start_tai - by_name.tai.mjd) * SECONDS_PER_DAY > 60:
-                raise ValueError(
-                    "TESS start differs from filename by more than a minute"
-                )
-            tai[i] = start_tai
-        else:
-            kinds.setdefault((e.time_format, e.time_scale.lower()), []).append(i)
-    for (fmt, scale), idx in kinds.items():
+        kinds.setdefault(
+            (e.time_format, e.time_scale.lower(), e.time_zero_jd), []
+        ).append(i)
+    for (fmt, scale, zero), idx in kinds.items():
         values = [exposures[i].time_native for i in idx]
         if fmt == "mjd":
             t = Time(np.array(values, dtype=float), format="mjd", scale=scale)
+        elif fmt == "jd":
+            # Two-part Julian dates keep the precision of the archive's value.
+            days = np.array(values, dtype=float)
+            t = Time(np.full(len(days), zero), days, format="jd", scale=scale)
         else:
             # astropy fills in a missing hour, minute or second with zeros.
             if any(value.count(":") != 2 for value in values):
                 raise ValueError("an ISO exposure time must include HH:MM:SS")
             t = _read_times(values, format="isot", scale=scale)
         tai[idx] = t.tai.mjd
+    # Remove any light-travel-time correction the archive added (for example
+    # a barycentric correction), to get the time at the observer. It is at
+    # most minutes long, so subtracting it in TAI rather than in the archive's
+    # own scale changes the result by nanoseconds.
+    tai -= np.array([e.light_time_s for e in exposures]) / SECONDS_PER_DAY
     half = np.array([e.exptime_s for e in exposures]) / 2.0 / SECONDS_PER_DAY
     is_start = np.array([e.time_convention == "START" for e in exposures], dtype=bool)
     start = np.where(is_start, tai, tai - half)

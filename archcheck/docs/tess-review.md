@@ -91,14 +91,23 @@ reference pixel `BTC_PIX1`, `BTC_PIX2`) is 452.628 s. The header's
   spacecraft time, for the direction of the reference pixel, at mid-time;
 - `BTC_PIX1` and `BTC_PIX2` are one-based FITS pixel numbers (with
   zero-based numbers the agreement is 30 ms worse);
-- subtracting it, as `timing.tess_ffi_times` does, gives the TDB time at the
-  spacecraft. The same correction is removed whatever the asteroid's
+- subtracting it gives the TDB time at the spacecraft. (Since the change in
+  section 5, the adapter states it as `light_time_s` and the core removes
+  it.) The same correction is removed whatever the asteroid's
   direction, so the result does not depend on where the asteroid is.
 
 Other points, all **[Verified]** in real Sector 1 headers and the TESS
 Science Data Products Description Document (SDPDD, Rev F, Table 4):
 
-- `TELAPSE` is `TSTOP - TSTART`. It is the right duration for a mid-time.
+- The SDPDD defines `TELAPSE` as "TSTOP - TSTART", but in reprocessed
+  releases it is not: for the Paolicchi image of 11 August, `TSTOP -
+  TSTART` is 1799.979 s and `TELAPSE` is 1800.000 s (in the original
+  release, 1799.999 s). This fits DRN 30 §2.1: starts moved by +31 ms and
+  ends by +11 ms, so the interval shrank by 20 ms, while `TELAPSE` stayed
+  nominal. The mid-time is the middle of `TSTART` and `TSTOP`; using
+  `TELAPSE` would put it 10 ms late. The delivered code was right to use
+  both ends; this was found when its tests failed on the first version of
+  the change in section 5.
 - `EXPOSURE` is `TELAPSE` × `DEADC`, with `DEADC` = 0.792 (0.99 for the
   frame transfer, times 0.8 for cosmic-ray mitigation, which drops 2 of
   every 10 two-second frames). It is the time on source, not the elapsed
@@ -243,9 +252,9 @@ What works well:
   confirm".
 - The documents are clear and honest about limits.
 
-Problems, in the shared core:
+Problems, in the shared core (item 1 is now fixed; see section 5):
 
-1. `timing._start_mid_tai` has a TESS branch: it reads a `clock` dictionary
+1. `timing._start_mid_tai` had a TESS branch: it reads a `clock` dictionary
    from `Exposure.extra`, re-runs the TESS conversion, and parses the TESS
    file name. Shared code now depends on one adapter's private data.
 2. `timing.py` has three TESS functions. Two of them (`tess_filename_bounds`
@@ -305,7 +314,14 @@ limits of the method.
 **[Recommendation]** These change the architecture, so they wait for a
 decision.
 
-1. **A generic time declaration instead of a TESS branch.** Add to
+1. **DONE (agreed and implemented on 13 December 2026).** **A generic time
+   declaration instead of a TESS branch.** As implemented: `Exposure` has
+   `light_time_s` (the correction the archive added, which the core
+   removes) and, for a new `jd` time format, `time_zero_jd` (the FITS
+   JDREF). The TESS adapter reads and checks the clock keywords
+   (`read_clock`) and gives `exptime_s` = TSTOP - TSTART (not TELAPSE; see
+   section 2.1). The file-name check became a generic base-class helper,
+   `check_start`. The original proposal was: add to
    `Exposure` one optional field, for example `light_time_s`: "a correction
    that the archive added to `time_native`, in seconds; archcheck removes
    it". Add a `jd` time format with a stated zero point. The adapter then
