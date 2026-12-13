@@ -132,8 +132,12 @@ TESS (C57):
       updated after the [review](docs/tess-review.md). Sectors 1-19: reports
       that match only the first release (times about 2 s late, corrected by
       NASA) give SUPERSEDED_TIME with the corrected time (README rule 17).
-      Run it over all C57 observations of Sectors 1-19 and give the MPC the
-      list of corrected times.
+      The investigation of the existing C57 data in the MPC is MPC Jira
+      MPC-3915 (part of the MPC residual and debiasing study). Do not run
+      archcheck over C57 data in bulk, or correct any time, until that
+      ticket says so. Note from it: the error is expected to depend on the
+      camera (about 0.5-2 s), so some late reports may still PASS within
+      the 1 s tolerance; how to treat them is a policy question there.
       Identify the submitted product.
       Measure index completeness at edges, in gaps and for recent sectors.
       Review the disclosure of search coordinates to TESScut and the cost
