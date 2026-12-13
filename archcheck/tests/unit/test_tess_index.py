@@ -33,7 +33,7 @@ def test_juno_index_requests_and_calibrated_only():
     assert sectors["params"] == {
         "ra": REGION.ra_deg,
         "dec": REGION.dec_deg,
-        "radius": "0.01d",
+        "radius": "0.10d",
     }
     assert (
         times["url"]
@@ -57,7 +57,21 @@ def test_padding_across_midnight():
         NAME,
         "tess2023330000148-s0072-4-2-0267-s_ffic.fits",
     ]
-    assert client.transport.requests[0]["params"]["radius"] == "0.02d"
+    assert client.transport.requests[0]["params"]["radius"] == "0.12d"
+
+
+@pytest.mark.parametrize(
+    "radius, asked",
+    [(0, "0.10d"), (0.0001, "0.11d"), (0.05, "0.15d"), (0.25, "0.35d")],
+)
+def test_tesscut_radius_reaches_past_the_row_1_edge(radius, asked):
+    """Regression (validation A2): TESScut did not list a CCD for positions
+    up to 8 px (about 0.05 degree) inside its row-1 edge, at radius 0.01
+    degree. The query radius now has 0.1 degree of extra reach."""
+    client = replay(SECTOR, SCHEDULE, JUNO)
+    region = REGION.model_copy(update={"radius_deg": radius})
+    tess_candidates(client, WINDOW, region)
+    assert client.transport.requests[0]["params"]["radius"] == asked
 
 
 def test_schedule_keeps_entire_day_and_recognises_bad_orbit_60_end():
