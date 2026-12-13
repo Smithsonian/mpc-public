@@ -113,6 +113,11 @@ def measure_ffi(
             raise ArchiveAPIError("TESS product changed since the exposure check")
     else:
         exp = adapter.read_ffi(product, original=original)
+    if exp.footprint.kind == "unknown":
+        raise ArchiveAPIError(
+            "this TESS image has no sky WCS, so no position can be measured"
+            " in it (README.md rule 18)"
+        )
     try:
         (times,) = exposure_times_many([exp])
     except ValueError as exc:
