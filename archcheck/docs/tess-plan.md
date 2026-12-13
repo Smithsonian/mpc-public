@@ -44,9 +44,9 @@ Rules that hold throughout:
 1. **Independent positives in correct releases. DONE 13 December 2026**
    ([record](tess-validation.md#a1-independent-positives-sector-20-on-13-december-2026)).
    157 of 191 sampled reports (Sectors 22-73) pass within 2.2 ms. The other
-   34 are wrong times that the adapter identified: every Sector 71-73
-   report is the image start (100 s early), and two batches (Sector 45 CCD
-   4-3, Sector 50 CCD 1-4) are 69.18 s late (TT given as UTC). Still thin:
+   34 are wrong times that the adapter identified: every sampled Sector 71-73
+   report is the image start (100 s early), and 10 reports, on Sector 45
+   CCD 4-3 and Sector 50 CCD 1-4, are 69.18 s late (TT given as UTC). Still thin:
    the 1800 s era (12 reports, camera 1) and other submitters.
 2. **Original releases.** The search of `s00NN_original` for Sectors 1-6
    and 8-19 is built (README rule 17). Measuring the reports of these
