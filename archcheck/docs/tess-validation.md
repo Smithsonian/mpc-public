@@ -146,3 +146,118 @@ The prediction held for all 40. Limits:
 - Policy (README rule 17): a positively identified wrong time is rejected,
   even by a source that can only confirm, with the correct time in the
   hint.
+
+## A2. Completeness of the search (13 December 2026)
+
+**Question.** When an image exists at MAST, does the adapter's search
+(TESScut for sector and CCD, the MIT schedule for days, the `stpubdata`
+bucket listing for file names) find it, in every cadence era, at day and
+year boundaries, next to data gaps and near CCD edges? This is item 4 of
+Part A in the plan.
+
+**Ground truth.** MAST's download scripts, one per sector
+(`tesscurl_sector_N_ffic.sh`), list every calibrated full-frame image in
+MAST's product database. They do not depend on the three services the
+adapter uses.
+
+**Fixed before the run** (in the script's docstring): 23 sectors (1, 7,
+13, 19, 20, 23, 26, 27, 35, 45, 47, 55, 56, 63, 70, 74, 80, 87, 90, 100,
+105, 110, 111), covering the 1800, 600 and 200 s eras; fixed random seed;
+the three tests below and their pass criteria. Only synthetic positions
+(computed from the image WCS) were sent to TESScut. No MPC observation was
+used.
+
+Script and raw results: [validation/tess-a2/](validation/tess-a2/)
+(`listings.json`, `inject.jsonl`, `edges.jsonl`). The truth lists (about
+100 MB) are not kept; `lists` downloads them again.
+
+### Test 1. Bucket listings
+
+For 3 random (camera-CCD, day) cells per sector, the bucket listing of the
+day was compared with the truth list for that cell.
+
+**Result: 69 of 69 identical.** No image was missing from the listing, and
+there was no extra file.
+
+### Test 2. Injection
+
+For each sector, images were drawn from the truth list: (a) a random image
+with a pixel at least 100 px from every edge; (b) the first or last image
+next to a data gap, with a pixel 2-5 px inside an edge or corner; (c) the
+image that contains 00:00 UTC; (d) the image that contains 1 January, if
+the sector has one. The image header gave the mid-time (UTC), and the WCS
+gave the position. The full checker had to return PASS / MID_MATCH with
+that image.
+
+**Result: 70 cases.**
+
+- **60 PASS, with the same image.** This includes every 00:00 UTC case
+  that could be made and both 1 January cases (Sectors 20 and 47).
+- **3 UNVERIFIED / INCONCLUSIVE** (Sectors 13, 105 and 110). All three
+  positions are 3.7-5.6 px inside the row-1 edge of the CCD. TESScut did
+  not list the CCD, so the search found no image. The image exists and
+  holds the position. This is a real completeness failure; see Test 3.
+- **7 cases could not be made** (Sectors 23, 47, 63, 80, 87, 90, 100). The
+  drawn image has **no sky WCS** in its header (no `CTYPE` or `CRVAL`), so
+  no position could be computed. 5 of the 7 are images next to a data gap.
+  These images exist at MAST and are listed.
+
+**Separate check of the no-WCS images.** A good image from Sector 47,
+CCD 4-2 (starting 2022-01-06 20:18:55 UTC), next to images without a WCS,
+was checked at its own position and mid-time. The result was UNVERIFIED /
+API_ERROR for the whole search, because the adapter could not read the
+neighbouring image. An image 30 minutes later, away from them, passed.
+So one image without a WCS can stop the check of a correct report in a
+nearby image. It never causes a rejection.
+
+### Test 3. Where TESScut's footprint ends
+
+Added after Test 2 and fixed before its run. For one image of each of the
+16 CCDs of Sector 105, and of CCDs 1-4, 2-1, 3-2 and 4-3 of Sector 13,
+points were placed at 10, 50 and 90 % along each edge and on the diagonal
+at each corner. Each point was moved inwards by 0.5, 1, 2, 4, 8, 16, 32
+and 64 px. Each position was sent to TESScut exactly as the adapter sends
+it (radius 0.01°). The record is the smallest distance at which TESScut
+listed the CCD. 320 points, 20 CCDs.
+
+**Result.**
+
+| Edge | Points | Smallest distance listed |
+|---|---|---|
+| column 45 (first science column) | 60 | 0.5 px, all |
+| column 2092 (last science column) | 60 | 0.5 px, all |
+| row 2048 | 60 | 0.5 px, all |
+| corners (diagonal) | 80 | 0.5 px, all |
+| row 1, at 10 % and 90 % | 40 | 2 px (20) or 4 px (20) |
+| row 1, at 50 % | 20 | 8 px, all |
+
+The row-1 edge was the same on all 20 CCDs in both sectors: one end needs
+2 px, the other 4 px, and the middle 8 px. (The steps are 0.5, 1, 2, 4,
+8 px, so "8 px" means more than 4 and at most 8.) This matches the 3
+misses in Test 2. TESScut's footprint ends up to about 8 px (about
+170 arcsec, 0.05°) short of the row-1 edge. Why is not known. Every
+other edge is listed to within 0.5 px.
+
+### What this does and does not show
+
+- The day listings and the file names are complete in every sample.
+- Day and year boundaries work, but only 2 cases cover 1 January.
+- Positions within about 8 px of row 1 can be missed. For a moving object
+  this is a small strip, but it is not zero: the result is UNVERIFIED,
+  never a rejection.
+- Images without a sky WCS are not rare next to data gaps. How many there
+  are in the whole archive was not measured.
+- Sector 111 was partial in the download scripts (it ended on
+  2026-12-09).
+- The search took 12.3 s per check (median), about the same as A1.
+
+### Open decisions (not yet changed)
+
+1. **Row-1 edge.** Ask TESScut with a larger radius (0.05° at least;
+   0.1° gives margin) and let the image WCS decide whether the position is
+   on the CCD, as it already does. A larger radius may list more CCDs, so
+   the cap of 12 listings must be checked.
+2. **Images without a WCS.** Today one such image makes the whole search
+   API_ERROR. Proposal: treat it as an image whose footprint is unknown.
+   It matters only if the reported time falls in it; then the result is
+   UNVERIFIED with a hint that names the image. Otherwise it is skipped.
