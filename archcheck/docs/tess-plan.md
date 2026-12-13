@@ -70,11 +70,14 @@ Rules that hold throughout:
 
 ## 3. Parts B and C: method development
 
-**Inputs (decided 13 December 2026).** The checks use only what was
-reported: the time, the position, and, if the submission has one, the
-submitter's own tracklet (its other positions and times). They never use
-the object's designation, never look up an orbit or an ephemeris for it,
-and never assume a rate of motion. (An ephemeris lookup would also send the
+**Inputs (decided 13 December 2026).** archcheck must work in the same
+way for known objects and for new ones. A new object has no designation
+beyond the submitter's temporary one, no orbit and no ephemeris. So the
+checks use only what was reported: the time, the position, and, if the
+submission has one, the submitter's own tracklet (its other positions and
+times). They never use the object's designation, never look up an orbit or
+an ephemeris for it, and never assume a rate of motion. A known object is
+checked exactly like a new one. (An ephemeris lookup would also send the
 designation to an outside service.) The ephemeris predictions in this
 review were used only to choose test cases, never inside a check.
 

@@ -103,15 +103,17 @@ arcsec, small compared with a 21-arcsec pixel.
 
 ## Recommendations, in order
 
-Updated 13 December 2026: the checks must not assume which object it is,
-or how fast it moves. See [tess-plan.md](tess-plan.md), section 3, which
+Updated 13 December 2026: archcheck must work for new objects as well as
+known ones, and a new object has no orbit or ephemeris. So the checks must
+not assume which object it is, or how fast it moves. See [tess-plan.md](tess-plan.md), section 3, which
 splits the work into Part B (signal in this image) and Part C (is that
 signal transient?).
 
 1. **Check motion only when the tracklet gives it** (P1). With a known
    rate, compute the motion during `TSTOP - TSTART`; above a limit to be
    measured (perhaps 0.2 pixel), report "trailed". With no tracklet, flag
-   that the motion is unknown. Never use an orbit or the designation.
+   that the motion is unknown. Never use an orbit or the designation:
+   archcheck must work for new objects, which have neither.
 2. **Part C: a light curve at the fixed position** (P0). Measure the same
    sky position in every image of the sector. Classify: transient, not
    shown to be transient, or undetermined. Do not subtract a reference that
