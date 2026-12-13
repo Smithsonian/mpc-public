@@ -42,7 +42,7 @@ class TODOArchiveAdapter(ArchiveAdapter):
     # --- conventions (cite the archive docs in the PR) ------------------------
     time_scale = "UTC"  # UTC | TAI | TT
     time_convention = "START"  # START | MID
-    time_format = "isot"  # isot | mjd
+    time_format = "isot"  # isot | mjd | jd (then also set time_zero_jd)
 
     # --- polite use of the archive -------------------------------------------
     rate_limit_per_s: ClassVar[float] = 1.0

@@ -29,7 +29,11 @@ from archcheck.models import (
     SkyRegion,
     TimeWindow,
 )
-from archcheck.timing import start_utc_mjd, utc_mjd_to_isot
+from archcheck.timing import (
+    parse_utc_formatted,
+    start_utc_mjd,
+    utc_mjd_to_isot,
+)
 
 __all__ = [
     "AdapterError",
@@ -440,7 +444,11 @@ class ArchiveAdapter(ABC):
     # every Exposure, so the declaration and the data always agree.
     time_scale: ClassVar[Literal["UTC", "TAI", "TT", "TDB"]]
     time_convention: ClassVar[Literal["START", "MID"]]
-    time_format: ClassVar[Literal["isot", "mjd", "btjd"]] = "isot"
+    time_format: ClassVar[Literal["isot", "mjd", "jd"]] = "isot"
+    # For time_format "jd": the Julian date at which the archive's times are
+    # zero (the FITS JDREF). A per-exposure light-time correction, if the
+    # archive added one, is passed to exposure() as light_time_s.
+    time_zero_jd: ClassVar[float] = 0.0
 
     rate_limit_per_s: ClassVar[float] = 1.0
     # Seconds to wait for one answer. Set it longer for a slow archive.
@@ -603,8 +611,32 @@ class ArchiveAdapter(ABC):
             time_scale=self.time_scale,
             time_convention=self.time_convention,
             time_format=self.time_format,
+            time_zero_jd=self.time_zero_jd,
             **fields,
         )
+
+    def check_start(
+        self, exposure: Exposure, stated_utc: str, fmt: str, tolerance_s: float
+    ) -> None:
+        """Check an exposure's start against a UTC time the archive states elsewhere.
+
+        For example, a file name that contains the start time. A server that
+        returns the wrong file can then be caught. Raise ArchiveAPIError if
+        the start, after the core's own conversion, differs by more than
+        ``tolerance_s``, or if either time cannot be read.
+        """
+        try:
+            stated = parse_utc_formatted(stated_utc, fmt)
+            (start,) = start_utc_mjd([exposure])
+        except ValueError as exc:
+            raise ArchiveAPIError(
+                f"{self.name}: cannot compare the start of {exposure.exposure_id}"
+            ) from exc
+        if not abs(start - stated) * 86400.0 <= tolerance_s:
+            raise ArchiveAPIError(
+                f"{self.name}: {exposure.exposure_id} starts more than"
+                f" {tolerance_s} s from the time the archive states ({stated_utc})"
+            )
 
     @staticmethod
     def utc_isot(mjd_utc: float) -> str:

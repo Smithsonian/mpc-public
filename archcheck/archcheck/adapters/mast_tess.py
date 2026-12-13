@@ -8,8 +8,10 @@ adapter can confirm a match but cannot support rejection.
 from __future__ import annotations
 
 import io
+import math
 import re
-from typing import ClassVar
+from collections.abc import Mapping
+from typing import Any, ClassVar
 
 from astropy.io import fits
 
@@ -92,6 +94,58 @@ def _science_header(primary: fits.Header, image: fits.Header, filename: str) -> 
         raise ValueError("missing TESS release information")
 
 
+_CLOCK_REQUIRED = {
+    "TIMESYS": "TDB",
+    "TIMEREF": "SOLARSYSTEM",
+    "TASSIGN": "SPACECRAFT",
+    "TIMEUNIT": "d",
+    "BJDREFI": 2457000,
+    "BJDREFF": 0.0,
+}
+
+
+def read_clock(image: Mapping[str, Any]) -> tuple[float, float]:
+    """Check the time keywords of one science header. Return (light_time_s, exptime_s).
+
+    TSTART and TSTOP are TDB Julian dates minus 2457000 (BTJD), measured at
+    the spacecraft, to which the pipeline ADDED ``BARYCORR``: the light travel
+    time to the Solar System barycentre, for the direction of the reference
+    pixel (``BTC_PIX1``, ``BTC_PIX2``, one-based), at mid-time. The core
+    subtracts it (``light_time_s``). Checked against JPL Horizons to 1.7 ms
+    (docs/tess-review.md, section 2.1).
+
+    The duration returned is TSTOP - TSTART, so that the core's mid-time is
+    the middle of TSTART and TSTOP. It is NOT TELAPSE: in reprocessed
+    releases the electronics correction moved starts by +31 ms and ends by
+    +11 ms (TESS DRN 30, section 2.1), so TSTOP - TSTART is 20 ms shorter
+    than TELAPSE, which stays nominal. Using TELAPSE would move the mid-time
+    10 ms late. TELAPSE is only a consistency check. EXPOSURE is much
+    shorter (dead time and cosmic-ray rejection) and is not used.
+
+    This reads keywords and subtracts two numbers in the same scale; it
+    converts no time. Raise ValueError if anything is missing or
+    implausible.
+    """
+    for key, value in _CLOCK_REQUIRED.items():
+        if image.get(key) != value:
+            raise ValueError(f"TESS image requires {key} = {value}")
+    try:
+        start, stop, correction, elapsed = (
+            float(image[k]) for k in ("TSTART", "TSTOP", "BARYCORR", "TELAPSE")
+        )
+    except (KeyError, ValueError, TypeError) as exc:
+        raise ValueError("missing or invalid TESS image time") from exc
+    if not all(map(math.isfinite, (start, stop, correction, elapsed))):
+        raise ValueError("non-finite TESS image time")
+    # The light travel time across one astronomical unit is about 499 s.
+    if abs(correction) * 86400 > 600.0:
+        raise ValueError("implausible TESS BARYCORR")
+    span = (stop - start) * 86400
+    if start >= stop or elapsed <= 0 or abs(span - elapsed * 86400) > 1.0:
+        raise ValueError("inconsistent TESS time bounds and TELAPSE")
+    return correction * 86400, span
+
+
 class MastTessAdapter(ArchiveAdapter):
     """Search public SPOC FFIs and retain the release and the native image clock."""
 
@@ -112,7 +166,10 @@ class MastTessAdapter(ArchiveAdapter):
     max_rows_per_query = 100
     server_applies_window = False
     can_reject = False
-    time_format = "btjd"
+    # TSTART is a TDB Julian date minus 2457000 (BTJD), with the barycentric
+    # correction BARYCORR added. See read_clock.
+    time_format = "jd"
+    time_zero_jd = 2457000.0
     time_scale = "TDB"
     time_convention = "START"
 
@@ -134,13 +191,15 @@ class MastTessAdapter(ArchiveAdapter):
             primary = fits.Header.fromfile(buf)
             image = fits.Header.fromfile(buf)
             _science_header(primary, image, filename)
+            light_time_s, exptime_s = read_clock(image)
             # FITS gives one-based pixel centres. The footprint uses zero-based edges.
             fp = image_footprint(image, (43.5, 2091.5, -0.5, 2047.5))
-            return self.exposure(
+            exposure = self.exposure(
                 exposure_id=path,
                 ccd=f"{image['CAMERA']}-{image['CCD']}",
                 time_native=str(image["TSTART"]),
-                exptime_s=float(image["TELAPSE"]) * 86400,
+                exptime_s=exptime_s,
+                light_time_s=light_time_s,
                 coverage=self.area(fp),
                 extra={
                     "url": _ROOT + path,
@@ -158,3 +217,8 @@ class MastTessAdapter(ArchiveAdapter):
             )
         except (KeyError, ValueError, TypeError, OSError, EOFError) as exc:
             raise ArchiveAPIError(f"unusable TESS FFI {path}: {exc}") from exc
+        # The file name holds the start (UTC, to the second). A header from
+        # another file would disagree. The name's clock can differ from the
+        # header by a few seconds (for example in reprocessed releases).
+        self.check_start(exposure, filename[4:17], "%Y%j%H%M%S", 60.0)
+        return exposure

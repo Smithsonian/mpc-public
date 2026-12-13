@@ -2,10 +2,11 @@
 
 import pytest
 
-from archcheck.models import TimeWindow
+from archcheck.adapters.mast_tess import MastTessAdapter, read_clock
+from archcheck.models import Footprint, TimeWindow
 from archcheck.timing import (
+    exposure_times_many,
     parse_utc,
-    tess_ffi_times,
     tess_filename_bounds,
     tess_index_dates,
 )
@@ -55,9 +56,24 @@ S101 = dict(
     ],
 )
 def test_spacecraft_midpoint_and_elapsed_seconds(header, mid, duration):
-    mjd, elapsed = tess_ffi_times(header)
-    assert abs(mjd - parse_utc(mid)) * 86400 < 0.001
-    assert elapsed == pytest.approx(duration, abs=0.001)
+    # The adapter reads the keywords; the generic core removes the stated
+    # light time and converts TDB to UTC. The expected mid-times are the
+    # values of the earlier TESS-specific conversion, unchanged.
+    light_time_s, elapsed = read_clock(header)
+    assert light_time_s == header["BARYCORR"] * 86400
+    # The duration is TSTOP - TSTART, about 20 ms shorter than the nominal
+    # cadence in reprocessed releases (DRN 30, section 2.1).
+    assert elapsed == (header["TSTOP"] - header["TSTART"]) * 86400
+    assert elapsed == pytest.approx(duration, abs=0.05)
+    exposure = MastTessAdapter().exposure(
+        exposure_id="x",
+        time_native=str(header["TSTART"]),
+        exptime_s=elapsed,
+        light_time_s=light_time_s,
+        footprint=Footprint(kind="circle", center=(0.0, 0.0), radius_deg=1.0),
+    )
+    (times,) = exposure_times_many([exposure])
+    assert abs(parse_utc(times.mid_utc) - parse_utc(mid)) * 86400 < 0.001
 
 
 @pytest.mark.parametrize(
@@ -75,12 +91,12 @@ def test_spacecraft_midpoint_and_elapsed_seconds(header, mid, duration):
 )
 def test_bad_image_time_is_an_error(bad):
     with pytest.raises(ValueError):
-        tess_ffi_times(S1 | bad)
+        read_clock(S1 | bad)
 
 
 def test_missing_correction_is_an_error():
     with pytest.raises(ValueError):
-        tess_ffi_times({k: v for k, v in S1.items() if k != "BARYCORR"})
+        read_clock({k: v for k, v in S1.items() if k != "BARYCORR"})
 
 
 def test_filename_search_includes_both_padded_hours():

@@ -82,9 +82,13 @@ def test_juno_at_midnight():
     assert (exp.time_native, exp.time_scale, exp.time_format) == (
         "3274.498956219613",
         "TDB",
-        "btjd",
+        "jd",
     )
-    assert exp.exptime_s == pytest.approx(200, abs=0.001)
+    assert exp.time_zero_jd == 2457000.0
+    # The barycentric correction is stated, in seconds, for the core to remove.
+    assert exp.light_time_s == exp.extra["clock"]["BARYCORR"] * 86400
+    # TSTOP - TSTART, 20 ms shorter than the nominal 200 s (DRN 30, section 2.1).
+    assert exp.exptime_s == pytest.approx(199.980, abs=0.001)
     assert (exp.extra["ffiindex"], exp.extra["data_rel"], exp.extra["dquality"]) == (
         884322,
         102,
