@@ -367,3 +367,49 @@ def test_result_json_round_trip():
     r = one(checker([EXPOSURE])[0], MID)
     again = ObservationResult.model_validate(json.loads(r.model_dump_json()))
     assert again == r
+
+
+# ------------------------------------------------------- superseded releases
+# README.md rule 17. The archive replaced an image whose time was 2 s late:
+# the current release has mid-time 09:58:40, the superseded one 09:58:42.
+CURRENT_FIXED = mid_exposure(
+    "archive", "2017-08-16T09:58:40.000", CENTER, 1.1, 90.0, eid="new"
+)
+OLD = mid_exposure("archive", MID, CENTER, 1.1, 90.0, eid="old").model_copy(
+    update={"superseded": True, "superseded_by": "new"}
+)
+
+
+def test_a_superseded_time_is_explained_not_rejected():
+    r = one(checker([CURRENT_FIXED, OLD])[0], MID)
+    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.SUPERSEDED_TIME)
+    assert r.match.exposure.exposure_id == "old"
+    assert r.corrected_mid_utc == "2017-08-16T09:58:40.000"
+    assert "-2.000 s from the reported time" in r.hint
+
+
+def test_the_current_release_still_passes_its_own_time():
+    r = one(checker([CURRENT_FIXED, OLD])[0], "2017-08-16T09:58:40.000")
+    assert (r.decision, r.reason) == (Decision.PASS, Reason.MID_MATCH)
+    assert r.match.exposure.exposure_id == "new"
+    assert r.corrected_mid_utc is None
+
+
+def test_a_superseded_exposure_alone_never_passes():
+    r = one(checker([OLD.model_copy(update={"superseded_by": None})])[0], MID)
+    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.SUPERSEDED_TIME)
+    assert r.corrected_mid_utc is None
+    assert "current release of this image was not found" in r.hint
+
+
+def test_a_superseded_exposure_never_changes_another_result():
+    # Its start matches, not its mid-time: the current release decides alone.
+    r = one(checker([CURRENT_FIXED, OLD])[0], START)
+    assert (r.decision, r.reason) == (Decision.REJECT, Reason.TIME_MISMATCH)
+    assert r.match.exposure.exposure_id == "new"
+
+
+def test_a_fallback_cannot_confirm_with_a_superseded_exposure():
+    old_fb = FB_EXPOSURE.model_copy(update={"superseded": True})
+    r = one(down_with_fallback([old_fb]), MID)
+    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.SOURCE_DOWN)

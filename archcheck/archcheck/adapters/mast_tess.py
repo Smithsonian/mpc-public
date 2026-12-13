@@ -11,6 +11,7 @@ import io
 import math
 import re
 from collections.abc import Mapping
+from datetime import datetime
 from typing import Any, ClassVar
 
 from astropy.io import fits
@@ -39,14 +40,27 @@ _CLOCK = (
 )
 
 
+# Sectors whose first release MAST still serves, in s00NN_original/, after
+# reprocessing (checked at archive.stsci.edu on 2026-12-12; there is no
+# s0007_original). Their first-release times were about 2 s late (TESS DRN 27,
+# 30, 42). These files are read only to explain a mismatch: README.md rule 17.
+ORIGINAL_SECTORS = frozenset({1, 2, 3, 4, 5, 6, *range(8, 20)})
+_LISTED = re.compile(
+    r'href="(tess[0-9]{13}-s[0-9]{4}-[1-4]-[1-4]-[0-9]{4}-s_ffi[cr]\.fits)"'
+)
+# Two names for the same image differ by a few seconds (015943 and 015942).
+# Images in these sectors are 1800 s apart.
+_SAME_IMAGE_S = 60.0
+
+
 def ffi_path(filename: str, *, original: bool = False) -> str:
     """Build a relative path at MAST from a calibrated SPOC file name."""
     m = _NAME.fullmatch(filename)
     if m is None:
         raise ValueError("expected a SPOC calibrated TESS FFI basename")
     year, day, sector, camera, ccd, _ = m.groups()
-    if original and sector != "0001":
-        raise ValueError("only the original Sector 1 release has been tested")
+    if original and int(sector) not in ORIGINAL_SECTORS:
+        raise ValueError(f"MAST has no original release of sector {int(sector)}")
     directory = f"s{sector}" + ("_original" if original else "")
     return f"{directory}/{year}/{day}/{camera}-{ccd}/{filename}"
 
@@ -146,6 +160,16 @@ def read_clock(image: Mapping[str, Any]) -> tuple[float, float]:
     return correction * 86400, span
 
 
+def _same_image(a: str, b: str) -> bool:
+    """True if two FFI names start within a minute of each other (UTC name stamps).
+
+    This compares file names only. The times themselves are converted by the
+    core.
+    """
+    ta, tb = (datetime.strptime(n[4:17], "%Y%j%H%M%S") for n in (a, b))
+    return abs((ta - tb).total_seconds()) <= _SAME_IMAGE_S
+
+
 class MastTessAdapter(ArchiveAdapter):
     """Search public SPOC FFIs and retain the release and the native image clock."""
 
@@ -173,18 +197,58 @@ class MastTessAdapter(ArchiveAdapter):
     time_scale = "TDB"
     time_convention = "START"
 
-    def _query(self, obscode: str, window: TimeWindow, region: SkyRegion) -> list[str]:
-        return tess_candidates(self.http, window, region)
+    def _query(
+        self, obscode: str, window: TimeWindow, region: SkyRegion
+    ) -> list[tuple[str, str | None]]:
+        """List candidate images: current ones, then any superseded originals.
 
-    def _exposure(self, row: str, obscode: str, region: SkyRegion) -> Exposure:
-        return self.read_ffi(row)
+        Rows are (file name, None) for the current release, and (original file
+        name, current exposure_id) for an image from a superseded release.
+        """
+        current = tess_candidates(self.http, window, region)
+        rows: list[tuple[str, str | None]] = [(name, None) for name in current]
+        listings: dict[str, list[str]] = {}
+        for name in current:
+            if int(name[19:23]) not in ORIGINAL_SECTORS:
+                continue
+            folder = ffi_path(name, original=True).rsplit("/", 1)[0]
+            if folder not in listings:
+                listings[folder] = self._original_names(folder, name)
+            same = [old for old in listings[folder] if _same_image(old, name)]
+            if len(same) > 1:
+                raise ArchiveAPIError(f"two original TESS images match {name}")
+            rows += [(old, ffi_path(name)) for old in same]
+        return rows
 
-    def read_ffi(self, filename: str, *, original: bool = False) -> Exposure:
-        """Read one named FFI, optionally from the original Sector 1 directory.
+    def _original_names(self, folder: str, current: str) -> list[str]:
+        """List the calibrated images in one original-release directory."""
+        html = self.http.request_text("GET", f"{_ROOT}{folder}/")
+        names = _LISTED.findall(html)
+        detector = current[18:-9]  # "sNNNN-C-D-CCCC-s_": sector, detector, config
+        if any(n[18:-9] != detector for n in names):
+            raise ArchiveAPIError(f"unexpected file in the TESS listing {folder}")
+        return sorted(n for n in names if n.endswith("_ffic.fits"))
 
-        Use exposure_times_many to interpret its clock. A named file can be
+    def _exposure(
+        self, row: tuple[str, str | None], obscode: str, region: SkyRegion
+    ) -> Exposure:
+        name, current = row
+        if current is None:
+            return self.read_ffi(name)
+        return self.read_ffi(name, original=True, superseded_by=current)
+
+    def read_ffi(
+        self, filename: str, *, original: bool = False, superseded_by: str | None = None
+    ) -> Exposure:
+        """Read one named FFI, from the current or the original release.
+
+        An original-release image is marked ``superseded`` (README.md rule
+        17); ``superseded_by`` names its current version. Use
+        exposure_times_many to interpret its clock. A named file can be
         inspected independently of the sector and product search services.
         """
+        if superseded_by is not None and not original:
+            raise ValueError("only an original-release image is superseded")
         path = ffi_path(filename, original=original)
         buf = io.BytesIO(self.http.request_range(_ROOT + path, 0, _HEADER_BYTES))
         try:
@@ -200,6 +264,8 @@ class MastTessAdapter(ArchiveAdapter):
                 time_native=str(image["TSTART"]),
                 exptime_s=exptime_s,
                 light_time_s=light_time_s,
+                superseded=original,
+                superseded_by=superseded_by,
                 coverage=self.area(fp),
                 extra={
                     "url": _ROOT + path,

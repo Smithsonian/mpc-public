@@ -6,13 +6,12 @@ from conftest import (
     FakeResponse,
     FakeTransport,
     all_active,
-    exposure_times,
     make_client,
 )
 
 from archcheck import Checker, Decision, Reason, make_tracklet
 from archcheck.adapters.base import ArchiveAPIError
-from archcheck.adapters.mast_tess import MastTessAdapter
+from archcheck.adapters.mast_tess import MastTessAdapter, ffi_path
 from archcheck.footprint import ImageProjectionError, image_pixel
 from archcheck.models import ObservationResult, TimeMatch
 
@@ -107,21 +106,74 @@ def test_juno_at_midnight():
     )
 
 
-def test_release_difference_never_rejects_the_report():
-    queue = responses(
-        "paolicchi.json", "schedule.csv", "paolicchi.xml", "paolicchi_next.xml"
-    )
-    checker = trial([*queue, header("dr42"), header("dr1")])
+ORIGINAL_LISTING = "original_s0001_223_1-1.html"
+
+
+def paolicchi_search(listing=None):
+    listing = listing or (DIR / ORIGINAL_LISTING).read_text()
+    return [
+        *responses(
+            "paolicchi.json", "schedule.csv", "paolicchi.xml", "paolicchi_next.xml"
+        ),
+        FakeResponse(200, raw_text=listing),
+        header("dr42"),
+        header("dr1"),
+    ]
+
+
+def test_superseded_release_gives_the_corrected_time():
+    # README.md rule 17. The published report matches the original Sector 1
+    # release (data release 1), whose times NASA later corrected by about
+    # -2 s. Release 42 gives the corrected mid-time. The result says so and
+    # carries the corrected time; it neither passes nor rejects.
+    checker = trial(paolicchi_search())
     r = checker.check_observation("C57", *PAO)
+    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.SUPERSEDED_TIME)
+    old = r.match.exposure
+    assert old.exposure_id == f"s0001_original/2018/223/1-1/{LEGACY}"
+    assert old.superseded and old.superseded_by == f"s0001/2018/223/1-1/{LEGACY}"
+    assert (old.extra["data_rel"], old.extra["ffiindex"]) == (1, None)
+    assert r.match.time_match is TimeMatch.MID
+    assert r.match.mid_utc == "2018-08-11T06:14:42.148"
+    assert r.corrected_mid_utc == "2018-08-11T06:14:40.170"
+    assert "-1.977 s from the reported time" in r.hint
+    requests = checker.adapters["mast_tess"].http.transport.requests
+    assert requests[4]["url"].endswith("/s0001_original/2018/223/1-1/")
+
+
+def test_without_the_original_image_the_result_is_inconclusive():
+    text = (DIR / ORIGINAL_LISTING).read_text()
+    listing = "\n".join(line for line in text.splitlines() if "055942" not in line)
+    queue = paolicchi_search(listing)
+    del queue[-1]  # no original header is read
+    r = trial(queue).check_observation("C57", *PAO)
     assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.INCONCLUSIVE)
     assert r.match.time_match is TimeMatch.IN_WINDOW
     assert r.match.exposure.extra["data_rel"] == 42
-    assert r.match.mid_utc == "2018-08-11T06:14:40.170"
     assert r.match.offset_from_mid_s == pytest.approx(1.977, abs=0.001)
-    old = checker.adapters["mast_tess"].read_ffi(LEGACY, original=True)
-    assert old.exposure_id == f"s0001_original/2018/223/1-1/{LEGACY}"
-    assert (old.extra["data_rel"], old.extra["ffiindex"]) == (1, None)
-    assert exposure_times(old).mid_utc == "2018-08-11T06:14:42.148"
+    assert r.corrected_mid_utc is None
+
+
+def test_two_original_images_for_one_current_image_is_an_error():
+    extra = 'href="tess2018223060000-s0001-1-1-0120-s_ffic.fits"'
+    listing = (DIR / ORIGINAL_LISTING).read_text() + extra
+    r = trial(paolicchi_search(listing)).check_observation("C57", *PAO)
+    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.API_ERROR)
+
+
+def test_an_unexpected_file_in_the_original_listing_is_an_error():
+    extra = 'href="tess2018223060000-s0001-1-2-0120-s_ffic.fits"'
+    listing = (DIR / ORIGINAL_LISTING).read_text() + extra
+    r = trial(paolicchi_search(listing)).check_observation("C57", *PAO)
+    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.API_ERROR)
+
+
+def test_original_releases_exist_only_for_listed_sectors():
+    with pytest.raises(ValueError):
+        ffi_path("tess2018352015942-s0007-1-1-0120-s_ffic.fits", original=True)
+    assert ffi_path(
+        "tess2019357164649-s0019-1-1-0153-s_ffic.fits", original=True
+    ).startswith("s0019_original/")
 
 
 def test_batch_matches_individual_results_in_both_orders():
