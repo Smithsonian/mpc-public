@@ -27,8 +27,9 @@ Rules that hold throughout:
    the MPC wants the correct time. The current (corrected) release is the
    reference; a report that matches only the first release gives
    UNVERIFIED / SUPERSEDED_TIME with the corrected mid-time (README.md rule
-   17). Implemented. Next: run it over all C57 observations of Sectors
-   1-19, so that the MPC can correct their times.
+   17). Implemented. The existing C57 data in the MPC are investigated
+   separately, and with care, in MPC Jira MPC-3915; no bulk run and no
+   correction until that ticket says so.
 2. **Required submission fields.** Should C57 submissions quote the FFI
    file name and data release (for example in ADES `notes` or a new
    field)? With them, Part A needs no search.
