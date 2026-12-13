@@ -138,6 +138,11 @@ TESS (C57):
       ticket says so. Note from it: the error is expected to depend on the
       camera (about 0.5-2 s), so some late reports may still PASS within
       the 1 s tolerance; how to treat them is a policy question there.
+      Validation A1 (docs/tess-validation.md) found, from Sector 20 on:
+      every sampled Sector 71-73 report is the image start (100 s early),
+      and Sector 45 CCD 4-3 and Sector 50 CCD 1-4 are 69.18 s late (TT as
+      UTC). Add these to MPC-3915. Decide whether a confident START_TIME
+      or TT match should give a corrected time, like SUPERSEDED_TIME.
       Identify the submitted product.
       Measure index completeness at edges, in gaps and for recent sectors.
       Review the disclosure of search coordinates to TESScut and the cost

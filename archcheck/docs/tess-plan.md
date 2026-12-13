@@ -1,7 +1,8 @@
 # TESS research and validation plan
 
-**MPC observatory code C57 · updated 12 December 2026 after the
-[independent review](tess-review.md)**
+**MPC observatory code C57 · updated 13 December 2026 after the
+[independent review](tess-review.md) and the first
+[validation step](tess-validation.md)**
 
 The aim is to check an ordinary observation in one archived TESS
 full-frame image (FFI). Part A asks whether the reported time and position
@@ -39,16 +40,16 @@ Rules that hold throughout:
 
 ## 2. Part A: validation before any use
 
-1. **Independent positives in correct releases.** Find real C57 reports
-   from Sector 20 or later, which were correct when first released. Check
-   that each matches an image mid-time within 1 s, on the right CCD.
-   The usage example (Juno) is not independent: its "reported" time came
-   from the code.
-2. **Original releases.** Extend the search to `s00NN_original` for
-   Sectors 1-6 and 8-19. For a sample of reports in each of these sectors,
-   measure report − original and report − reprocessed. Confirm that the
-   difference matches the documented corrections, camera by camera
-   (0 to 1.5 s camera offsets for Sectors 1-18).
+1. **Independent positives in correct releases. DONE 13 December 2026**
+   ([record](tess-validation.md#a1-independent-positives-sector-20-on-13-december-2026)).
+   157 of 191 sampled reports (Sectors 22-73) pass within 2.2 ms. The other
+   34 are wrong times that the adapter identified: every Sector 71-73
+   report is the image start (100 s early), and two batches (Sector 45 CCD
+   4-3, Sector 50 CCD 1-4) are 69.18 s late (TT given as UTC). Still thin:
+   the 1800 s era (12 reports, camera 1) and other submitters.
+2. **Original releases.** The search of `s00NN_original` for Sectors 1-6
+   and 8-19 is built (README rule 17). Measuring the reports of these
+   sectors, camera by camera, is part of MPC Jira MPC-3915.
 3. **Coverage near edges.** For known stars near CCD edges and corners,
    compare the WCS position with the catalogue position. Measure the WCS
    error as a function of position on the CCD, and choose an edge margin.
