@@ -9,7 +9,9 @@ memory. The overbroad detector list is a test of the request limit.
   https://mast.stsci.edu/tesscut/api/v0.1/sector with `radius=0.01d` and
   (ra, dec) in degrees of (162.597211171, 0.249182324), (325.34599, −42.50835)
   and (180, 0). The last position has no matching sector in the Juno
-  window. `bad_query.json` is the HTTP 400 response with `ra=325.34599`
+  window. The adapter now asks with the region's radius plus 0.1 degree
+  (0.10d for a single position; validation A2). The replay does not depend on the
+  radius, and `tests/unit/test_tess_index.py` checks the radius it sends. `bad_query.json` is the HTTP 400 response with `ra=325.34599`
   and `dec=bad`.
 * `schedule.csv` comes from https://tess.mit.edu/public/files/TESS_FFI_observation_times.csv.
   The recorded end date in 1971 for orbit 60 is in the source. The index
