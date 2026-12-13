@@ -101,3 +101,21 @@ def test_invalid_position_refused_before_network():
     with pytest.raises(ValueError, match="ICRS"):
         measure_ffi(NAME, float("nan"), 0, http=http)
     assert http.n_requests == 0
+
+
+def test_a_superseded_exposure_is_measured_in_its_own_file():
+    # README.md rule 17: an image from an original release is re-read from
+    # that release (not from the current one) before any pixels are used.
+    urls = []
+
+    def transport(method, url, **kwargs):
+        urls.append(url)
+        body = (CASSETTES / "mast_tess/dr1.fits.header").read_bytes()
+        return FakeResponse(206, body, {"Content-Range": "bytes 0-23039/35547840"})
+
+    legacy = "tess2018223055942-s0001-1-1-0120-s_ffic.fits"
+    old = MastTessAdapter(make_client(transport)).read_ffi(legacy, original=True)
+    assert old.superseded
+    with pytest.raises(ArchiveAPIError):  # the next range is not recorded
+        measure_ffi(old, 325.34599, -42.50835, http=make_client(transport))
+    assert all("/s0001_original/" in url for url in urls)

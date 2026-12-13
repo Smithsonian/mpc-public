@@ -105,9 +105,7 @@ def measure_ffi(
         if product.archive != adapter.name or original:
             raise ValueError("supply a TESS exposure without a release override")
         name = product.exposure_id.rsplit("/", 1)[-1]
-        exp = adapter.read_ffi(
-            name, original=product.exposure_id.startswith("s0001_original/")
-        )
+        exp = adapter.read_ffi(name, original=product.superseded)
         if exp.exposure_id != product.exposure_id or any(
             exp.extra[k] != product.extra.get(k)
             for k in ("data_rel", "procver", "checksum")
