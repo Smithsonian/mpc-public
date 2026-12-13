@@ -4,7 +4,7 @@ Please follow the following steps to submit archival observations to the MPC.
 If you have any questions, [contact the MPC Helpdesk](https://mpc-service.atlassian.net/servicedesk/customer/portals). 
 
 !!! warning
-    <p><strong>As of <span id="today"></span>, the Minor Planet Center (MPC) is processing observations from publicly available archives only when they come from submitters the MPC has verified. The MPC handles submitter verification directly. Review by the [Singletons and Archival Observations Committee (SARC)](../archival-submissions/sarc.md) does not satisfy this requirement.</strong></p>
+    <p><strong>As of December 11, 2026, the Minor Planet Center (MPC) is processing observations from publicly available archives only when they come from submitters the MPC has verified. The MPC handles submitter verification directly. Review by the [Singletons and Archival Observations Committee (SARC)](../archival-submissions/sarc.md) does not satisfy this requirement.</strong></p>
 
     <p>The growing use of AI tools to search archival images for minor planets has increased the volume of submissions requiring review. The MPC is developing tools to automate validation. In the meantime, each submission from a verified submitter still requires careful review.</p>
 
