@@ -251,12 +251,13 @@ other edge is listed to within 0.5 px.
   2026-12-09).
 - The search took 12.3 s per check (median), about the same as A1.
 
-### Open decisions (not yet changed)
+### Changes made because of this step (agreed 13 December 2026)
 
-1. **Row-1 edge.** Ask TESScut with a larger radius (0.05° at least;
-   0.1° gives margin) and let the image WCS decide whether the position is
-   on the CCD, as it already does. A larger radius may list more CCDs, so
-   the cap of 12 listings must be checked.
+1. **Row-1 edge.** TESScut is now asked with 0.1° more radius than the
+   region (0.10° for one position). The image WCS, not TESScut, still
+   decides whether the position is on the CCD. A larger radius can list
+   more CCDs; the cap of 12 listings is unchanged, and reaching it gives
+   UNVERIFIED, never a rejection.
 2. **Images without a WCS.** Today one such image makes the whole search
    API_ERROR. Proposal: treat it as an image whose footprint is unknown.
    It matters only if the reported time falls in it; then the result is

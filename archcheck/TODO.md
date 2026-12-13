@@ -145,9 +145,8 @@ TESS (C57):
       1-4 are 69.18 s late (TT as UTC); how far that extends is not known. Added to MPC-3915. Decided 2026-12-13: such wrong times are
       rejected, with the correct time in the hint, even by TESScut.
       Identify the submitted product.
-      Validation A2 (search completeness) is done. To decide: a larger
-      TESScut radius (row 1 is missed up to 8 px inside), and how to treat
-      images without a sky WCS (today they make the search API_ERROR).
+      Validation A2 (search completeness) is done. TESScut is now asked
+      with 0.1 degree more radius (row 1 was missed up to 8 px inside).
       Review the disclosure of search coordinates to TESScut and the cost
       of repeated header reads. Keep the trial confirmation-only. Validate
       the optional observer comparison independently of the image match.

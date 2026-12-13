@@ -24,6 +24,11 @@ _BUCKET = "https://stpubdata.s3.amazonaws.com/"
 _NS = "{http://s3.amazonaws.com/doc/2006-03-01/}"
 _MAX_KEYS = 100
 _MAX_LISTINGS = 12
+# TESScut's detector outlines end up to 8 px (about 0.05 degree) short of
+# row 1 of each CCD; every other edge is within 0.5 px (validation A2,
+# docs/tess-validation.md). Ask with this much extra radius. The image WCS,
+# not TESScut, decides whether the position is on the CCD.
+_TESSCUT_PAD_DEG = 0.1
 _HOSTS = frozenset({"mast.stsci.edu", "tess.mit.edu", "stpubdata.s3.amazonaws.com"})
 
 
@@ -84,8 +89,14 @@ def tess_candidates(
 
 
 def _detectors(http: HttpClient, region: SkyRegion) -> set[tuple[str, str]]:
-    """Find sector and camera-CCD pairs. Round the search radius outwards."""
-    radius = max(1, math.ceil(region.radius_deg * 100)) / 100
+    """Find sector and camera-CCD pairs that may hold the region.
+
+    The radius is the region's plus _TESSCUT_PAD_DEG, rounded up to 0.01
+    degree. A larger radius can list a detector that does not hold the
+    position; the header WCS then excludes it.
+    """
+    # round() removes float noise, so that 0.1 degree gives 10, not 11.
+    radius = math.ceil(round((region.radius_deg + _TESSCUT_PAD_DEG) * 100, 6)) / 100
     params = {"ra": region.ra_deg, "dec": region.dec_deg, "radius": f"{radius:.2f}d"}
     body = http.request_json("GET", _SECTORS, params=params)
     if not isinstance(body, dict) or not isinstance(body.get("results"), list):
