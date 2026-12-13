@@ -68,25 +68,64 @@ Rules that hold throughout:
 6. **Batches.** The same reports, alone and in batches, in both orders,
    give the same results (already tested offline; repeat live).
 
-## 3. Part B: method development
+## 3. Parts B and C: method development
 
-1. **Motion check first.** From the submitted tracklet only (never an
-   ephemeris: archcheck must work for new objects, which have none),
-   compute the motion during `TELAPSE`. If it is more than a fraction of a
-   pixel (to be measured, for example 0.2 pixel), the source is not a
-   point source: report "trailed", and do not fit a point source.
-2. **Remove the stationary sky.** For the same sky position, take images
-   from nearby times when the object has moved away (at least 3 pixels).
-   Use their median as the model of stars and background, and fit only the
-   difference. In this review this turned Paolicchi from an ambiguous fit
-   (χ²/dof ≈ 290 on every day) into a clear result: −44 ± 1 e/s without the
-   asteroid and +130 ± 1 e/s with it.
-3. **Continuous position.** Interpolate the PRF between its 1/9-pixel
+**Inputs (decided 13 December 2026).** The checks use only what was
+reported: the time, the position, and, if the submission has one, the
+submitter's own tracklet (its other positions and times). They never use
+the object's designation, never look up an orbit or an ephemeris for it,
+and never assume a rate of motion. (An ephemeris lookup would also send the
+designation to an outside service.) The ephemeris predictions in this
+review were used only to choose test cases, never inside a check.
+
+**Part B: is there signal at (RA, Dec) in this image?** Measured on the
+image itself. Nothing is subtracted, so nothing can remove the object's own
+signal.
+
+1. **Motion during the exposure, only when it is known.** If the tracklet
+   gives a rate, compute the motion during `TSTOP - TSTART`. Above a limit
+   to be measured (perhaps 0.2 pixel), report "trailed" and do not fit a
+   point source. With no tracklet the motion is unknown: say so, and fit,
+   but flag that the point-source shape is an assumption.
+2. **Continuous position.** Interpolate the PRF between its 1/9-pixel
    samples and fit the position continuously. A bright source half-way
    between samples now gives χ²/dof of about 280 from this alone.
-4. **Honest errors.** Estimate errors from the scatter of the difference
-   images at blank positions near the target, not only from the pipeline's
-   uncertainty image.
+3. **Report, do not decide.** A flux and its formal error, and the fit
+   diagnostics. Stars in the stamp dominate the χ² (Paolicchi: about 270 on
+   every day, with or without the asteroid), so the formal S/N is not a
+   detection probability.
+
+**Part C: is the signal at (RA, Dec) transient?** For the same sky
+position, measure the flux in every image of the same sector and camera
+(a light curve at a fixed position, not following any object).
+
+1. **Classify the light curve; never subtract a guess.** No reference
+   image is assumed to be free of the object. The answer is one of:
+   - *transient*: the flux in the reported image is significantly above
+     the level in images far from it in time, and that level is steady
+     (Paolicchi: +130 ± 1 e/s against −44 ± 1 e/s on other days);
+   - *not shown to be transient*: the same flux is present across the
+     sector. A static star explains this, and so does a slow object that
+     stays in one pixel for days (a distant TNO near its stationary point).
+     This is never evidence against the observation;
+   - *undetermined*: too few images, data gaps, quality flags, or a
+     variable level (a variable star, scattered light, or a slow object
+     moving through).
+2. **Use the tracklet only to help, never to decide.** If the tracklet
+   shows that the object was more than a few pixels away at some times,
+   those images make the best comparison. Without a tracklet, compare with
+   the images furthest away in time, and use the shape of the light curve.
+3. **Honest errors.** Estimate the scatter from the light curve itself, and
+   from nearby blank positions, not only from the pipeline's uncertainty
+   image.
+4. **Optional corroboration.** A catalogue star (for example Gaia) at the
+   position explains a constant signal. It is recorded, not used to decide.
+
+Practical note: a single TESS image reaches only about magnitude 17-18
+(an estimate, not checked in this review), so most TNOs are too faint to be
+seen in one image. TESS reports of TNOs
+will usually come from stacking images, which is out of scope. The TNO
+case still matters for the rules above, which must be safe for any object.
 
 ## 4. Part B: validation study
 
