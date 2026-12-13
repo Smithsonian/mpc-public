@@ -62,7 +62,8 @@ Rules that hold throughout:
 
 ## 3. Part B: method development
 
-1. **Motion check first.** From the ephemeris or the submitted tracklet,
+1. **Motion check first.** From the submitted tracklet only (never an
+   ephemeris: archcheck must work for new objects, which have none),
    compute the motion during `TELAPSE`. If it is more than a fraction of a
    pixel (to be measured, for example 0.2 pixel), the source is not a
    point source: report "trailed", and do not fit a point source.
