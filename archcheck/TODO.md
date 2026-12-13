@@ -141,6 +141,37 @@ NOIRLab Astro Data Archive and Data Lab:
       API_ERROR results to a person.
 - [ ] Before any REJECT is acted on, run each adapter over known-good
       submissions and measure how often it wrongly rejects (2026-12-12).
+- [ ] Large batches when no detection catalogue exists (2026-12-13). Checks
+      that search an archive's exposures are slow. In a TESS (C57) trial
+      (adapter not yet in a pull request), each observation took about 12.5 s
+      (median; up to 74 s), almost all of it in HTTP requests: a search for
+      the detectors that cover the position, file listings, and a header read
+      for each candidate image. At that rate, 100,000 observations take about
+      two weeks, and the published C57 observations of only 40 asteroids
+      number 101,711. Running many checks at once does not solve this, because
+      archives limit request rates (the TESS adapter allows 2 per second). A
+      detection-catalogue source, asked by detection ID (for example the Rubin
+      PPDB), is far cheaper. Questions to decide before a large batch arrives
+      from an archive without such a catalogue:
+      - Read each image once per batch. Many observations in a batch fall
+        on the same images, so group the work by image, not only by
+        tracklet, night and field.
+      - Keep image metadata between runs (a persistent cache keyed on
+        exposure ID and data release, section 6), so that later batches
+        and repeated checks do not ask again.
+      - Where an archive publishes a complete index (for example the TESS
+        per-sector file lists), download it once instead of searching for
+        each observation.
+      - Run checks in the background, outside the time-critical path, with
+        a priority order (for example NEOCP data first) and a request
+        budget for each archive.
+      - For a very large batch, check a random sample first, and the rest
+        only if the sample finds problems. This is MPC policy: until they
+        are checked, the other observations would be accepted or held.
+      - Ask large submitters to include the image name and data release
+        with each observation (this removes the search), and ask archives
+        for detection catalogues.
+      - Agree request rates with each archive before heavy use.
 
 ## 6. Later work
 
