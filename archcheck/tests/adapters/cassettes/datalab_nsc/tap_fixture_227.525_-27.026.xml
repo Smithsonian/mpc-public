@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VOTABLE xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+xsi:noNamespaceSchemaLocation="xmlns:http://www.ivoa.net/xml/VOTable-1.2.xsd" version="1.2">
+<RESOURCE type="results">
+<DESCRIPTION>DALServer TAP Query</DESCRIPTION>
+<INFO name="QUERY_STATUS" value="OK"/>
+<INFO name="QUERY" value="SELECT access_url, s_ra, s_dec, ra1, dec1, ra2, dec2, ra3, dec3, ra4, dec4, date_obs, exptime, prodtype FROM ivoa_nsc_dr2.siav1 WHERE prodtype = 'image' AND mjd_obs BETWEEN 56775.32513234588 AND 56775.33904438292 AND s_dec BETWEEN -27.226013823449264 AND -26.826013823449266 AND s_ra BETWEEN 227.30024245634888 AND 227.7500805864857"/>
+<INFO name="TableRows" value="9"/>
+<TABLE>
+<FIELD ID="access_url" name="access_url" datatype="char" ucd="meta.ref.url" arraysize="255">
+<DESCRIPTION>URL used to access (download) dataset</DESCRIPTION>
+</FIELD>
+<FIELD ID="s_ra" name="s_ra" datatype="double" ucd="pos.eq.ra" unit="deg">
+<DESCRIPTION>Central Spatial Position in ICRS Right ascension</DESCRIPTION>
+</FIELD>
+<FIELD ID="s_dec" name="s_dec" datatype="double" ucd="pos.eq.dec" unit="deg">
+<DESCRIPTION>Central Spatial Position in ICRS Declination </DESCRIPTION>
+</FIELD>
+<FIELD ID="ra1" name="ra1" datatype="double">
+<DESCRIPTION>Lower-left RA (ICRS) position of image</DESCRIPTION>
+</FIELD>
+<FIELD ID="dec1" name="dec1" datatype="double">
+<DESCRIPTION>Lower-left Dec (ICRS) position of image</DESCRIPTION>
+</FIELD>
+<FIELD ID="ra2" name="ra2" datatype="double">
+<DESCRIPTION>Lower-right RA (ICRS) position of image</DESCRIPTION>
+</FIELD>
+<FIELD ID="dec2" name="dec2" datatype="double">
+<DESCRIPTION>Lower-right Dec (ICRS) position of image</DESCRIPTION>
+</FIELD>
+<FIELD ID="ra3" name="ra3" datatype="double">
+<DESCRIPTION>Upper-right RA (ICRS) position of image</DESCRIPTION>
+</FIELD>
+<FIELD ID="dec3" name="dec3" datatype="double">
+<DESCRIPTION>Upper-right Dec (ICRS) position of image</DESCRIPTION>
+</FIELD>
+<FIELD ID="ra4" name="ra4" datatype="double">
+<DESCRIPTION>Upper-left RA (ICRS) position of image</DESCRIPTION>
+</FIELD>
+<FIELD ID="dec4" name="dec4" datatype="double">
+<DESCRIPTION>Upper-left Dec (ICRS) position of image</DESCRIPTION>
+</FIELD>
+<FIELD ID="date_obs" name="date_obs" datatype="char" arraysize="32">
+<DESCRIPTION>Date of observation</DESCRIPTION>
+</FIELD>
+<FIELD ID="exptime" name="exptime" datatype="float" unit="sec">
+<DESCRIPTION>Exposure time</DESCRIPTION>
+</FIELD>
+<FIELD ID="prodtype" name="prodtype" datatype="char" arraysize="20">
+<DESCRIPTION>Product type (image, dqmask, expmap, etc)</DESCRIPTION>
+</FIELD>
+<DATA>
+<TABLEDATA>
+<TR><TD>https://datalab.noirlab.edu/svc/cutout?col=nsc_dr2&amp;siaRef=c4d_140428_080440_ooi_VR_v1.fits.fz&amp;extn=33</TD><TD>227.641</TD><TD>-27.2057</TD><TD>227.473</TD><TD>-27.13</TD><TD>227.472</TD><TD>-27.2797</TD><TD>227.809</TD><TD>-27.2813</TD><TD>227.81</TD><TD>-27.1316</TD><TD>2014-04-28T08:03:00.841877</TD><TD>40</TD><TD>image</TD></TR>
+<TR><TD>https://datalab.noirlab.edu/svc/cutout?col=nsc_dr2&amp;siaRef=c4d_140428_080931_ooi_VR_v1.fits.fz&amp;extn=33</TD><TD>227.641</TD><TD>-27.205</TD><TD>227.473</TD><TD>-27.1294</TD><TD>227.472</TD><TD>-27.2791</TD><TD>227.809</TD><TD>-27.2807</TD><TD>227.81</TD><TD>-27.1309</TD><TD>2014-04-28T08:07:52.434684</TD><TD>40</TD><TD>image</TD></TR>
+<TR><TD>https://datalab.noirlab.edu/svc/cutout?col=nsc_dr2&amp;siaRef=c4d_140428_075947_ooi_VR_v1.fits.fz&amp;extn=33</TD><TD>227.641</TD><TD>-27.2041</TD><TD>227.473</TD><TD>-27.1285</TD><TD>227.472</TD><TD>-27.2781</TD><TD>227.809</TD><TD>-27.2798</TD><TD>227.81</TD><TD>-27.13</TD><TD>2014-04-28T07:58:04.506088</TD><TD>40</TD><TD>image</TD></TR>
+<TR><TD>https://datalab.noirlab.edu/svc/cutout?col=nsc_dr2&amp;siaRef=c4d_140428_080440_ooi_VR_v1.fits.fz&amp;extn=19</TD><TD>227.469</TD><TD>-26.8755</TD><TD>227.302</TD><TD>-26.7998</TD><TD>227.3</TD><TD>-26.9493</TD><TD>227.636</TD><TD>-26.9512</TD><TD>227.637</TD><TD>-26.8015</TD><TD>2014-04-28T08:03:00.841877</TD><TD>40</TD><TD>image</TD></TR>
+<TR><TD>https://datalab.noirlab.edu/svc/cutout?col=nsc_dr2&amp;siaRef=c4d_140428_080931_ooi_VR_v1.fits.fz&amp;extn=19</TD><TD>227.469</TD><TD>-26.8748</TD><TD>227.302</TD><TD>-26.7991</TD><TD>227.301</TD><TD>-26.9486</TD><TD>227.636</TD><TD>-26.9505</TD><TD>227.637</TD><TD>-26.8009</TD><TD>2014-04-28T08:07:52.434684</TD><TD>40</TD><TD>image</TD></TR>
+<TR><TD>https://datalab.noirlab.edu/svc/cutout?col=nsc_dr2&amp;siaRef=c4d_140428_075947_ooi_VR_v1.fits.fz&amp;extn=19</TD><TD>227.469</TD><TD>-26.8739</TD><TD>227.302</TD><TD>-26.7982</TD><TD>227.301</TD><TD>-26.9477</TD><TD>227.636</TD><TD>-26.9496</TD><TD>227.637</TD><TD>-26.7999</TD><TD>2014-04-28T07:58:04.506088</TD><TD>40</TD><TD>image</TD></TR>
+<TR><TD>https://datalab.noirlab.edu/svc/cutout?col=nsc_dr2&amp;siaRef=c4d_140428_080440_ooi_VR_v1.fits.fz&amp;extn=26</TD><TD>227.642</TD><TD>-27.041</TD><TD>227.474</TD><TD>-26.9654</TD><TD>227.473</TD><TD>-27.115</TD><TD>227.81</TD><TD>-27.1167</TD><TD>227.81</TD><TD>-26.9669</TD><TD>2014-04-28T08:03:00.841877</TD><TD>40</TD><TD>image</TD></TR>
+<TR><TD>https://datalab.noirlab.edu/svc/cutout?col=nsc_dr2&amp;siaRef=c4d_140428_080931_ooi_VR_v1.fits.fz&amp;extn=26</TD><TD>227.642</TD><TD>-27.0403</TD><TD>227.475</TD><TD>-26.9647</TD><TD>227.474</TD><TD>-27.1144</TD><TD>227.81</TD><TD>-27.116</TD><TD>227.811</TD><TD>-26.9662</TD><TD>2014-04-28T08:07:52.434684</TD><TD>40</TD><TD>image</TD></TR>
+<TR><TD>https://datalab.noirlab.edu/svc/cutout?col=nsc_dr2&amp;siaRef=c4d_140428_075947_ooi_VR_v1.fits.fz&amp;extn=26</TD><TD>227.643</TD><TD>-27.0394</TD><TD>227.475</TD><TD>-26.9638</TD><TD>227.474</TD><TD>-27.1135</TD><TD>227.81</TD><TD>-27.1151</TD><TD>227.811</TD><TD>-26.9653</TD><TD>2014-04-28T07:58:04.506088</TD><TD>40</TD><TD>image</TD></TR>
+</TABLEDATA>
+</DATA>
+</TABLE>
+</RESOURCE>
+</VOTABLE>

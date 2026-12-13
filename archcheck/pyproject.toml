@@ -17,6 +17,8 @@ dependencies = [
     "astropy>=7.0",
     "numpy>=1.26",
     "pydantic>=2",
+    "pyvo>=1.10.0",
+    "requests>=2.32",
 ]
 
 [tool.setuptools.packages.find]
@@ -52,7 +54,7 @@ plugins = ["pydantic.mypy"]
 exclude = ["tests/"]
 
 [[tool.mypy.overrides]]
-module = ["astropy.*"]
+module = ["astropy.*", "pyvo.*", "requests.*"]
 ignore_missing_imports = true
 
 [dependency-groups]
@@ -62,4 +64,5 @@ dev = [
     "pytest>=8.3",
     "pytest-cov>=6.0",
     "ruff>=0.8",
+    "types-requests",
 ]

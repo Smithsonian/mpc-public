@@ -27,7 +27,7 @@ import re
 import warnings
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 from astropy.time import Time
@@ -108,6 +108,20 @@ def parse_utc_many(values: Sequence[str | float]) -> list[float]:
 def utc_mjd_to_tai_mjd(mjd_utc: float) -> float:
     """Convert an MJD(UTC) to MJD(TAI)."""
     return float(Time(mjd_utc, format="mjd", scale="utc").tai.mjd)
+
+
+def utc_mjd_to_scale(mjd_utc: float, scale: Literal["UTC", "TAI", "TT"]) -> float:
+    """Convert an MJD(UTC) to an MJD in ``scale``.
+
+    Adapters use this to send a query window in the archive's own time scale.
+    """
+    t = Time(mjd_utc, format="mjd", scale="utc")
+    return float(getattr(t, scale.lower()).mjd)
+
+
+def utc_mjd_to_isot(mjd_utc: float) -> str:
+    """Write an MJD(UTC) as an ISO 8601 string, without a time zone."""
+    return str(Time(mjd_utc, format="mjd", scale="utc").isot)
 
 
 def _start_mid_tai(exposures: Sequence[Exposure]) -> tuple[np.ndarray, np.ndarray]:

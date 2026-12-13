@@ -1,0 +1,432 @@
+Image	Date/Time	Filter	Exptime	Image_target	Telescope/Instrument	Datalink
+c4d_150523_022046_opi_VR_v1.fits.fz b4a59a4db939b7f34a3fbe066ed82832	2015-05-23 02:19:38	VR	40	Q44F4V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/b4a59a4db939b7f34a3fbe066ed82832
+c4d_170407_082418_ooi_r_vx.fits.fz 5578c0f8c90fd8aa3fc0a3ce16e4c15f	2017-04-07 08:22:44	r	90	Tile 2637 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/5578c0f8c90fd8aa3fc0a3ce16e4c15f
+c4d_190215_085044_ooi_g_v1.fits.fz c69b8da92e199cbf5079804e92f616ee	2019-02-15 08:51:29	g	90	DELVE field: 2637-01-g	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/c69b8da92e199cbf5079804e92f616ee
+c4d_230618_003616_opi_g_v1.fits.fz a6e39691fc68df30ad4f01dec413c980	2023-06-18 00:37:56	g	200	DECaLS_2637_g	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/a6e39691fc68df30ad4f01dec413c980
+c4d_230618_003616_oki_g_v1.fits.fz 3cd2ecf406d646df937e86f5ca9ba5c9	2023-06-18 00:37:56	g	200	DECaLS_2637_g	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/3cd2ecf406d646df937e86f5ca9ba5c9
+c4d_230618_003616_ooi_g_v1.fits.fz 7fe664674e8aa27ebb9b44456009d8fa	2023-06-18 00:37:56	g	200	DECaLS_2637_g	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/7fe664674e8aa27ebb9b44456009d8fa
+c4d_170407_082548_oki_g_vx.fits.fz 6abe9b6a7c555e66b19eea434d12afa8	2017-04-07 08:24:27	g	60	Tile 2637 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/6abe9b6a7c555e66b19eea434d12afa8
+c4d_170407_052802_opi_z_vx.fits.fz 743176e62020e4c9195c95e1e5e19bef	2017-04-07 05:26:29	z	90	Tile 34381 PASS 3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/743176e62020e4c9195c95e1e5e19bef
+c4d_190606_043158_opi_g_v1.fits.fz b8c088192a814ff17821e480c858fc3d	2019-06-06 04:32:43	g	90	DELVE field: 2638-02-g	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/b8c088192a814ff17821e480c858fc3d
+c4d_170407_084305_oki_r_vx.fits.fz 87cf0e93a6b3499a8977fbf0fb57495a	2017-04-07 08:41:31	r	90	Tile 2638 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/87cf0e93a6b3499a8977fbf0fb57495a
+c4d_170407_082418_oki_r_vx.fits.fz 3d2c311a1a7943cee2690ce59b1bfe83	2017-04-07 08:22:44	r	90	Tile 2637 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/3d2c311a1a7943cee2690ce59b1bfe83
+c4d_210423_030658_oki_i_v1.fits.fz d1da6e436de261d5945fe74c76830da4	2021-04-23 03:07:43	i	90	DELVE field: 2638-03-i	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/d1da6e436de261d5945fe74c76830da4
+c4d_230419_071534_ooi_g_v1.fits.fz 310367e24edb8f29005e910b803e66f1	2023-04-19 07:16:19	g	90	DELVE field: 2621-03-g	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/310367e24edb8f29005e910b803e66f1
+c4d_190216_072052_ooi_g_ls9.fits.fz 22e753463ae6187c28aaa4e6c424aea8	2019-02-16 07:21:37	g	90	DELVE field: 2638-01-g	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/22e753463ae6187c28aaa4e6c424aea8
+c4d_241002_000543_oki_r_v1.fits.fz 6eba84602a12ff7131bb4b77c1b698c9	2024-10-02 00:06:33	r	100	hilda0	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/6eba84602a12ff7131bb4b77c1b698c9
+c4d_241001_235425_ooi_r_v1.fits.fz 57688851ee2d4d8da92c49c5f19f31e1	2024-10-01 23:55:15	r	100	hilda0	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/57688851ee2d4d8da92c49c5f19f31e1
+c4d_150521_022658_ori.fits.fz c3d66e713c955d110f93a1deca8f597e	2015-05-21 02:25:50	VR	40	Q44F4V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/c3d66e713c955d110f93a1deca8f597e
+c4d_150523_021139_opi_VR_v1.fits.fz 7fa20b16cc1ea48bf013f1770afdbc58	2015-05-23 02:10:28	VR	40	Q44F4V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/7fa20b16cc1ea48bf013f1770afdbc58
+c4d_150521_021317_ori.fits.fz c94371220f7377e1eb586a22b2b9e102	2015-05-21 02:12:07	VR	40	Q44F4V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/c94371220f7377e1eb586a22b2b9e102
+c4d_150521_021750_ori.fits.fz 0c0508607b47cac872efdbb1723d114c	2015-05-21 02:16:42	VR	40	Q44F4V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/0c0508607b47cac872efdbb1723d114c
+c4d_150521_022228_ori.fits.fz 2684fcc5a07307fdd4ccf532518c93bd	2015-05-21 02:21:16	VR	40	Q44F4V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/2684fcc5a07307fdd4ccf532518c93bd
+c4d_190513_053056_opi_i_v1.fits.fz 3601a7448910e1d6aee3b720926e8432	2019-05-13 05:31:41	i	90	DELVE field: 2637-01-i	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/3601a7448910e1d6aee3b720926e8432
+c4d_200204_075620_ori.fits.fz f2067c1d6d4463b96e325242a43d2d70	2020-02-04 07:56:35	r	30	Tile 2638 Pass 3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/f2067c1d6d4463b96e325242a43d2d70
+c4d_150523_004108_oki_VR_vx.fits.fz 2ecd0d827daa92ef942d5056c850f14c	2015-05-23 00:39:59	VR	40	Q32F2V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/2ecd0d827daa92ef942d5056c850f14c
+c4d_190513_053056_ori.fits.fz f92b54b70c2e7cf487ecfccba29ed7e8	2019-05-13 05:31:41	i	90	DELVE field: 2637-01-i	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/f92b54b70c2e7cf487ecfccba29ed7e8
+c4d_140429_075903_opi_VR_v1.fits.fz d8326c2a77e7593a7a3cc44943f1d9fb	2014-04-29 07:57:51	VR	40	Q64F1V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/d8326c2a77e7593a7a3cc44943f1d9fb
+c4d_150523_004545_opi_VR_vx.fits.fz 3ba73b7af23fad929a8d82ccfa8c313d	2015-05-23 00:44:34	VR	40	Q32F2V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/3ba73b7af23fad929a8d82ccfa8c313d
+c4d_150523_004545_oki_VR_vx.fits.fz 5d9a9ab8ad10e77df6a8fa7c6ed16be7	2015-05-23 00:44:34	VR	40	Q32F2V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/5d9a9ab8ad10e77df6a8fa7c6ed16be7
+c4d_150523_004545_ooi_VR_vx.fits.fz c56f3dffa78c894fd7340b10b6ea63f6	2015-05-23 00:44:34	VR	40	Q32F2V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/c56f3dffa78c894fd7340b10b6ea63f6
+c4d_150523_004108_ooi_VR_vx.fits.fz 3208870ec2d581377b808430a78b25e9	2015-05-23 00:39:59	VR	40	Q32F2V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/3208870ec2d581377b808430a78b25e9
+c4d_150523_004108_opi_VR_vx.fits.fz 684f71c7538cbd841ff8213eb5e20cc8	2015-05-23 00:39:59	VR	40	Q32F2V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/684f71c7538cbd841ff8213eb5e20cc8
+c4d_170407_082548_ooi_g_vx.fits.fz 0842ebe8a62bb110390ea576c7a271c8	2017-04-07 08:24:27	g	60	Tile 2637 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/0842ebe8a62bb110390ea576c7a271c8
+c4d_150522_042647_opi_VR_v1.fits.fz 8ba74ce7bc71227b0125ddee34b9a3da	2015-05-22 04:25:35	VR	40	Q44F4V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/8ba74ce7bc71227b0125ddee34b9a3da
+c4d_170407_052604_ooi_z_vx.fits.fz b7592cd71702d4ac5a9e6f355742a416	2017-04-07 05:24:19	z	115	Tile 18509 PASS 2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/b7592cd71702d4ac5a9e6f355742a416
+c4d_150522_042204_opi_VR_v1.fits.fz 36b7a006d254f48a0e24c288d83a7d91	2015-05-22 04:20:55	VR	40	Q44F4V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/36b7a006d254f48a0e24c288d83a7d91
+c4d_241002_000543_ooi_r_v1.fits.fz f326eb6f58aff15ef32c5296ef8000ef	2024-10-02 00:06:33	r	100	hilda0	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/f326eb6f58aff15ef32c5296ef8000ef
+c4d_230419_072142_oki_g_v1.fits.fz faa5bf9049ae869d685eab5972cfe1b3	2023-04-19 07:22:27	g	90	DELVE field: 2638-03-g	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/faa5bf9049ae869d685eab5972cfe1b3
+c4d_230419_072142_opi_g_v1.fits.fz 4f3a82621e44d9a7fb8ea78d06e43523	2023-04-19 07:22:27	g	90	DELVE field: 2638-03-g	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/4f3a82621e44d9a7fb8ea78d06e43523
+c4d_241001_235425_oki_r_v1.fits.fz 5e69575bc1dd8c7f9ae28812e5082ddf	2024-10-01 23:55:15	r	100	hilda0	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/5e69575bc1dd8c7f9ae28812e5082ddf
+c4d_150521_005535_ori.fits.fz f48e5920220691af342c805ef6dc9989	2015-05-21 00:54:23	VR	40	Q32F2V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/f48e5920220691af342c805ef6dc9989
+c4d_150521_010014_ori.fits.fz fc477772b200a7a4e298b9bed7869a2e	2015-05-21 00:59:02	VR	40	Q32F2V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/fc477772b200a7a4e298b9bed7869a2e
+c4d_150522_041726_ooi_VR_v1.fits.fz aaa930c08e8e6ba79fd5a65074d1b02c	2015-05-22 04:16:16	VR	40	Q44F4V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/aaa930c08e8e6ba79fd5a65074d1b02c
+c4d_150523_005025_ori.fits.fz a16695c98b2dd025b19a02a91cb805e4	2015-05-23 00:49:14	VR	40	Q32F2V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/a16695c98b2dd025b19a02a91cb805e4
+c4d_230419_071534_oki_g_v1.fits.fz f86bb3da006ecf086ba30416a5b50ed8	2023-04-19 07:16:19	g	90	DELVE field: 2621-03-g	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/f86bb3da006ecf086ba30416a5b50ed8
+c4d_230419_071534_opi_g_v1.fits.fz 4bac59bab5e3555ed8ec4555dc89490f	2023-04-19 07:16:19	g	90	DELVE field: 2621-03-g	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/4bac59bab5e3555ed8ec4555dc89490f
+c4d_150521_004133_ori.fits.fz abb2d89bb8735887be61c9f2882e1b94	2015-05-21 00:40:23	VR	40	Q32F2V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/abb2d89bb8735887be61c9f2882e1b94
+c4d_150521_004612_ori.fits.fz 6d43e59795468363a21c82add4fd62ce	2015-05-21 00:45:02	VR	40	Q32F2V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/6d43e59795468363a21c82add4fd62ce
+c4d_150521_005053_ori.fits.fz 6783086063c10778ed05bb9810aa4239	2015-05-21 00:49:42	VR	40	Q32F2V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/6783086063c10778ed05bb9810aa4239
+c4d_150521_021750_ooi_VR_v1.fits.fz 1ef076a4ad3cded1e2c01384dd150866	2015-05-21 02:16:42	VR	40	Q44F4V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/1ef076a4ad3cded1e2c01384dd150866
+c4d_150522_005536_ori.fits.fz 15768a377c6ec1bedba746a55b605471	2015-05-22 00:54:27	VR	40	Q32F2V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/15768a377c6ec1bedba746a55b605471
+c4d_150523_003145_ori.fits.fz 7120267c841dcc15b0e327ff5f382c9a	2015-05-23 00:30:36	VR	40	Q32F2V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/7120267c841dcc15b0e327ff5f382c9a
+c4d_140428_081413_ooi_VR_v1.fits.fz 8a8d185462caaf0f9ee266c0366decbd	2014-04-28 08:13:00	VR	40	Q64F1V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/8a8d185462caaf0f9ee266c0366decbd
+c4d_150522_041726_ori.fits.fz c2abea1115b8b576783f72ff49b3499f	2015-05-22 04:16:16	VR	40	Q44F4V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/c2abea1115b8b576783f72ff49b3499f
+c4d_150521_023132_ori.fits.fz d2099e05ed3f505c804f874e1607e55e	2015-05-21 02:30:23	VR	40	Q44F4V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/d2099e05ed3f505c804f874e1607e55e
+c4d_150523_003624_ori.fits.fz 6fb1ad3140baac1d3664dc2f9c4b0050	2015-05-23 00:35:16	VR	40	Q32F2V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/6fb1ad3140baac1d3664dc2f9c4b0050
+c4d_150523_004108_ori.fits.fz 2737855860a463ad2c30dcdf01beefd9	2015-05-23 00:39:59	VR	40	Q32F2V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/2737855860a463ad2c30dcdf01beefd9
+c4d_150523_004545_ori.fits.fz 7351d69c78b47aa08bc594e4869a8845	2015-05-23 00:44:34	VR	40	Q32F2V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/7351d69c78b47aa08bc594e4869a8845
+c4d_221225_083114_ori.fits.fz 14cfc5432de74fc5a362d9dfc128a052	2022-12-25 08:31:28	r	28	twilight2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/14cfc5432de74fc5a362d9dfc128a052
+c4d_221225_083415_ori.fits.fz 7fb6b3ba77039cf4b7b5056ae65587db	2022-12-25 08:34:29	r	28	twilight2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/7fb6b3ba77039cf4b7b5056ae65587db
+c4d_210612_031056_oki_VR_v1.fits.fz 52f526f44a10762a96c5c6d36aed0e12	2021-06-12 03:14:51	VR	470	unknown	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/52f526f44a10762a96c5c6d36aed0e12
+c4d_210612_031056_opi_VR_v1.fits.fz 7d4065dd8f992d51624388a7365741f0	2021-06-12 03:14:51	VR	470	unknown	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/7d4065dd8f992d51624388a7365741f0
+c4d_170407_052802_ooi_z_vx.fits.fz ee002e9e0e87b07945ab48cb5f9907c7	2017-04-07 05:26:29	z	90	Tile 34381 PASS 3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/ee002e9e0e87b07945ab48cb5f9907c7
+c4d_230618_003616_ori.fits.fz e5c58957a4da81f40ef7b05cd92602c3	2023-06-18 00:37:56	g	200	DECaLS_2637_g	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/e5c58957a4da81f40ef7b05cd92602c3
+c4d_140506_071530_opi_VR_v1.fits.fz c178386d373841cb99b493d8d5d58006	2014-05-06 07:14:16	VR	40	Ajkm1MV	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/c178386d373841cb99b493d8d5d58006
+c4d_241002_000543_opi_r_v1.fits.fz d01b3bc988e554928da02e60e4cab445	2024-10-02 00:06:33	r	100	hilda0	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/d01b3bc988e554928da02e60e4cab445
+c4d_140429_074944_ori.fits.fz b45d4be56da5a6b89d5a06e039ee225b	2014-04-29 07:48:32	VR	40	Q64F1V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/b45d4be56da5a6b89d5a06e039ee225b
+c4d_210301_084157_ori.fits.fz 76654dd9222d50d362b04b3cacddf3fc	2021-03-01 08:43:50	i	226	Tile 2621 Pass 3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/76654dd9222d50d362b04b3cacddf3fc
+c4d_210301_084612_ori.fits.fz efaeee1b1822b7b6b7577507efa73946	2021-03-01 08:47:53	i	201	Tile 2638 Pass 2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/efaeee1b1822b7b6b7577507efa73946
+c4d_210611_232718_oki_VR_v1.fits.fz 5dd3cb48ba727337a3195708e9f1ad56	2021-06-11 23:31:13	VR	470	unknown	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/5dd3cb48ba727337a3195708e9f1ad56
+c4d_150520_021203_opi_VR_v1.fits.fz ddd01b171aede1eb7c195a68aad95e18	2015-05-20 02:10:52	VR	40	Q44F4V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/ddd01b171aede1eb7c195a68aad95e18
+c4d_150524_002927_oki_VR_vx.fits.fz a356743831030951a2fbdd30ae2906a0	2015-05-24 00:28:16	VR	40	Q32F2V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/a356743831030951a2fbdd30ae2906a0
+c4d_150524_002927_ooi_VR_vx.fits.fz b3a0cdbd661ac485e2138d45dd6f5fac	2015-05-24 00:28:16	VR	40	Q32F2V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/b3a0cdbd661ac485e2138d45dd6f5fac
+c4d_150524_002927_opi_VR_vx.fits.fz b168d63663a2502592ec47689751ade9	2015-05-24 00:28:16	VR	40	Q32F2V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/b168d63663a2502592ec47689751ade9
+c4d_210423_030658_opi_i_v1.fits.fz a1abde6bd5ff59f1d0f1bc861baa7cbc	2021-04-23 03:07:43	i	90	DELVE field: 2638-03-i	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/a1abde6bd5ff59f1d0f1bc861baa7cbc
+c4d_150524_003841_oki_VR_vx.fits.fz 15aa2dd10de1b137373369e4f9b12342	2015-05-24 00:37:33	VR	40	Q32F2V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/15aa2dd10de1b137373369e4f9b12342
+c4d_150524_003841_ooi_VR_vx.fits.fz 8b10be7ed393e1203500a3cdae98569e	2015-05-24 00:37:33	VR	40	Q32F2V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/8b10be7ed393e1203500a3cdae98569e
+c4d_150524_003841_opi_VR_vx.fits.fz 597612277cdaf4f21909c6d0e709d8dc	2015-05-24 00:37:33	VR	40	Q32F2V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/597612277cdaf4f21909c6d0e709d8dc
+c4d_150524_004316_oki_VR_vx.fits.fz 2b4741bc20584fb2a55ac98b69755a29	2015-05-24 00:42:07	VR	40	Q32F2V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/2b4741bc20584fb2a55ac98b69755a29
+c4d_170406_034116_oki_z_vx.fits.fz 24f65f076a2da60e3248b3bbb1fe999c	2017-04-06 03:39:21	z	120	Tile 2637 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/24f65f076a2da60e3248b3bbb1fe999c
+c4d_170406_034116_ooi_z_vx.fits.fz 5b572726df956c5aff8841437426ddda	2017-04-06 03:39:21	z	120	Tile 2637 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/5b572726df956c5aff8841437426ddda
+c4d_170406_034116_opi_z_vx.fits.fz 0a97746e757b3e3f30b91266530c1dcd	2017-04-06 03:39:21	z	120	Tile 2637 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/0a97746e757b3e3f30b91266530c1dcd
+c4d_150524_004316_ooi_VR_vx.fits.fz 720b674a5ce4d3136a2d4c99e3443a5c	2015-05-24 00:42:07	VR	40	Q32F2V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/720b674a5ce4d3136a2d4c99e3443a5c
+c4d_150524_004316_opi_VR_vx.fits.fz 2785c36ceb61f243e29638d3def648a0	2015-05-24 00:42:07	VR	40	Q32F2V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/2785c36ceb61f243e29638d3def648a0
+c4d_150524_004750_oki_VR_vx.fits.fz 9c7e534d7256775b66d01992f8767c78	2015-05-24 00:46:41	VR	40	Q32F2V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/9c7e534d7256775b66d01992f8767c78
+c4d_150524_004750_ooi_VR_vx.fits.fz b18ebdbb8b58798ad38fd9e44425697e	2015-05-24 00:46:41	VR	40	Q32F2V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/b18ebdbb8b58798ad38fd9e44425697e
+c4d_230419_072142_ooi_g_v1.fits.fz 7595d9dbe2ca89546625f49f93be35aa	2023-04-19 07:22:27	g	90	DELVE field: 2638-03-g	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/7595d9dbe2ca89546625f49f93be35aa
+c4d_150524_004750_opi_VR_vx.fits.fz fc72d1ac71e378546392ac203a4d444d	2015-05-24 00:46:41	VR	40	Q32F2V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/fc72d1ac71e378546392ac203a4d444d
+c4d_210423_030658_ori.fits.fz 7597d70977281b271dd5fa619297545a	2021-04-23 03:07:43	i	90	DELVE field: 2638-03-i	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/7597d70977281b271dd5fa619297545a
+c4d_241001_235425_opi_r_v1.fits.fz 5e9cd6c7fe99eae6876a9ccbb38e8a38	2024-10-01 23:55:15	r	100	hilda0	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/5e9cd6c7fe99eae6876a9ccbb38e8a38
+c4d_200204_075620_oki_r_v1.fits.fz 36746dd6908cdbe4f23de04ed7705d00	2020-02-04 07:56:35	r	30	Tile 2638 Pass 3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/36746dd6908cdbe4f23de04ed7705d00
+c4d_200204_075620_ooi_r_v1.fits.fz 363997f2d1f6a6ac8b2a9ad0b96a7dec	2020-02-04 07:56:35	r	30	Tile 2638 Pass 3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/363997f2d1f6a6ac8b2a9ad0b96a7dec
+c4d_241001_235425_ori.fits.fz 4f756190a56ce38d2945248863d466d1	2024-10-01 23:55:15	r	100	hilda0	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/4f756190a56ce38d2945248863d466d1
+c4d_170407_052604_oki_z_vx.fits.fz ab9116b23ca77ec3a16214930b6e8e95	2017-04-07 05:24:19	z	115	Tile 18509 PASS 2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/ab9116b23ca77ec3a16214930b6e8e95
+c4d_210612_031056_ooi_VR_v1.fits.fz 99847c143dff695d33fd64472e622ba0	2021-06-12 03:14:51	VR	470	unknown	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/99847c143dff695d33fd64472e622ba0
+c4d_150524_021121_ooi_VR_v1.fits.fz fabae9411e8e1d654a277ff59cc5665f	2015-05-24 02:10:11	VR	40	Q44F4V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/fabae9411e8e1d654a277ff59cc5665f
+c4d_210611_232718_ooi_VR_v1.fits.fz 29c3ea5651f2957f1a5fc4c96bbf91da	2021-06-11 23:31:13	VR	470	unknown	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/29c3ea5651f2957f1a5fc4c96bbf91da
+c4d_150520_004455_ori.fits.fz 56bcaff2c3b47fb4c3cc4164086e8825	2015-05-20 00:43:44	VR	40	Q32F2V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/56bcaff2c3b47fb4c3cc4164086e8825
+c4d_150520_004936_ori.fits.fz be5334bb978c0c392157ed15bdc61774	2015-05-20 00:48:25	VR	40	Q32F2V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/be5334bb978c0c392157ed15bdc61774
+c4d_150523_020703_ooi_VR_v1.fits.fz 2a6aadae53657adf62983a7dcea8c11b	2015-05-23 02:05:54	VR	40	Q44F4V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/2a6aadae53657adf62983a7dcea8c11b
+c4d_150524_020215_opi_VR_vx.fits.fz 0d9be70eb8dd55061a381d1943f5f3dc	2015-05-24 02:01:04	VR	40	Q44F4V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/0d9be70eb8dd55061a381d1943f5f3dc
+c4d_190513_053056_oki_i_v1.fits.fz bdaf1c00eccb24f187cc7390549beb13	2019-05-13 05:31:41	i	90	DELVE field: 2637-01-i	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/bdaf1c00eccb24f187cc7390549beb13
+c4d_170407_084305_ooi_r_vx.fits.fz 8a7d6c3680da4f48cf135d51a2754e0d	2017-04-07 08:41:31	r	90	Tile 2638 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/8a7d6c3680da4f48cf135d51a2754e0d
+c4d_210611_232718_opi_VR_v1.fits.fz 39873edd9de23b8a883834246a2c7ecd	2021-06-11 23:31:13	VR	470	unknown	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/39873edd9de23b8a883834246a2c7ecd
+c4d_150524_020215_oki_VR_vx.fits.fz a2065923cc2939cd931a70ad25db6394	2015-05-24 02:01:04	VR	40	Q44F4V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/a2065923cc2939cd931a70ad25db6394
+c4d_150524_020215_ooi_VR_vx.fits.fz 5e1ed427ca1699908fa34ff481af6268	2015-05-24 02:01:04	VR	40	Q44F4V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/5e1ed427ca1699908fa34ff481af6268
+c4d_170407_084305_opi_r_vx.fits.fz bf0e7851e5f9f44744b7dc2595e84374	2017-04-07 08:41:31	r	90	Tile 2638 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/bf0e7851e5f9f44744b7dc2595e84374
+c4d_140428_080931_ori.fits.fz 782fe4d679d87d50590ea5cc1fcb4148	2014-04-28 08:08:12	VR	40	Q64F1V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/782fe4d679d87d50590ea5cc1fcb4148
+c4d_150520_004936_opi_VR_v1.fits.fz 47163d7ddf1c52450259b1f19e2a9582	2015-05-20 00:48:25	VR	40	Q32F2V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/47163d7ddf1c52450259b1f19e2a9582
+c4d_140428_081856_ori.fits.fz 3db5deb98cab04e03acddc9bc7cabd96	2014-04-28 08:17:42	VR	40	Q64F1V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/3db5deb98cab04e03acddc9bc7cabd96
+c4d_150522_005536_opi_VR_v1.fits.fz edd27d6500038d554b27014fc7ef1f64	2015-05-22 00:54:27	VR	40	Q32F2V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/edd27d6500038d554b27014fc7ef1f64
+c4d_150522_004620_opi_VR_vx.fits.fz 7dff3461531bc08312f38deb8a3da24c	2015-05-22 00:45:11	VR	40	Q32F2V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/7dff3461531bc08312f38deb8a3da24c
+c4d_150522_041246_opi_VR_v1.fits.fz f04462e93876ab52f17a95d2dd106bca	2015-05-22 04:11:35	VR	40	Q44F4V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/f04462e93876ab52f17a95d2dd106bca
+c4d_150522_004620_oki_VR_vx.fits.fz af8c7fab38b20e91cdbbd99d6c9b9b56	2015-05-22 00:45:11	VR	40	Q32F2V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/af8c7fab38b20e91cdbbd99d6c9b9b56
+c4d_150522_004620_ooi_VR_vx.fits.fz 758e0bac96c53e491598bab1a260d4d9	2015-05-22 00:45:11	VR	40	Q32F2V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/758e0bac96c53e491598bab1a260d4d9
+c4d_150522_010450_oki_VR_vx.fits.fz 68d00a24e6f0331ad3db990e4de73bc6	2015-05-22 01:03:42	VR	40	Q32F2V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/68d00a24e6f0331ad3db990e4de73bc6
+c4d_150522_010450_ooi_VR_vx.fits.fz b84567b7eabe356eee84d42862aa0861	2015-05-22 01:03:42	VR	40	Q32F2V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/b84567b7eabe356eee84d42862aa0861
+c4d_150520_003546_ooi_VR_vx.fits.fz 8f8923bbdaabd6ab6cbe429a37a83272	2015-05-20 00:34:34	VR	40	Q32F2V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/8f8923bbdaabd6ab6cbe429a37a83272
+c4d_150522_010450_opi_VR_vx.fits.fz 820e8547ce4468732b23e8a64d648bc2	2015-05-22 01:03:42	VR	40	Q32F2V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/820e8547ce4468732b23e8a64d648bc2
+c4d_150524_002927_ooi_VR_v1.fits.fz 1dfabaa17cecce3f29e4419d243bcb4a	2015-05-24 00:28:16	VR	40	Q32F2V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/1dfabaa17cecce3f29e4419d243bcb4a
+c4d_150520_003546_opi_VR_vx.fits.fz f28df7e2428553299ff345888f9ae424	2015-05-20 00:34:34	VR	40	Q32F2V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/f28df7e2428553299ff345888f9ae424
+c4d_150520_003546_oki_VR_vx.fits.fz 31981b66c9d36e76bd3072ff37b00fa4	2015-05-20 00:34:34	VR	40	Q32F2V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/31981b66c9d36e76bd3072ff37b00fa4
+c4d_150520_004017_oki_VR_vx.fits.fz e1877d7af6ac46746b02edc326f2678a	2015-05-20 00:39:07	VR	40	Q32F2V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/e1877d7af6ac46746b02edc326f2678a
+c4d_150520_004017_ooi_VR_vx.fits.fz 05e27da46f1d60c10446cb4cc9df8ae9	2015-05-20 00:39:07	VR	40	Q32F2V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/05e27da46f1d60c10446cb4cc9df8ae9
+c4d_150520_004017_opi_VR_vx.fits.fz 9308e4d74a52bdb36fa39885703c5783	2015-05-20 00:39:07	VR	40	Q32F2V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/9308e4d74a52bdb36fa39885703c5783
+c4d_150524_003403_ooi_VR_v1.fits.fz 681522a606f7b8a33fefb1ff98326a3c	2015-05-24 00:32:53	VR	40	Q32F2V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/681522a606f7b8a33fefb1ff98326a3c
+c4d_150524_021553_ooi_VR_v1.fits.fz 48f55fdb218b6f04626e250c38bf8c45	2015-05-24 02:14:44	VR	40	Q44F4V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/48f55fdb218b6f04626e250c38bf8c45
+c4d_170406_034116_ooi_z_ls9.fits.fz 14b3215b3f17cf3e45532be198e51852	2017-04-06 03:39:21	z	120	Tile 2637 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/14b3215b3f17cf3e45532be198e51852
+c4d_170406_034608_ooi_z_ls9.fits.fz d9a46e75e6f6b51e801105b7a25b7f58	2017-04-06 03:44:17	z	120	Tile 2638 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/d9a46e75e6f6b51e801105b7a25b7f58
+c4d_150524_020215_ooi_VR_v1.fits.fz 3fabcde32ce931e3973989a39db1bdb7	2015-05-24 02:01:04	VR	40	Q44F4V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/3fabcde32ce931e3973989a39db1bdb7
+c4d_150522_005104_opi_VR_v1.fits.fz 4036af71ced3a425a6f7b9c94a921ee2	2015-05-22 00:49:52	VR	40	Q32F2V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/4036af71ced3a425a6f7b9c94a921ee2
+c4d_150522_040801_opi_VR_v1.fits.fz f1edbea442aa3ce26984d39adac20945	2015-05-22 04:06:50	VR	40	Q44F4V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/f1edbea442aa3ce26984d39adac20945
+c4d_150522_040801_oki_VR_vx.fits.fz 42895004b81d7c713982a32f3cc36526	2015-05-22 04:06:50	VR	40	Q44F4V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/42895004b81d7c713982a32f3cc36526
+c4d_150522_040801_ooi_VR_vx.fits.fz ab1e686be70e9c5a20717d2ea854b4ec	2015-05-22 04:06:50	VR	40	Q44F4V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/ab1e686be70e9c5a20717d2ea854b4ec
+c4d_150522_040801_opi_VR_vx.fits.fz fb885ea99cb47a46687a8209462239b6	2015-05-22 04:06:50	VR	40	Q44F4V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/fb885ea99cb47a46687a8209462239b6
+c4d_150524_004750_ooi_VR_v1.fits.fz a263422a18647b759525e14cf99a9b9d	2015-05-24 00:46:41	VR	40	Q32F2V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/a263422a18647b759525e14cf99a9b9d
+c4d_190610_004929_ori.fits.fz 3f2a73e8990cb8931250c9df8b359d9a	2019-06-10 00:50:14	i	90	DELVE field: 2638-01-i	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/3f2a73e8990cb8931250c9df8b359d9a
+c4d_210301_084157_ooi_i_v1.fits.fz 5bb3cb7a7ea767390455aad9bb13b692	2021-03-01 08:43:50	i	226	Tile 2621 Pass 3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/5bb3cb7a7ea767390455aad9bb13b692
+c4d_150523_022046_ooi_VR_v1.fits.fz e4838654b61d1d59cad22f081822575b	2015-05-23 02:19:38	VR	40	Q44F4V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/e4838654b61d1d59cad22f081822575b
+c4d_150523_021614_ooi_VR_v1.fits.fz 52b7edea67d88a5472c1f93f0ff68468	2015-05-23 02:15:03	VR	40	Q44F4V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/52b7edea67d88a5472c1f93f0ff68468
+c4d_241002_000543_ori.fits.fz f39b2602dd99fb5dfc4949056983f0ad	2024-10-02 00:06:33	r	100	hilda0	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/f39b2602dd99fb5dfc4949056983f0ad
+c4d_150523_021139_ooi_VR_v1.fits.fz 452594896a41fc03845ec66c6a6d6a09	2015-05-23 02:10:28	VR	40	Q44F4V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/452594896a41fc03845ec66c6a6d6a09
+c4d_150523_020225_ooi_VR_v1.fits.fz 4b8138902283ff9e6e3beb4886d82a3e	2015-05-23 02:01:17	VR	40	Q44F4V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/4b8138902283ff9e6e3beb4886d82a3e
+c4d_190215_085044_ori.fits.fz 7ffdfb04923e669ef389dd5b2cfd0eb8	2019-02-15 08:51:29	g	90	DELVE field: 2637-01-g	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/7ffdfb04923e669ef389dd5b2cfd0eb8
+c4d_190818_004852_ori.fits.fz 5c474e0d52540554b7e800391c9e05ea	2019-08-18 00:49:37	r	90	Tile 2638 Pass 2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/5c474e0d52540554b7e800391c9e05ea
+c4d_170407_052604_opi_z_vx.fits.fz c17ccd0d91fac29bc7c65c271748e60b	2017-04-07 05:24:19	z	115	Tile 18509 PASS 2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/c17ccd0d91fac29bc7c65c271748e60b
+c4d_140506_072111_opi_VR_v1.fits.fz 63f421e35f289359f4406f2816b11a8a	2014-05-06 07:19:57	VR	40	Ajkm1MV	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/63f421e35f289359f4406f2816b11a8a
+c4d_150523_005025_ooi_VR_v1.fits.fz ff1a551d77247ed7a7e3278081f26a9f	2015-05-23 00:49:14	VR	40	Q32F2V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/ff1a551d77247ed7a7e3278081f26a9f
+c4d_190215_085044_ooi_g_ls9.fits.fz bec6c0e33a126380235dd8749a74d691	2019-02-15 08:51:29	g	90	DELVE field: 2637-01-g	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/bec6c0e33a126380235dd8749a74d691
+c4d_150524_003841_ori.fits.fz cf8a71435c4d943582fabe25619d107c	2015-05-24 00:37:33	VR	40	Q32F2V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/cf8a71435c4d943582fabe25619d107c
+c4d_190610_004929_oki_i_v1.fits.fz 372f7628a346d2107fb1320ce53a4ce9	2019-06-10 00:50:14	i	90	DELVE field: 2638-01-i	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/372f7628a346d2107fb1320ce53a4ce9
+c4d_150522_042204_oki_VR_vx.fits.fz 641ca2061237e0e90161d5ceee4147e1	2015-05-22 04:20:55	VR	40	Q44F4V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/641ca2061237e0e90161d5ceee4147e1
+c4d_150522_042204_ooi_VR_vx.fits.fz 5958ea067da4f265a546306d77d732d8	2015-05-22 04:20:55	VR	40	Q44F4V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/5958ea067da4f265a546306d77d732d8
+c4d_150522_041726_oki_VR_vx.fits.fz 5e1d776340c060e87cdf654ff110e48e	2015-05-22 04:16:16	VR	40	Q44F4V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/5e1d776340c060e87cdf654ff110e48e
+c4d_150522_041726_ooi_VR_vx.fits.fz 40156ab0420d76c87e05a271dff48bee	2015-05-22 04:16:16	VR	40	Q44F4V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/40156ab0420d76c87e05a271dff48bee
+c4d_150522_041726_opi_VR_vx.fits.fz 728b47897608aa68fc40c7f85b9ac569	2015-05-22 04:16:16	VR	40	Q44F4V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/728b47897608aa68fc40c7f85b9ac569
+c4d_150520_020254_ori.fits.fz 563d03c8d551c185840338583a8da0f4	2015-05-20 02:01:43	VR	40	Q44F4V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/563d03c8d551c185840338583a8da0f4
+c4d_150520_020254_ooi_VR_vx.fits.fz 54a604fc598a7c85fa1e179db19abe7c	2015-05-20 02:01:43	VR	40	Q44F4V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/54a604fc598a7c85fa1e179db19abe7c
+c4d_150520_020254_opi_VR_vx.fits.fz 47309b606108e76c66a722295e0fa8d6	2015-05-20 02:01:43	VR	40	Q44F4V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/47309b606108e76c66a722295e0fa8d6
+c4d_150520_021203_ooi_VR_vx.fits.fz f83c9e4f645cc2f2d21a6d071fd9edf2	2015-05-20 02:10:52	VR	40	Q44F4V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/f83c9e4f645cc2f2d21a6d071fd9edf2
+c4d_150520_021203_opi_VR_vx.fits.fz 11b15b9a899affc956984ca22c140316	2015-05-20 02:10:52	VR	40	Q44F4V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/11b15b9a899affc956984ca22c140316
+c4d_150522_042204_opi_VR_vx.fits.fz 7b23621a6591e827011d049c2403e659	2015-05-22 04:20:55	VR	40	Q44F4V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/7b23621a6591e827011d049c2403e659
+c4d_150520_020728_ori.fits.fz 35f884ab71cb263a67759077c9abae90	2015-05-20 02:06:17	VR	40	Q44F4V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/35f884ab71cb263a67759077c9abae90
+c4d_150520_021203_ori.fits.fz 5d20d2fedd9f33f24f7baf2be9607234	2015-05-20 02:10:52	VR	40	Q44F4V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/5d20d2fedd9f33f24f7baf2be9607234
+c4d_150520_020254_oki_VR_vx.fits.fz 5db65f88986c322b422cd1ccb85c15c0	2015-05-20 02:01:43	VR	40	Q44F4V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/5db65f88986c322b422cd1ccb85c15c0
+c4d_150520_021203_oki_VR_vx.fits.fz b34647dcaafd086ed8e3950e1b8ad4f4	2015-05-20 02:10:52	VR	40	Q44F4V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/b34647dcaafd086ed8e3950e1b8ad4f4
+c4d_150520_021637_oki_VR_vx.fits.fz df87c8648e4702f475370032993041fc	2015-05-20 02:15:27	VR	40	Q44F4V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/df87c8648e4702f475370032993041fc
+c4d_150520_021637_ooi_VR_vx.fits.fz de3450e9dceab7796de77946e814d572	2015-05-20 02:15:27	VR	40	Q44F4V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/de3450e9dceab7796de77946e814d572
+c4d_150520_021637_opi_VR_vx.fits.fz f91bcf05617be9edef67cb057902bbe0	2015-05-20 02:15:27	VR	40	Q44F4V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/f91bcf05617be9edef67cb057902bbe0
+c4d_150522_005104_ori.fits.fz 0974d61f8986261e6cab6f776ef05e40	2015-05-22 00:49:52	VR	40	Q32F2V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/0974d61f8986261e6cab6f776ef05e40
+c4d_150520_004017_ori.fits.fz c55f150e4c7deb1f4f0691314bf710a7	2015-05-20 00:39:07	VR	40	Q32F2V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/c55f150e4c7deb1f4f0691314bf710a7
+c4d_150521_010014_ooi_VR_v1.fits.fz b6f81af3d061853b52105ad613d29262	2015-05-21 00:59:02	VR	40	Q32F2V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/b6f81af3d061853b52105ad613d29262
+c4d_150520_021637_ori.fits.fz 9d8b0476494a379f7628e88b5a7b9278	2015-05-20 02:15:27	VR	40	Q44F4V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/9d8b0476494a379f7628e88b5a7b9278
+c4d_150520_022111_ori.fits.fz db6d0fdc80d923a5fdb23660c2c48f11	2015-05-20 02:20:02	VR	40	Q44F4V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/db6d0fdc80d923a5fdb23660c2c48f11
+c4d_170407_052604_ooi_z_ls9.fits.fz efc0f4499e864aa65af71985b648da46	2017-04-07 05:24:19	z	115	Tile 18509 PASS 2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/efc0f4499e864aa65af71985b648da46
+c4d_150522_040801_ori.fits.fz 7e523cc3bf4585fc9b2e32319c955aae	2015-05-22 04:06:50	VR	40	Q44F4V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/7e523cc3bf4585fc9b2e32319c955aae
+c4d_190513_053056_ooi_i_ls10.fits.fz 9d24c2318187cc017fc496b4442be22f	2019-05-13 05:31:41	i	90	DELVE field: 2637-01-i	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/9d24c2318187cc017fc496b4442be22f
+c4d_170406_034608_opi_z_v1.fits.fz 6397cfa0904bd1d33ab39ae16c6d6f80	2017-04-06 03:44:17	z	120	Tile 2638 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/6397cfa0904bd1d33ab39ae16c6d6f80
+c4d_150522_004620_ori.fits.fz b4acdbedfe6e4179c77ba351595df245	2015-05-22 00:45:11	VR	40	Q32F2V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/b4acdbedfe6e4179c77ba351595df245
+c4d_150520_003109_ori.fits.fz 27d660503f6222b91afc68230c2d8384	2015-05-20 00:30:00	VR	40	Q32F2V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/27d660503f6222b91afc68230c2d8384
+c4d_150520_003546_ori.fits.fz 9f731b7216301c7e9d6be70669afb7c2	2015-05-20 00:34:34	VR	40	Q32F2V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/9f731b7216301c7e9d6be70669afb7c2
+c4d_150521_023132_opi_VR_v1.fits.fz ca35083213e5ef9ded7edac347a97a00	2015-05-21 02:30:23	VR	40	Q44F4V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/ca35083213e5ef9ded7edac347a97a00
+c4d_150522_010450_ori.fits.fz 87bcd0c46d41239aef7848e7f87c6f6b	2015-05-22 01:03:42	VR	40	Q32F2V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/87bcd0c46d41239aef7848e7f87c6f6b
+c4d_150524_020646_ooi_VR_v1.fits.fz 94355876384d91da6ff19e3ebb672967	2015-05-24 02:05:37	VR	40	Q44F4V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/94355876384d91da6ff19e3ebb672967
+c4d_221225_083415_ooi_r_v1.fits.fz 0363d3d19ac444e46783c52dd7110687	2022-12-25 08:34:29	r	28	twilight2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/0363d3d19ac444e46783c52dd7110687
+c4d_221225_083415_oki_r_v1.fits.fz 43d95148237d20256622c501d0178742	2022-12-25 08:34:29	r	28	twilight2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/43d95148237d20256622c501d0178742
+c4d_221225_083114_opi_r_v1.fits.fz 95baf1bb41d4fced265271966ce99631	2022-12-25 08:31:28	r	28	twilight2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/95baf1bb41d4fced265271966ce99631
+c4d_221225_083415_opi_r_v1.fits.fz d86172d5cf5e28eb6c21022f6104f744	2022-12-25 08:34:29	r	28	twilight2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/d86172d5cf5e28eb6c21022f6104f744
+c4d_150524_021121_opi_VR_v1.fits.fz 55e69bfb625fefb57d00ae47f6029576	2015-05-24 02:10:11	VR	40	Q44F4V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/55e69bfb625fefb57d00ae47f6029576
+c4d_190610_004929_ooi_i_v1.fits.fz 2c9cbeb5f930b0fe97f5a77eb2c49dad	2019-06-10 00:50:14	i	90	DELVE field: 2638-01-i	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/2c9cbeb5f930b0fe97f5a77eb2c49dad
+c4d_140502_081640_opi_VR_v1.fits.fz b42f31164c5c47fcc33c11cec60b6d5b	2014-05-02 08:15:26	VR	40	Q64F1V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/b42f31164c5c47fcc33c11cec60b6d5b
+c4d_150524_022028_opi_VR_v1.fits.fz 6657da700091782458abec2b051ba505	2015-05-24 02:19:17	VR	40	Q44F4V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/6657da700091782458abec2b051ba505
+c4d_140502_082114_ooi_VR_v1.fits.fz a5d4ff8dfeb2364e97fbd58cf1202f50	2014-05-02 08:20:01	VR	40	Q64F1V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/a5d4ff8dfeb2364e97fbd58cf1202f50
+c4d_140502_082114_opi_VR_v1.fits.fz e61b22117256aa0cad0ac5d7f27b6200	2014-05-02 08:20:01	VR	40	Q64F1V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/e61b22117256aa0cad0ac5d7f27b6200
+c4d_140502_081205_opi_VR_v1.fits.fz 155c86be3854bedc42f97624309c479d	2014-05-02 08:10:51	VR	40	Q64F1V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/155c86be3854bedc42f97624309c479d
+c4d_140502_082550_ooi_VR_v1.fits.fz 75f6955e881ca3397553962a7c6729fe	2014-05-02 08:24:35	VR	40	Q64F1V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/75f6955e881ca3397553962a7c6729fe
+c4d_140502_083025_ooi_VR_v1.fits.fz e7e1680d082d4bff34cd1b54c92cf09e	2014-05-02 08:29:10	VR	40	Q64F1V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/e7e1680d082d4bff34cd1b54c92cf09e
+c4d_140502_083025_opi_VR_v1.fits.fz 0518961a6662cd5a2a6312e6c62b0494	2014-05-02 08:29:10	VR	40	Q64F1V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/0518961a6662cd5a2a6312e6c62b0494
+c4d_221225_083114_oki_r_v1.fits.fz f7d985d7aed8335eb4ed481f70c1169a	2022-12-25 08:31:28	r	28	twilight2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/f7d985d7aed8335eb4ed481f70c1169a
+c4d_221225_083114_ooi_r_v1.fits.fz 397a8626d2d3641916dd12c66abe897a	2022-12-25 08:31:28	r	28	twilight2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/397a8626d2d3641916dd12c66abe897a
+c4d_190216_072052_ooi_g_v1.fits.fz a1c8c3b5440ad136292704c44651340c	2019-02-16 07:21:37	g	90	DELVE field: 2638-01-g	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/a1c8c3b5440ad136292704c44651340c
+c4d_150523_004108_ooi_VR_v1.fits.fz cb3d1c1d75f67dc5df44f3d5234005c1	2015-05-23 00:39:59	VR	40	Q32F2V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/cb3d1c1d75f67dc5df44f3d5234005c1
+c4d_150523_004545_ooi_VR_v1.fits.fz a081362ef3ab89058abecdc3177cfd80	2015-05-23 00:44:34	VR	40	Q32F2V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/a081362ef3ab89058abecdc3177cfd80
+c4d_170407_084106_ooi_g_ls9.fits.fz 504ef0206b2adf884b6d0bd63cb49fe5	2017-04-07 08:39:46	g	60	Tile 2638 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/504ef0206b2adf884b6d0bd63cb49fe5
+c4d_150522_041246_ori.fits.fz c9565cb45cd6d99216f12731eb0a1789	2015-05-22 04:11:35	VR	40	Q44F4V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/c9565cb45cd6d99216f12731eb0a1789
+c4d_140429_074514_ori.fits.fz e11e92de026d700d68dfcd0b40290d34	2014-04-29 07:44:01	VR	40	Q64F1V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/e11e92de026d700d68dfcd0b40290d34
+c4d_140429_080344_ori.fits.fz d910533b454c9d15ea0587fa51c5d3d7	2014-04-29 08:02:30	VR	40	Q64F1V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/d910533b454c9d15ea0587fa51c5d3d7
+c4d_210301_084157_opi_i_v1.fits.fz 9a9381f836b7146fde7cb6da74d4db2d	2021-03-01 08:43:50	i	226	Tile 2621 Pass 3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/9a9381f836b7146fde7cb6da74d4db2d
+c4d_210611_232718_ori.fits.fz 951491ad56f1bba3ad09c0d6d1fba341	2021-06-11 23:31:13	VR	470	unknown	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/951491ad56f1bba3ad09c0d6d1fba341
+c4d_190216_072052_oki_g_v1.fits.fz 2358ea5f5ae0ad3eb045b68493c461ab	2019-02-16 07:21:37	g	90	DELVE field: 2638-01-g	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/2358ea5f5ae0ad3eb045b68493c461ab
+c4d_140428_080931_opi_VR_v1.fits.fz f8f8da16445c84e487e67f60b5db8d67	2014-04-28 08:08:12	VR	40	Q64F1V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/f8f8da16445c84e487e67f60b5db8d67
+c4d_140428_075947_ooi_VR_v1.fits.fz 75dd8bd582c48a2161d240eceb8d5f1e	2014-04-28 07:58:24	VR	40	Q64F1V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/75dd8bd582c48a2161d240eceb8d5f1e
+c4d_140428_080440_ooi_VR_v1.fits.fz 5c1046ae79b262b2122a9283ac2a914a	2014-04-28 08:03:20	VR	40	Q64F1V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/5c1046ae79b262b2122a9283ac2a914a
+c4d_190519_064231_ooi_Y_v1.fits.fz 235c9427a5d9d777743799ef4e21a675	2019-05-19 06:43:46	Y	150	Tile 2637 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/235c9427a5d9d777743799ef4e21a675
+c4d_190519_063930_ori.fits.fz 3bfb3bc50f5c38299c6c94b06edc4713	2019-05-19 06:40:45	Y	150	Tile 2637 PASS 2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/3bfb3bc50f5c38299c6c94b06edc4713
+c4d_140428_081856_opi_VR_v1.fits.fz 99ceecb9a3029f5b2e1dd5b6011d265a	2014-04-28 08:17:42	VR	40	Q64F1V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/99ceecb9a3029f5b2e1dd5b6011d265a
+c4d_240925_235733_ooi_r_v1.fits.fz 5d7bd5c6e4e974b6a32c926e66927639	2024-09-25 23:58:23	r	100	hilda0	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/5d7bd5c6e4e974b6a32c926e66927639
+c4d_240925_233109_opi_r_v1.fits.fz 822ae18d3cb1cdfe496c1b95704a31d2	2024-09-25 23:31:59	r	100	hilda0	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/822ae18d3cb1cdfe496c1b95704a31d2
+c4d_190606_043158_oki_g_v1.fits.fz 6e9acb8a2cf5ccde63b77d5f31ad4643	2019-06-06 04:32:43	g	90	DELVE field: 2638-02-g	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/6e9acb8a2cf5ccde63b77d5f31ad4643
+c4d_210612_031056_ori.fits.fz f18d2a1d5d50ec405013e67ede74f3e5	2021-06-12 03:14:51	VR	470	unknown	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/f18d2a1d5d50ec405013e67ede74f3e5
+c4d_150521_005535_opi_VR_v1.fits.fz 8383d38783b48153bc7c348852b46d12	2015-05-21 00:54:23	VR	40	Q32F2V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/8383d38783b48153bc7c348852b46d12
+c4d_210301_084612_opi_i_v1.fits.fz 170e3aba9eb1007cf022b88519fff5f1	2021-03-01 08:47:53	i	201	Tile 2638 Pass 2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/170e3aba9eb1007cf022b88519fff5f1
+c4d_150521_022228_ooi_VR_v1.fits.fz 6612d749ac98cf2b4c92c2a57ed774fd	2015-05-21 02:21:16	VR	40	Q44F4V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/6612d749ac98cf2b4c92c2a57ed774fd
+c4d_190519_064231_oki_Y_v1.fits.fz 434e738212c235a3b15be261a0a346a1	2019-05-19 06:43:46	Y	150	Tile 2637 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/434e738212c235a3b15be261a0a346a1
+c4d_150521_004612_ooi_VR_v1.fits.fz e3c4dd74638133464b2cb2269145a017	2015-05-21 00:45:02	VR	40	Q32F2V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/e3c4dd74638133464b2cb2269145a017
+c4d_140506_072111_ooi_VR_v1.fits.fz 461a4981c6ef239509f945ef5b03f611	2014-05-06 07:19:57	VR	40	Ajkm1MV	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/461a4981c6ef239509f945ef5b03f611
+c4d_140506_071530_ooi_VR_v1.fits.fz 449c77d2b579e58aa0eae8ff1a25772f	2014-05-06 07:14:16	VR	40	Ajkm1MV	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/449c77d2b579e58aa0eae8ff1a25772f
+c4d_190907_235949_opi_i_v1.fits.fz 4ccec19359891ffceb803dffb1bfbd48	2019-09-08 00:00:34	i	90	DELVE field: 2638-02-i	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/4ccec19359891ffceb803dffb1bfbd48
+c4d_210423_030658_ooi_i_v1.fits.fz af9ae349394db51c7d4099259189ad0d	2021-04-23 03:07:43	i	90	DELVE field: 2638-03-i	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/af9ae349394db51c7d4099259189ad0d
+c4d_150521_021317_opi_VR_v1.fits.fz 97340b7c35cbab8fe2fa4e1ac0cb45ea	2015-05-21 02:12:07	VR	40	Q44F4V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/97340b7c35cbab8fe2fa4e1ac0cb45ea
+c4d_150523_003624_ooi_VR_v1.fits.fz 71adfb8d7184a568aef6065b343212e8	2015-05-23 00:35:16	VR	40	Q32F2V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/71adfb8d7184a568aef6065b343212e8
+c4d_170406_034116_ori.fits.fz ffd73d65815324c1057059066e36e29f	2017-04-06 03:39:21	z	120	Tile 2637 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/ffd73d65815324c1057059066e36e29f
+c4d_170406_034608_ori.fits.fz a8ad677a046c4c2cca641f01951657a2	2017-04-06 03:44:17	z	120	Tile 2638 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/a8ad677a046c4c2cca641f01951657a2
+c4d_240925_235733_opi_r_v1.fits.fz dc06edc0b972b0184f978d3d07acb9ce	2024-09-25 23:58:23	r	100	hilda0	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/dc06edc0b972b0184f978d3d07acb9ce
+c4d_240925_234621_opi_r_v1.fits.fz 1487498af947966037baf6636c688046	2024-09-25 23:47:11	r	100	hilda0	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/1487498af947966037baf6636c688046
+c4d_240925_233508_opi_r_v1.fits.fz 9630a2b2bbd27dccccdbdb4aa52cd082	2024-09-25 23:35:58	r	100	hilda0	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/9630a2b2bbd27dccccdbdb4aa52cd082
+c4d_240925_233508_ooi_r_v1.fits.fz 7b2c0b35a0615736ae026b47afc2f881	2024-09-25 23:35:58	r	100	hilda0	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/7b2c0b35a0615736ae026b47afc2f881
+c4d_150522_005536_ooi_VR_v1.fits.fz 75d505ee7fce733f821783c06ac91a3b	2015-05-22 00:54:27	VR	40	Q32F2V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/75d505ee7fce733f821783c06ac91a3b
+c4d_150523_021614_opi_VR_v1.fits.fz 60cd752bd3460fb912a8e81225220be5	2015-05-23 02:15:03	VR	40	Q44F4V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/60cd752bd3460fb912a8e81225220be5
+c4d_240517_012827_ooi_i_v1.fits.fz c02dc9dee7ef6f2df6d0d3f9517d462c	2024-05-17 01:29:12	i	90	DELVE field: 2637-04-i	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/c02dc9dee7ef6f2df6d0d3f9517d462c
+c4d_140429_075423_opi_VR_v1.fits.fz 75b0cc591a57131bf5a5c77517d9bfc8	2014-04-29 07:53:11	VR	40	Q64F1V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/75b0cc591a57131bf5a5c77517d9bfc8
+c4d_150522_005104_ooi_VR_v1.fits.fz e2b31925d7e1b58027b20f42cc349e67	2015-05-22 00:49:52	VR	40	Q32F2V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/e2b31925d7e1b58027b20f42cc349e67
+c4d_140502_081640_ooi_VR_v1.fits.fz 0d45d3b9b043a187c5da08fa608f3561	2014-05-02 08:15:26	VR	40	Q64F1V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/0d45d3b9b043a187c5da08fa608f3561
+c4d_150520_020728_opi_VR_v1.fits.fz 0583538f5f02fc7e384b4aacd8aa9b93	2015-05-20 02:06:17	VR	40	Q44F4V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/0583538f5f02fc7e384b4aacd8aa9b93
+c4d_170407_052802_ooi_z_ls9.fits.fz 221d2dda3490a6367c4555327c1689ab	2017-04-07 05:26:29	z	90	Tile 34381 PASS 3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/221d2dda3490a6367c4555327c1689ab
+c4d_240925_233508_oki_r_v1.fits.fz f9835b27c31cef9129f69b718189154a	2024-09-25 23:35:58	r	100	hilda0	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/f9835b27c31cef9129f69b718189154a
+c4d_240517_012827_opi_i_v1.fits.fz 20744931ceb345df1d75963b46d4373b	2024-05-17 01:29:12	i	90	DELVE field: 2637-04-i	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/20744931ceb345df1d75963b46d4373b
+c4d_240517_012827_oki_i_v1.fits.fz 2c728c60b6e73883788d4715bac2244b	2024-05-17 01:29:12	i	90	DELVE field: 2637-04-i	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/2c728c60b6e73883788d4715bac2244b
+c4d_150522_040801_ooi_VR_v1.fits.fz 625ba9d7697f942058b6b0da3b5a6c30	2015-05-22 04:06:50	VR	40	Q44F4V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/625ba9d7697f942058b6b0da3b5a6c30
+c4d_150521_005053_opi_VR_v1.fits.fz fbec3d80a395d2e6d3bf01a47c87b3a7	2015-05-21 00:49:42	VR	40	Q32F2V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/fbec3d80a395d2e6d3bf01a47c87b3a7
+c4d_190519_064231_opi_Y_v1.fits.fz 92e9c276a33eac4c1b54e9e348c55f2d	2019-05-19 06:43:46	Y	150	Tile 2637 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/92e9c276a33eac4c1b54e9e348c55f2d
+c4d_170407_084106_oki_g_vx.fits.fz 62994cdb74fd97bd323f8aa5d1a38873	2017-04-07 08:39:46	g	60	Tile 2638 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/62994cdb74fd97bd323f8aa5d1a38873
+c4d_170407_084106_ooi_g_vx.fits.fz 420efc2c3d8f283d596b645998922373	2017-04-07 08:39:46	g	60	Tile 2638 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/420efc2c3d8f283d596b645998922373
+c4d_170407_084106_opi_g_vx.fits.fz cf47bb49018fbf85f69406bfb05473eb	2017-04-07 08:39:46	g	60	Tile 2638 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/cf47bb49018fbf85f69406bfb05473eb
+c4d_190513_053056_ooi_i_v1.fits.fz e6e82db7433ed160ea9d703b21825615	2019-05-13 05:31:41	i	90	DELVE field: 2637-01-i	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/e6e82db7433ed160ea9d703b21825615
+c4d_190519_063930_ooi_Y_v1.fits.fz a34750312b693c4f0a52fbace3639578	2019-05-19 06:40:45	Y	150	Tile 2637 PASS 2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/a34750312b693c4f0a52fbace3639578
+c4d_190818_004852_opi_r_v1.fits.fz 73797e9aa33b2f50aafdad49e5b782c7	2019-08-18 00:49:37	r	90	Tile 2638 Pass 2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/73797e9aa33b2f50aafdad49e5b782c7
+c4d_170407_082548_ooi_g_ls9.fits.fz 610f66349d8a69df96f86acdce41be93	2017-04-07 08:24:27	g	60	Tile 2637 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/610f66349d8a69df96f86acdce41be93
+c4d_150523_004545_opi_VR_v1.fits.fz e48e8c78f6da115747e902534c5ab4ea	2015-05-23 00:44:34	VR	40	Q32F2V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/e48e8c78f6da115747e902534c5ab4ea
+c4d_170407_084305_ooi_r_ls9.fits.fz 6f6b80b5a426c4bd5b69613119adedaa	2017-04-07 08:41:31	r	90	Tile 2638 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/6f6b80b5a426c4bd5b69613119adedaa
+c4d_150523_005025_opi_VR_v1.fits.fz b65a4fd67bce57d3dcffb0361a5350d1	2015-05-23 00:49:14	VR	40	Q32F2V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/b65a4fd67bce57d3dcffb0361a5350d1
+c4d_150523_021139_ori.fits.fz fb02c8c054cca4f0c4ee862243355fc2	2015-05-23 02:10:28	VR	40	Q44F4V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/fb02c8c054cca4f0c4ee862243355fc2
+c4d_140428_080440_opi_VR_v1.fits.fz b9811adb602029b2dd803d98933dba88	2014-04-28 08:03:20	VR	40	Q64F1V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/b9811adb602029b2dd803d98933dba88
+c4d_170407_052604_ori.fits.fz eee9a7c27480abf41956038b0956322b	2017-04-07 05:24:19	z	115	Tile 18509 PASS 2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/eee9a7c27480abf41956038b0956322b
+c4d_140428_081856_ooi_VR_v1.fits.fz 2a71f71c7e871d02cdcf7738c6dfd07c	2014-04-28 08:17:42	VR	40	Q64F1V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/2a71f71c7e871d02cdcf7738c6dfd07c
+c4d_140428_080931_ooi_VR_v1.fits.fz a27d8d736661f06cca1ada17cac90ccf	2014-04-28 08:08:12	VR	40	Q64F1V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/a27d8d736661f06cca1ada17cac90ccf
+c4d_240925_233109_ooi_r_v1.fits.fz 644a43c1cbc198afaca4332bb5baac80	2024-09-25 23:31:59	r	100	hilda0	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/644a43c1cbc198afaca4332bb5baac80
+c4d_170407_084106_ori.fits.fz c1c54437b15ec6c1ffa1da3b0f4293d5	2017-04-07 08:39:46	g	60	Tile 2638 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/c1c54437b15ec6c1ffa1da3b0f4293d5
+c4d_170407_084305_ori.fits.fz a1aeac2f090a8889217f89e7e0637552	2017-04-07 08:41:31	r	90	Tile 2638 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/a1aeac2f090a8889217f89e7e0637552
+c4d_150520_004017_opi_VR_v1.fits.fz 8998355443c28b23e01ff38d322a40b9	2015-05-20 00:39:07	VR	40	Q32F2V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/8998355443c28b23e01ff38d322a40b9
+c4d_150522_042647_ooi_VR_v1.fits.fz 888fdb06ba6e3a460a8e9e411dae620e	2015-05-22 04:25:35	VR	40	Q44F4V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/888fdb06ba6e3a460a8e9e411dae620e
+c4d_150523_021614_ori.fits.fz 0fde62fb4c5cee354faa6b53bb2736a1	2015-05-23 02:15:03	VR	40	Q44F4V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/0fde62fb4c5cee354faa6b53bb2736a1
+c4d_240925_234621_ooi_r_v1.fits.fz a764b22e1965413f5068c3c54be367f5	2024-09-25 23:47:11	r	100	hilda0	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/a764b22e1965413f5068c3c54be367f5
+c4d_150520_021203_ooi_VR_v2.fits.fz 5ec6a86b4728ec536ecac41d212df9fb	2015-05-20 02:10:52	VR	40	Q44F4V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/5ec6a86b4728ec536ecac41d212df9fb
+c4d_150523_022046_ori.fits.fz 5d80b6d178bad93fdeb25c7c335abaa3	2015-05-23 02:19:38	VR	40	Q44F4V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/5d80b6d178bad93fdeb25c7c335abaa3
+c4d_150520_021637_opi_VR_v1.fits.fz f45b695eeb2a99dadf789be3baffb1e0	2015-05-20 02:15:27	VR	40	Q44F4V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/f45b695eeb2a99dadf789be3baffb1e0
+c4d_240925_235733_oki_r_v1.fits.fz b6f5df2cd2fecaffc0cdc776fbccf325	2024-09-25 23:58:23	r	100	hilda0	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/b6f5df2cd2fecaffc0cdc776fbccf325
+c4d_150522_041246_ooi_VR_v1.fits.fz 442933b1b510d87a0be2d496fe774cd5	2015-05-22 04:11:35	VR	40	Q44F4V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/442933b1b510d87a0be2d496fe774cd5
+c4d_150523_020225_ori.fits.fz f038f02e2e296d8ba53121f095f5dcd6	2015-05-23 02:01:17	VR	40	Q44F4V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/f038f02e2e296d8ba53121f095f5dcd6
+c4d_150523_020703_ori.fits.fz 5142d2be15002c10ce89839513f3cd65	2015-05-23 02:05:54	VR	40	Q44F4V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/5142d2be15002c10ce89839513f3cd65
+c4d_170407_082418_ori.fits.fz 126d0c018aee765a40ae02c67f977d04	2017-04-07 08:22:44	r	90	Tile 2637 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/126d0c018aee765a40ae02c67f977d04
+c4d_140429_075903_ori.fits.fz 267887b4e4217f9164dd19cfc2b2f55e	2014-04-29 07:57:51	VR	40	Q64F1V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/267887b4e4217f9164dd19cfc2b2f55e
+c4d_240925_234621_oki_r_v1.fits.fz 6dab3151a3a3bd7ada6f0e8ed38abc6a	2024-09-25 23:47:11	r	100	hilda0	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/6dab3151a3a3bd7ada6f0e8ed38abc6a
+c4d_150521_004133_opi_VR_v1.fits.fz 879ad3396aa07edfd8427e8fc1cd2809	2015-05-21 00:40:23	VR	40	Q32F2V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/879ad3396aa07edfd8427e8fc1cd2809
+c4d_150522_042204_ooi_VR_v1.fits.fz 3ea435ba874a250dc4f82e771d58000f	2015-05-22 04:20:55	VR	40	Q44F4V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/3ea435ba874a250dc4f82e771d58000f
+c4d_240925_233109_oki_r_v1.fits.fz d9315102b16a5aa51de19563a1869585	2024-09-25 23:31:59	r	100	hilda0	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/d9315102b16a5aa51de19563a1869585
+c4d_170407_082548_ori.fits.fz 84b0dd8121706ecc56357c1795afffbb	2017-04-07 08:24:27	g	60	Tile 2637 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/84b0dd8121706ecc56357c1795afffbb
+c4d_190818_004852_oki_r_v1.fits.fz 1f01afab2c3eac938308116891db6ca2	2019-08-18 00:49:37	r	90	Tile 2638 Pass 2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/1f01afab2c3eac938308116891db6ca2
+c4d_140429_075903_ooi_VR_v1.fits.fz 7d1d53421bf45602150817cc5be87af1	2014-04-29 07:57:51	VR	40	Q64F1V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/7d1d53421bf45602150817cc5be87af1
+c4d_240925_235733_ori.fits.fz aeee758faee81dbf8ebe4472234359ef	2024-09-25 23:58:23	r	100	hilda0	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/aeee758faee81dbf8ebe4472234359ef
+c4d_240925_233508_ori.fits.fz d6b39d95ddbf396a21ae208060f7f78c	2024-09-25 23:35:58	r	100	hilda0	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/d6b39d95ddbf396a21ae208060f7f78c
+c4d_170407_052802_ori.fits.fz d735b2060d942f75d7cd753da5235daa	2017-04-07 05:26:29	z	90	Tile 34381 PASS 3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/d735b2060d942f75d7cd753da5235daa
+c4d_150524_003841_ooi_VR_v1.fits.fz eae7c5a9cd226a2a987125497e605401	2015-05-24 00:37:33	VR	40	Q32F2V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/eae7c5a9cd226a2a987125497e605401
+c4d_150524_004316_ooi_VR_v1.fits.fz 41d31b67dfa563280362e0b9a82c290a	2015-05-24 00:42:07	VR	40	Q32F2V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/41d31b67dfa563280362e0b9a82c290a
+c4d_190215_085044_oki_g_v1.fits.fz fc9f6b3ad909b43391101bb3b64f733d	2019-02-15 08:51:29	g	90	DELVE field: 2637-01-g	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/fc9f6b3ad909b43391101bb3b64f733d
+c4d_190907_235949_ooi_i_v1.fits.fz 8c5f91dcf7d0d7c96bf5aa910de89797	2019-09-08 00:00:34	i	90	DELVE field: 2638-02-i	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/8c5f91dcf7d0d7c96bf5aa910de89797
+c4d_150521_005053_ooi_VR_v1.fits.fz 8f146c0aef0f01adaa86ccf11e2ced23	2015-05-21 00:49:42	VR	40	Q32F2V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/8f146c0aef0f01adaa86ccf11e2ced23
+c4d_190519_063930_opi_Y_v1.fits.fz 372d1d789a3fd72e4d5cf7466a8cb918	2019-05-19 06:40:45	Y	150	Tile 2637 PASS 2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/372d1d789a3fd72e4d5cf7466a8cb918
+c4d_150521_004133_ooi_VR_v1.fits.fz 8e2b4910fbbbdca5cf59124a1953cd7a	2015-05-21 00:40:23	VR	40	Q32F2V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/8e2b4910fbbbdca5cf59124a1953cd7a
+c4d_150521_023132_ooi_VR_v1.fits.fz 8faf8455ce362e89ec8f02e1e32a4454	2015-05-21 02:30:23	VR	40	Q44F4V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/8faf8455ce362e89ec8f02e1e32a4454
+c4d_150521_021317_ooi_VR_v1.fits.fz d44364477e52f8d40f22884c8415d52c	2015-05-21 02:12:07	VR	40	Q44F4V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/d44364477e52f8d40f22884c8415d52c
+c4d_190907_235949_ori.fits.fz e360fcbff773c96209d1a6df9d40b238	2019-09-08 00:00:34	i	90	DELVE field: 2638-02-i	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/e360fcbff773c96209d1a6df9d40b238
+c4d_230419_071534_ori.fits.fz 6236a733f988d2e33e4ae8b28f70a95d	2023-04-19 07:16:19	g	90	DELVE field: 2621-03-g	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/6236a733f988d2e33e4ae8b28f70a95d
+c4d_170406_034608_ooi_z_v1.fits.fz cf25be2a01ce86d9f07d56002a4eb47d	2017-04-06 03:44:17	z	120	Tile 2638 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/cf25be2a01ce86d9f07d56002a4eb47d
+c4d_150521_022658_ooi_VR_v1.fits.fz de798ff15824f1c5fafc9048f4cb174f	2015-05-21 02:25:50	VR	40	Q44F4V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/de798ff15824f1c5fafc9048f4cb174f
+c4d_150521_005535_ooi_VR_v1.fits.fz 1a278e721e0342b3f0483b30354d429d	2015-05-21 00:54:23	VR	40	Q32F2V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/1a278e721e0342b3f0483b30354d429d
+c4d_230419_072142_ori.fits.fz 750518772f395f7e3c07723ad184cf54	2023-04-19 07:22:27	g	90	DELVE field: 2638-03-g	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/750518772f395f7e3c07723ad184cf54
+c4d_190519_063930_ooi_Y_ls11.fits.fz e6590f6fce4f219eb07d2c0180d55418	2019-05-19 06:40:45	Y	150	Tile 2637 PASS 2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/e6590f6fce4f219eb07d2c0180d55418
+c4d_190519_064231_ooi_Y_ls11.fits.fz f9b3b058233b0a890cdd7cbb7ebc7393	2019-05-19 06:43:46	Y	150	Tile 2637 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/f9b3b058233b0a890cdd7cbb7ebc7393
+c4d_170406_034608_oki_z_v1.fits.fz 8e8433d6ba2bcc0e6ce0f4e02699420e	2017-04-06 03:44:17	z	120	Tile 2638 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/8e8433d6ba2bcc0e6ce0f4e02699420e
+c4d_190907_235949_oki_i_v1.fits.fz 73428b783438e034bbc5b9488fc64384	2019-09-08 00:00:34	i	90	DELVE field: 2638-02-i	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/73428b783438e034bbc5b9488fc64384
+c4d_140428_081413_opi_VR_v1.fits.fz c2db741c63c88cfb3e25a852d497a9fb	2014-04-28 08:13:00	VR	40	Q64F1V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/c2db741c63c88cfb3e25a852d497a9fb
+c4d_190519_063930_oki_Y_v1.fits.fz 8ca2c93f2760e3e6f9f40f4e314f7823	2019-05-19 06:40:45	Y	150	Tile 2637 PASS 2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/8ca2c93f2760e3e6f9f40f4e314f7823
+c4d_150520_003546_opi_VR_v1.fits.fz ac68831e8e9fe63b147b382b1b963141	2015-05-20 00:34:34	VR	40	Q32F2V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/ac68831e8e9fe63b147b382b1b963141
+c4d_150522_010450_opi_VR_v1.fits.fz 83a26733f999095e0d305c729740f769	2015-05-22 01:03:42	VR	40	Q32F2V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/83a26733f999095e0d305c729740f769
+c4d_240925_233109_ori.fits.fz e1bdaa47e49acf70f9684e770bd961a4	2024-09-25 23:31:59	r	100	hilda0	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/e1bdaa47e49acf70f9684e770bd961a4
+c4d_150522_010012_ori.fits.fz 5dc1b29c0c4aaba410a39115d847521b	2015-05-22 00:59:00	VR	40	Q32F2V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/5dc1b29c0c4aaba410a39115d847521b
+c4d_150520_022111_opi_VR_v1.fits.fz 503b593a8aa27acfd8dfe98a68e188a1	2015-05-20 02:20:02	VR	40	Q44F4V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/503b593a8aa27acfd8dfe98a68e188a1
+c4d_140429_075423_ori.fits.fz 916d79d467a700c82d24aa6482e51741	2014-04-29 07:53:11	VR	40	Q64F1V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/916d79d467a700c82d24aa6482e51741
+c4d_150524_020215_opi_VR_v1.fits.fz 2a160c76dacb54397fbd69fba6e3ea49	2015-05-24 02:01:04	VR	40	Q44F4V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/2a160c76dacb54397fbd69fba6e3ea49
+c4d_190606_043158_ooi_g_ls10.fits.fz 9bbc03cede82eb725d0921d1caa0eb5d	2019-06-06 04:32:43	g	90	DELVE field: 2638-02-g	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/9bbc03cede82eb725d0921d1caa0eb5d
+c4d_240925_234621_ori.fits.fz b8eeae3f829e89e6106b63a02c6ba64d	2024-09-25 23:47:11	r	100	hilda0	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/b8eeae3f829e89e6106b63a02c6ba64d
+c4d_240517_012827_ori.fits.fz 4f8b87849a7923f08630ed51fea52628	2024-05-17 01:29:12	i	90	DELVE field: 2637-04-i	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/4f8b87849a7923f08630ed51fea52628
+c4d_150520_004455_ooi_VR_v1.fits.fz 91787ff959aec223daa143fef0fcf0d3	2015-05-20 00:43:44	VR	40	Q32F2V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/91787ff959aec223daa143fef0fcf0d3
+c4d_190519_064231_ori.fits.fz 72455438119885b2d3978364b11bf341	2019-05-19 06:43:46	Y	150	Tile 2637 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/72455438119885b2d3978364b11bf341
+c4d_140428_075947_opi_VR_v1.fits.fz 1da47bfb5c434613e20b3d87daa76a9e	2014-04-28 07:58:24	VR	40	Q64F1V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/1da47bfb5c434613e20b3d87daa76a9e
+c4d_150522_010012_opi_VR_v1.fits.fz fbdc0b25de7868822a726685c5fe3434	2015-05-22 00:59:00	VR	40	Q32F2V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/fbdc0b25de7868822a726685c5fe3434
+c4d_150520_022111_ooi_VR_v2.fits.fz 135fc837fcc60d30245249f11bbe9137	2015-05-20 02:20:02	VR	40	Q44F4V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/135fc837fcc60d30245249f11bbe9137
+c4d_150521_022658_opi_VR_v1.fits.fz f3337df39024004fbe73db79614e8d20	2015-05-21 02:25:50	VR	40	Q44F4V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/f3337df39024004fbe73db79614e8d20
+c4d_150524_021553_opi_VR_v1.fits.fz d14522a3a9396ea7d3f9170ec25a34d5	2015-05-24 02:14:44	VR	40	Q44F4V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/d14522a3a9396ea7d3f9170ec25a34d5
+c4d_150524_002927_opi_VR_v1.fits.fz 64a46423fdcd4af0445d13241ae3e023	2015-05-24 00:28:16	VR	40	Q32F2V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/64a46423fdcd4af0445d13241ae3e023
+c4d_150524_004316_opi_VR_v1.fits.fz 3048a6411e895ba8b950036a63981f56	2015-05-24 00:42:07	VR	40	Q32F2V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/3048a6411e895ba8b950036a63981f56
+c4d_150524_020646_opi_VR_v1.fits.fz e38c59c904419c8a7b2964ee9c5d548c	2015-05-24 02:05:37	VR	40	Q44F4V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/e38c59c904419c8a7b2964ee9c5d548c
+c4d_150524_004750_opi_VR_v1.fits.fz 786341262251755c8830d878dc65b1dc	2015-05-24 00:46:41	VR	40	Q32F2V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/786341262251755c8830d878dc65b1dc
+c4d_190610_004929_ooi_i_ls10.fits.fz 3581e00720f09360c57bb560ef42424f	2019-06-10 00:50:14	i	90	DELVE field: 2638-01-i	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/3581e00720f09360c57bb560ef42424f
+c4d_140502_082114_ori.fits.fz 123200e2509d080fc70423b963904327	2014-05-02 08:20:01	VR	40	Q64F1V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/123200e2509d080fc70423b963904327
+c4d_150524_003403_opi_VR_v1.fits.fz 8207f86a371fb1d6823be8673d04839a	2015-05-24 00:32:53	VR	40	Q32F2V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/8207f86a371fb1d6823be8673d04839a
+c4d_150521_022228_opi_VR_v1.fits.fz f07d9028992a970f536e0a39c728d592	2015-05-21 02:21:16	VR	40	Q44F4V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/f07d9028992a970f536e0a39c728d592
+c4d_150521_004612_opi_VR_v1.fits.fz 1d5833e95bcdc6cfa0f963d4cc89fb14	2015-05-21 00:45:02	VR	40	Q32F2V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/1d5833e95bcdc6cfa0f963d4cc89fb14
+c4d_150524_004316_ori.fits.fz 7ceaab016f68bad448a9317ae37650e2	2015-05-24 00:42:07	VR	40	Q32F2V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/7ceaab016f68bad448a9317ae37650e2
+c4d_190818_004852_ooi_r_v1.fits.fz 4afc708ae31f950df9d78cedde8d403f	2019-08-18 00:49:37	r	90	Tile 2638 Pass 2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/4afc708ae31f950df9d78cedde8d403f
+c4d_150520_003546_ooi_VR_v1.fits.fz 189c9512306dc6b070fcac29a139b888	2015-05-20 00:34:34	VR	40	Q32F2V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/189c9512306dc6b070fcac29a139b888
+c4d_150524_004750_ori.fits.fz 1db403d45977e30a18a235129a52ae6f	2015-05-24 00:46:41	VR	40	Q32F2V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/1db403d45977e30a18a235129a52ae6f
+c4d_150520_003109_ooi_VR_v1.fits.fz 4d3145d02a7456777943cb81ec28cc01	2015-05-20 00:30:00	VR	40	Q32F2V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/4d3145d02a7456777943cb81ec28cc01
+c4d_140502_082550_opi_VR_v1.fits.fz 32fc8abff24272fa01f8fd039857b1a1	2014-05-02 08:24:35	VR	40	Q64F1V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/32fc8abff24272fa01f8fd039857b1a1
+c4d_150520_020254_ooi_VR_v2.fits.fz 4851fe621e6cca69c3bbc95291eca96f	2015-05-20 02:01:43	VR	40	Q44F4V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/4851fe621e6cca69c3bbc95291eca96f
+c4d_150520_004017_ooi_VR_v1.fits.fz fbd0bbde3d3eccd972622974313ce494	2015-05-20 00:39:07	VR	40	Q32F2V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/fbd0bbde3d3eccd972622974313ce494
+c4d_150520_020728_ooi_VR_v2.fits.fz a6d80a0ee7628ae32603feb548b17877	2015-05-20 02:06:17	VR	40	Q44F4V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/a6d80a0ee7628ae32603feb548b17877
+c4d_150522_004620_opi_VR_v1.fits.fz cc551717f31339f8827ff3b6cccf1b69	2015-05-22 00:45:11	VR	40	Q32F2V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/cc551717f31339f8827ff3b6cccf1b69
+c4d_150523_004108_opi_VR_v1.fits.fz 7460fcdb4610679fbca9366c097747ba	2015-05-23 00:39:59	VR	40	Q32F2V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/7460fcdb4610679fbca9366c097747ba
+c4d_170407_082418_ooi_r_ls9.fits.fz f703d5d1da363d8c30dd6dac29ff0f98	2017-04-07 08:22:44	r	90	Tile 2637 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/f703d5d1da363d8c30dd6dac29ff0f98
+c4d_150520_004455_opi_VR_v1.fits.fz bb4cd87dd0ffad86aec63c59698ebac9	2015-05-20 00:43:44	VR	40	Q32F2V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/bb4cd87dd0ffad86aec63c59698ebac9
+c4d_150520_020254_opi_VR_v1.fits.fz 87d93ea68c022399519d1fe77bf0d542	2015-05-20 02:01:43	VR	40	Q44F4V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/87d93ea68c022399519d1fe77bf0d542
+c4d_150524_002927_ori.fits.fz 487bdf13f514a6c2fb0bdfef0b6dd997	2015-05-24 00:28:16	VR	40	Q32F2V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/487bdf13f514a6c2fb0bdfef0b6dd997
+c4d_150524_003403_ori.fits.fz b06a1e23e0c968104c2523ca886c63ad	2015-05-24 00:32:53	VR	40	Q32F2V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/b06a1e23e0c968104c2523ca886c63ad
+c4d_150524_021553_ori.fits.fz 5014e31ce751312d381d2d649780bb66	2015-05-24 02:14:44	VR	40	Q44F4V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/5014e31ce751312d381d2d649780bb66
+c4d_150520_003109_opi_VR_v1.fits.fz 5f12f82d1ee8f1edd81441a4ac8c7988	2015-05-20 00:30:00	VR	40	Q32F2V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/5f12f82d1ee8f1edd81441a4ac8c7988
+c4d_150521_010014_opi_VR_v1.fits.fz 732a68aa3995595a60373a61e8a1b61a	2015-05-21 00:59:02	VR	40	Q32F2V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/732a68aa3995595a60373a61e8a1b61a
+c4d_140502_081205_ori.fits.fz 7e51afd7c0da8129fd783f9f697734ec	2014-05-02 08:10:51	VR	40	Q64F1V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/7e51afd7c0da8129fd783f9f697734ec
+c4d_150522_041726_opi_VR_v1.fits.fz 803dfa790ae0dfcff91e71985e9a7630	2015-05-22 04:16:16	VR	40	Q44F4V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/803dfa790ae0dfcff91e71985e9a7630
+c4d_190606_043158_ooi_g_v1.fits.fz e63424d67e6b7ff112b63d051366f905	2019-06-06 04:32:43	g	90	DELVE field: 2638-02-g	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/e63424d67e6b7ff112b63d051366f905
+c4d_140517_233545_ori.fits.fz 94a6ad09d97c09eb21565cab301d7391	2014-05-17 23:34:39	r	30	PMap20140516-O23	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/94a6ad09d97c09eb21565cab301d7391
+c4d_190216_072052_opi_g_v1.fits.fz f3fd7a9a174a349d7871481f8c467a27	2019-02-16 07:21:37	g	90	DELVE field: 2638-01-g	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/f3fd7a9a174a349d7871481f8c467a27
+c4d_150524_022028_ooi_VR_v1.fits.fz c970c34d7c958e5275f6aef02a86c13b	2015-05-24 02:19:17	VR	40	Q44F4V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/c970c34d7c958e5275f6aef02a86c13b
+c4d_150522_010450_ooi_VR_v1.fits.fz 3e68d7a6d0c272f1ed77bcb6eeb34b5c	2015-05-22 01:03:42	VR	40	Q32F2V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/3e68d7a6d0c272f1ed77bcb6eeb34b5c
+c4d_150524_003841_opi_VR_v1.fits.fz a66da72d5a0d543a46899ac3b901e35a	2015-05-24 00:37:33	VR	40	Q32F2V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/a66da72d5a0d543a46899ac3b901e35a
+c4d_190606_043158_ori.fits.fz 328ae985bae28f126c782fefb864d599	2019-06-06 04:32:43	g	90	DELVE field: 2638-02-g	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/328ae985bae28f126c782fefb864d599
+c4d_150520_021637_ooi_VR_v2.fits.fz 0cfa697f30165f57d4e0723aad7e6bec	2015-05-20 02:15:27	VR	40	Q44F4V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/0cfa697f30165f57d4e0723aad7e6bec
+c4d_190216_072052_ori.fits.fz d569558a523e9c5ac795276927da839f	2019-02-16 07:21:37	g	90	DELVE field: 2638-01-g	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/d569558a523e9c5ac795276927da839f
+c4d_150520_004936_ooi_VR_v1.fits.fz d9655aacb50b3e3c3f5afd1688e031ec	2015-05-20 00:48:25	VR	40	Q32F2V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/d9655aacb50b3e3c3f5afd1688e031ec
+c4d_140429_080344_ooi_VR_v1.fits.fz 102b103d80a08d492e6217ab4e29201a	2014-04-29 08:02:30	VR	40	Q64F1V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/102b103d80a08d492e6217ab4e29201a
+c4d_150522_010012_ooi_VR_v1.fits.fz d5a84507794f7fadb5594a26139fc7a3	2015-05-22 00:59:00	VR	40	Q32F2V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/d5a84507794f7fadb5594a26139fc7a3
+c4d_150521_021750_opi_VR_v1.fits.fz 247df8139d3ffcc192e0263f3377a4d1	2015-05-21 02:16:42	VR	40	Q44F4V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/247df8139d3ffcc192e0263f3377a4d1
+c4d_150524_020215_ori.fits.fz 762ea78ae0ce540880e55bf6f82a9c59	2015-05-24 02:01:04	VR	40	Q44F4V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/762ea78ae0ce540880e55bf6f82a9c59
+c4d_150522_042647_ori.fits.fz 1165810bcda758a117f8cb6b006c42de	2015-05-22 04:25:35	VR	40	Q44F4V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/1165810bcda758a117f8cb6b006c42de
+c4d_150524_020646_ori.fits.fz 38fa53f2f47ccca41132b9fe337e931b	2015-05-24 02:05:37	VR	40	Q44F4V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/38fa53f2f47ccca41132b9fe337e931b
+c4d_150524_021121_ori.fits.fz 5b37ca8a047bae11de049d11597e2e95	2015-05-24 02:10:11	VR	40	Q44F4V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/5b37ca8a047bae11de049d11597e2e95
+c4d_150522_042204_ori.fits.fz 912ca9a7446f9257050596e94eb863a2	2015-05-22 04:20:55	VR	40	Q44F4V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/912ca9a7446f9257050596e94eb863a2
+c4d_140502_081640_ori.fits.fz f1d6b068db1626a7231df10e898bbaf8	2014-05-02 08:15:26	VR	40	Q64F1V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/f1d6b068db1626a7231df10e898bbaf8
+c4d_140502_082550_ori.fits.fz 44e525ec4671fc6a0c083c44fe152414	2014-05-02 08:24:35	VR	40	Q64F1V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/44e525ec4671fc6a0c083c44fe152414
+c4d_140502_083025_ori.fits.fz 32034d3ed2f157dd25f2fd7e53aee95b	2014-05-02 08:29:10	VR	40	Q64F1V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/32034d3ed2f157dd25f2fd7e53aee95b
+c4d_150522_004620_ooi_VR_v1.fits.fz 69d5d289350bbb703cc4a648be5bc59e	2015-05-22 00:45:11	VR	40	Q32F2V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/69d5d289350bbb703cc4a648be5bc59e
+c4d_150524_022028_ori.fits.fz 1eaa804691eada99ed08f495e4975f83	2015-05-24 02:19:17	VR	40	Q44F4V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/1eaa804691eada99ed08f495e4975f83
+c4d_150521_004133_oki_VR_vx.fits.fz 0738a89af3a1b738b0d5c97dbbf7c987	2015-05-21 00:40:23	VR	40	Q32F2V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/0738a89af3a1b738b0d5c97dbbf7c987
+c4d_140429_074514_ooi_VR_v1.fits.fz 77c5549d09d6d26b431dc790ba7d917f	2014-04-29 07:44:01	VR	40	Q64F1V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/77c5549d09d6d26b431dc790ba7d917f
+c4d_140429_074514_opi_VR_v1.fits.fz 20d86bd96022cd015e548800c4c55be7	2014-04-29 07:44:01	VR	40	Q64F1V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/20d86bd96022cd015e548800c4c55be7
+c4d_150521_004133_ooi_VR_vx.fits.fz d4ee52de0d11509e7337680bdb823eb0	2015-05-21 00:40:23	VR	40	Q32F2V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/d4ee52de0d11509e7337680bdb823eb0
+c4d_150521_004133_opi_VR_vx.fits.fz c2264baa8d07ab8ee4935a908f16eb94	2015-05-21 00:40:23	VR	40	Q32F2V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/c2264baa8d07ab8ee4935a908f16eb94
+c4d_140429_075423_ooi_VR_v1.fits.fz 58ce98643513a0e7e8d18e45d3bd7126	2014-04-29 07:53:11	VR	40	Q64F1V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/58ce98643513a0e7e8d18e45d3bd7126
+c4d_140429_074944_opi_VR_v1.fits.fz 18446664cbba4df8e06ec2e218bbc321	2014-04-29 07:48:32	VR	40	Q64F1V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/18446664cbba4df8e06ec2e218bbc321
+c4d_150521_004612_oki_VR_vx.fits.fz adecbe8119206d9ab315e36f1cce558c	2015-05-21 00:45:02	VR	40	Q32F2V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/adecbe8119206d9ab315e36f1cce558c
+c4d_150521_004612_ooi_VR_vx.fits.fz a255aee29f2110554eec0cce1df68418	2015-05-21 00:45:02	VR	40	Q32F2V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/a255aee29f2110554eec0cce1df68418
+c4d_150521_004612_opi_VR_vx.fits.fz 27d1feeb1f504793f17f3e626ff430b9	2015-05-21 00:45:02	VR	40	Q32F2V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/27d1feeb1f504793f17f3e626ff430b9
+c4d_150521_005053_opi_VR_vx.fits.fz 9bf1f9a3fa7aa4bab6a7bfe98c494b4c	2015-05-21 00:49:42	VR	40	Q32F2V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/9bf1f9a3fa7aa4bab6a7bfe98c494b4c
+c4d_150521_005535_oki_VR_vx.fits.fz 3bf39837c40a3bd9336e5970dbaf1572	2015-05-21 00:54:23	VR	40	Q32F2V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/3bf39837c40a3bd9336e5970dbaf1572
+c4d_150521_005535_ooi_VR_vx.fits.fz 5da4cde2142390031fdc03d1bea64ade	2015-05-21 00:54:23	VR	40	Q32F2V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/5da4cde2142390031fdc03d1bea64ade
+c4d_140429_074944_ooi_VR_v1.fits.fz eda269f6ed1ea7eff8d976829144e6b1	2014-04-29 07:48:32	VR	40	Q64F1V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/eda269f6ed1ea7eff8d976829144e6b1
+c4d_241001_000127_opi_r_v1.fits.fz fd0e02d691cf95c23f3cc53356a33412	2024-10-01 00:02:17	r	100	hilda0	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/fd0e02d691cf95c23f3cc53356a33412
+c4d_241001_000127_ooi_r_v1.fits.fz 09d8e6fad7903434f8069bb2f1973127	2024-10-01 00:02:17	r	100	hilda0	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/09d8e6fad7903434f8069bb2f1973127
+c4d_241001_000127_oki_r_v1.fits.fz 75348ece6bd178793e66384a45fbd860	2024-10-01 00:02:17	r	100	hilda0	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/75348ece6bd178793e66384a45fbd860
+c4d_150521_005053_oki_VR_vx.fits.fz fb87a7b4f8ff194a1f079e3ac51d8d1d	2015-05-21 00:49:42	VR	40	Q32F2V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/fb87a7b4f8ff194a1f079e3ac51d8d1d
+c4d_150521_005053_ooi_VR_vx.fits.fz 101fdc1fe5daa3621495ca72975348e8	2015-05-21 00:49:42	VR	40	Q32F2V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/101fdc1fe5daa3621495ca72975348e8
+c4d_150521_010014_ooi_VR_vx.fits.fz bfb2cd63905d9b80c4aa21c2135b9c6b	2015-05-21 00:59:02	VR	40	Q32F2V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/bfb2cd63905d9b80c4aa21c2135b9c6b
+c4d_150521_010014_opi_VR_vx.fits.fz d4a94e98b401c4a67611698bcd0a0423	2015-05-21 00:59:02	VR	40	Q32F2V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/d4a94e98b401c4a67611698bcd0a0423
+c4d_150521_005535_opi_VR_vx.fits.fz 5fe46d08840b1ab1b193280fef9e037e	2015-05-21 00:54:23	VR	40	Q32F2V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/5fe46d08840b1ab1b193280fef9e037e
+c4d_150521_010014_oki_VR_vx.fits.fz c8fd70c9b42f17a6a2670b365c33672d	2015-05-21 00:59:02	VR	40	Q32F2V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/c8fd70c9b42f17a6a2670b365c33672d
+c4d_140429_080344_opi_VR_v1.fits.fz 10a93ff4a709d0bbb3452f392766a638	2014-04-29 08:02:30	VR	40	Q64F1V5	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/10a93ff4a709d0bbb3452f392766a638
+c4d_241001_000127_ori.fits.fz d654d3d57d194226d4e03432fe451d33	2024-10-01 00:02:17	r	100	hilda0	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/d654d3d57d194226d4e03432fe451d33
+c4d_150521_021750_oki_VR_vx.fits.fz 8e4351af3a18037a2823af739f5d2bfe	2015-05-21 02:16:42	VR	40	Q44F4V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/8e4351af3a18037a2823af739f5d2bfe
+c4d_150521_021750_ooi_VR_vx.fits.fz bd2e96a88df587765fd935ff2da94d34	2015-05-21 02:16:42	VR	40	Q44F4V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/bd2e96a88df587765fd935ff2da94d34
+c4d_150521_021750_opi_VR_vx.fits.fz ff1a0620797c38fe1d1bb63bfd7b6281	2015-05-21 02:16:42	VR	40	Q44F4V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/ff1a0620797c38fe1d1bb63bfd7b6281
+c4d_150521_022228_oki_VR_vx.fits.fz 723f8ad07a71ec6c4323013c826927fe	2015-05-21 02:21:16	VR	40	Q44F4V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/723f8ad07a71ec6c4323013c826927fe
+c4d_150521_022228_ooi_VR_vx.fits.fz d7ce96b06939debfe02a8221b6c79a72	2015-05-21 02:21:16	VR	40	Q44F4V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/d7ce96b06939debfe02a8221b6c79a72
+c4d_150521_022228_opi_VR_vx.fits.fz b9547ffeb78a19d95dcaa2ebe1f895e5	2015-05-21 02:21:16	VR	40	Q44F4V3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/b9547ffeb78a19d95dcaa2ebe1f895e5
+c4d_190610_004929_opi_i_v1.fits.fz 797327209820856ed2985d4269225e95	2019-06-10 00:50:14	i	90	DELVE field: 2638-01-i	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/797327209820856ed2985d4269225e95
+c4d_170407_082418_opi_r_vx.fits.fz e0a20d7520fb3bb15ffd725aa1e6bfcb	2017-04-07 08:22:44	r	90	Tile 2637 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/e0a20d7520fb3bb15ffd725aa1e6bfcb
+c4d_150523_020703_opi_VR_v1.fits.fz 2bad64b145d6274167df6a3b42247877	2015-05-23 02:05:54	VR	40	Q44F4V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/2bad64b145d6274167df6a3b42247877
+c4d_150523_020225_opi_VR_v1.fits.fz 0269983162638ca45b1350e26752fe65	2015-05-23 02:01:17	VR	40	Q44F4V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/0269983162638ca45b1350e26752fe65
+c4d_170407_052802_oki_z_vx.fits.fz 060f717033a420a9cc0baef7611fb33c	2017-04-07 05:26:29	z	90	Tile 34381 PASS 3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/060f717033a420a9cc0baef7611fb33c
+c4d_170407_082548_opi_g_vx.fits.fz 2776437a7ad7fbafd8a623064d14bcaa	2017-04-07 08:24:27	g	60	Tile 2637 PASS 1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/2776437a7ad7fbafd8a623064d14bcaa
+c4d_140428_081413_ori.fits.fz 122b45d7af1686b255000b617b2eb378	2014-04-28 08:13:00	VR	40	Q64F1V4	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/122b45d7af1686b255000b617b2eb378
+c4d_200204_075620_opi_r_v1.fits.fz 616eb64fdd99b04a872468cb8e4d7445	2020-02-04 07:56:35	r	30	Tile 2638 Pass 3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/616eb64fdd99b04a872468cb8e4d7445
+c4d_150523_003145_ooi_VR_v1.fits.fz cfabe298179fc71a34b7ff3910b0de14	2015-05-23 00:30:36	VR	40	Q32F2V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/cfabe298179fc71a34b7ff3910b0de14
+c4d_150523_003624_opi_VR_v1.fits.fz 2c1239f97b58131269e10cfaf35dc5b6	2015-05-23 00:35:16	VR	40	Q32F2V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/2c1239f97b58131269e10cfaf35dc5b6
+c4d_140502_081205_ooi_VR_v1.fits.fz c47055fb7eb9882b2b84b8c471b58447	2014-05-02 08:10:51	VR	40	Q64F1V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/c47055fb7eb9882b2b84b8c471b58447
+c4d_210301_084612_oki_i_v1.fits.fz 7047407dc497924b891c08c2da70e668	2021-03-01 08:47:53	i	201	Tile 2638 Pass 2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/7047407dc497924b891c08c2da70e668
+c4d_210301_084612_ooi_i_v1.fits.fz 810504bc0f67a537c17c258c9daf9f24	2021-03-01 08:47:53	i	201	Tile 2638 Pass 2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/810504bc0f67a537c17c258c9daf9f24
+c4d_210301_084157_oki_i_v1.fits.fz 9a4170a0d9ed36dba720ed1a5161a6de	2021-03-01 08:43:50	i	226	Tile 2621 Pass 3	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/9a4170a0d9ed36dba720ed1a5161a6de
+c4d_190215_085044_opi_g_v1.fits.fz 03a9116570e0385f3287af7db4ebd7ac	2019-02-15 08:51:29	g	90	DELVE field: 2637-01-g	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/03a9116570e0385f3287af7db4ebd7ac
+c4d_140428_075947_ori.fits.fz 9d74c12539280a5c65d63d12e8f3ec43	2014-04-28 07:58:24	VR	40	Q64F1V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/9d74c12539280a5c65d63d12e8f3ec43
+c4d_140428_080440_ori.fits.fz a1a4259be248bbbbc475a66a0f74ba7e	2014-04-28 08:03:20	VR	40	Q64F1V2	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/a1a4259be248bbbbc475a66a0f74ba7e
+c4d_150523_003145_opi_VR_v1.fits.fz cc89ca91a51bc92d050a6241718c2417	2015-05-23 00:30:36	VR	40	Q32F2V1	CTIO-4m/DECam	https://astroarchive.noirlab.edu/api/retrieve/cc89ca91a51bc92d050a6241718c2417
