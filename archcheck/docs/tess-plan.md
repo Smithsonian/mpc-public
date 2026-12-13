@@ -23,13 +23,12 @@ Rules that hold throughout:
 
 ## 1. Decisions needed from the MPC first
 
-1. **Release-dependent times (Sectors 1-19).** Times in the first releases
-   were about 2 s late; NASA corrected them in reprocessed releases (review
-   §2.2). The reports in the MPC follow the first release. Options:
-   (a) compare with the release the submitter used, and record the known
-   correction; (b) compare with the corrected time and accept a documented,
-   per-sector, per-camera offset; (c) leave Sectors 1-19 UNVERIFIED. The
-   review recommends (a). Widening the tolerance is not an option.
+1. **Release-dependent times (Sectors 1-19). DECIDED 13 December 2026:**
+   the MPC wants the correct time. The current (corrected) release is the
+   reference; a report that matches only the first release gives
+   UNVERIFIED / SUPERSEDED_TIME with the corrected mid-time (README.md rule
+   17). Implemented. Next: run it over all C57 observations of Sectors
+   1-19, so that the MPC can correct their times.
 2. **Required submission fields.** Should C57 submissions quote the FFI
    file name and data release (for example in ADES `notes` or a new
    field)? With them, Part A needs no search.

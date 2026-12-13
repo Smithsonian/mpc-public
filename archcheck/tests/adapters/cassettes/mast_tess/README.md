@@ -18,6 +18,11 @@ memory. The overbroad detector list is a test of the request limit.
   with `list-type=2`, `max-keys=100` and the exact `Prefix` in each file.
   Juno covers 2023 day 329 hour 23 and day 330 hour 00. Paolicchi covers
   2018 day 223 hours 05 and 06. The suffix `_next` marks the later hour.
+* `original_s0001_223_1-1.html` is the GET response (13 December 2026) from
+  https://archive.stsci.edu/missions/tess/ffi/s0001_original/2018/223/1-1/,
+  the directory listing of the original (superseded) Sector 1 release for
+  camera 1, CCD 1, on 2018 day 223. Tests of a missing or extra file change
+  a copy in memory. See README.md rule 17.
 * Files ending in `.fits.header` contain bytes 0–23039 from
   https://archive.stsci.edu/missions/tess/ffi/ plus the following paths.
   The range includes the two headers and the beginning of the image.

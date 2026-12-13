@@ -102,6 +102,7 @@ The dashed box is the MPC's own processing. For an archive with
 | REJECT | NO_EXPOSURE | The official archive answered and has no covering exposure at that time |
 | REJECT | NO_DETECTION | A detection source answered, but has no usable detection with the quoted ID at the reported position (not found, withdrawn, or too far away; the hint says which) |
 | UNVERIFIED | INCONCLUSIVE | A search that can only confirm a match gave no confirmation |
+| UNVERIFIED | SUPERSEDED_TIME | The reported time matches an earlier data release whose times the archive has since corrected. `corrected_mid_utc` gives the correct time. See rule 17 |
 | UNVERIFIED | SOURCE_DOWN, API_ERROR, CREDENTIAL_FAILED | The official archive could not be asked, and no fallback confirmed |
 | UNVERIFIED | INCONCLUSIVE | The official archive does not hold every telescope at the site, and did not confirm (rule 2) |
 | NOT_CHECKABLE | NO_ADAPTER | archcheck has no adapter for this obscode's archive yet. See [Contributing](#contributing). |
@@ -206,6 +207,61 @@ code that applies them is `archcheck/verdicts.py`.
     tolerance is **temporarily 0.3 s instead of 0.1 s**, because Rubin's own
     submissions seem to use a shutter-corrected time that differs by up to
     about 0.24 s. `TODO.md` says what this costs and when to undo it.
+17. **Superseded data releases: the MPC wants the correct time, not the
+    archive's old one.**
+
+    *The problem.* archcheck checks a report against the archive because we
+    assume the archive is right. Sometimes an archive finds that it was
+    wrong, and reprocesses its data. A report measured from the old release
+    then agrees with the old, wrong time. The example that led to this rule
+    is TESS (C57). NASA found that TESS times in Sectors 1-19 were first
+    released about 2 s too late (an off-by-one error in ground software,
+    and in Sectors 1-6 a drift in the clock model), and corrected them in
+    reprocessed releases (TESS Data Release Notes 27, 30 and 42). Reports of
+    (3176) Paolicchi made in 2018 match the first release to about 1 ms, and
+    are about 2 s later than the corrected time. `docs/tess-review.md`,
+    section 2.2, gives the evidence.
+
+    *The rule.* The current release is the reference. Only a match with the
+    current release gives PASS. An adapter may also return images from a
+    superseded release, marked `superseded`, with `superseded_by` naming the
+    same image in the current release. These never give PASS or REJECT, and
+    a fallback cannot confirm with them. If the current release gives no
+    PASS, but the reported time matches the mid-time of a superseded image
+    that covers the position, the result is UNVERIFIED / SUPERSEDED_TIME.
+    `corrected_mid_utc` is the mid-time of the same image in the current
+    release, and the hint gives the difference in seconds.
+
+    *Why not PASS.* The reported time is wrong by the archive's own
+    account. A PASS would tell the MPC to keep it.
+
+    *Why not REJECT.* The observation appears real: an image was taken
+    then, at that position, and the submitter used the time that the
+    archive published. Only the time needs correcting. Rejecting it would
+    lose a good position.
+
+    *Why not a wider time tolerance.* It would pass the wrong time without
+    saying so, and it would pass other errors of the same size. The
+    tolerance stays as it is.
+
+    *Why not a fixed correction (for example "subtract 2 s").* The
+    correction is not the same for every image. It depends on the camera
+    and CCD (staggered readout), and it changed during Sector 1 (one image
+    of 3 August 2018 differs by 0.6 s more than the others). The corrected
+    time therefore comes from the current release of the same image.
+
+    *What the MPC does with it.* Store `corrected_mid_utc` instead of the
+    reported time. Keep the reported RA and Dec: they were measured from the
+    same pixels, and the error is in the clock, not the image. Recompute
+    anything that depends on the time, such as a spacecraft's position
+    (TESS moves 1-4 km/s, so 2 s is 2-8 km). On the sky the change is small
+    (for Paolicchi about 0.02 arcsec), but the MPC holds the correct time.
+
+    *Limits.* A superseded image is found only if the archive still serves
+    it and the adapter reads it (for TESS: the `s00NN_original` directories,
+    for Sectors 1-6 and 8-19). Otherwise the result is what the current
+    release alone gives. The current release is trusted as the correct
+    time; for TESS, NASA states an accuracy of ±50 ms.
 
 ## Which archive is asked
 
