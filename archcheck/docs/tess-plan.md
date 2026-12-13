@@ -61,8 +61,8 @@ Rules that hold throughout:
    row 1, where TESScut's footprint ends up to 8 px short (all 20 CCDs
    mapped); every other edge is listed within 0.5 px. Images with no sky
    WCS (common next to data gaps) make the whole search API_ERROR. Fixed:
-   TESScut is asked with 0.1 degree more radius. Proposed: treating an
-   image without a WCS as one with an unknown footprint.
+   TESScut is asked with 0.1 degree more radius, and an image without a
+   WCS is one whose footprint is unknown (README rule 18).
 5. **A search without TESScut.** Find out whether a per-sector file list
    (MAST bulk-download scripts or CAOM) is complete. If so, use it.
 6. **Batches.** The same reports, alone and in batches, in both orders,
