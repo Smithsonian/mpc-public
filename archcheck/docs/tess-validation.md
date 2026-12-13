@@ -265,3 +265,10 @@ other edge is listed to within 0.5 px.
    Otherwise it is ignored. A header with a partial or invalid WCS is
    still an error. The real Sector 47 header is a test fixture
    (`nowcs.fits.header`).
+
+**Checked live after both changes (13 December 2026).** The 3 row-1
+cases of Test 2 (Sectors 13, 105, 110) now give PASS / MID_MATCH with the
+same image. In Sector 47, CCD 4-2, a report at the mid-time of the good
+image that starts at 20:18:55 UTC now passes (before: API_ERROR), and a
+report at the mid-time of the image before it, which has no sky WCS,
+gives UNVERIFIED / INCONCLUSIVE with that image named in the hint.
