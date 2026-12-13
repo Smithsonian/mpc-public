@@ -272,9 +272,30 @@ class Exposure(_Frozen):
     exposure_id: str
     ccd: str | None = None
     time_native: str = Field(description="Archive's time string, unconverted")
-    time_format: Literal["isot", "mjd", "btjd"] = Field(
+    time_format: Literal["isot", "mjd", "jd"] = Field(
         default="isot",
-        description="How time_native is written: ISO 8601, MJD or TESS BTJD",
+        description=(
+            "How time_native is written: ISO 8601, MJD, or days counted from"
+            " the Julian date time_zero_jd"
+        ),
+    )
+    time_zero_jd: float = Field(
+        default=0.0,
+        allow_inf_nan=False,
+        description=(
+            "For time_format 'jd' only: the Julian date at which time_native"
+            " is zero (the FITS JDREF). For TESS, BJDREFI + BJDREFF = 2457000."
+        ),
+    )
+    light_time_s: float = Field(
+        default=0.0,
+        allow_inf_nan=False,
+        description=(
+            "A light-travel-time correction, in seconds, that the archive ADDED"
+            " to its times, for example a barycentric correction. archcheck"
+            " subtracts it to get the time at the observer. Zero when the"
+            " archive gives the observer's own time."
+        ),
     )
     time_scale: Literal["UTC", "TAI", "TT", "TDB"]
     time_convention: Literal["START", "MID"]
@@ -297,6 +318,13 @@ class Exposure(_Frozen):
     def source_id(self) -> str | None:
         """The detection's ID, or None if this is not a detection."""
         return self.detection.source_id if self.detection else None
+
+    @model_validator(mode="after")
+    def _check_zero(self) -> Self:
+        # A zero point with another format would be silently ignored.
+        if self.time_format != "jd" and self.time_zero_jd != 0.0:
+            raise ValueError("time_zero_jd is only used with time_format 'jd'")
+        return self
 
 
 # --------------------------------------------------------------------------
