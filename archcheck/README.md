@@ -7,7 +7,7 @@ against the official archive for their observatory code (obscode).
 `testing`, so no observation is checked yet.**
 
 For TESS, see the [research report](docs/tess-research.md), [validation plan](docs/tess-plan.md),
-[working examples](docs/tess-usage.md) and the [independent review](docs/tess-review.md). The C57 trial can only confirm a match.
+[working examples](docs/tess-usage.md), the [independent review](docs/tess-review.md) and the [validation record](docs/tess-validation.md). The C57 trial can only confirm a match.
 
 ## What archcheck checks
 
