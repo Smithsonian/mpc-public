@@ -11,12 +11,27 @@ Fixed before the live run (13 December 2026):
   an image whose footprint holds the position. Any other result is
   investigated one by one; none is dropped.
 
+Step A1b, fixed before its run (13 December 2026): does a `trksub` prefix
+mark one sector and CCD? From the same population, excluding the 191
+already checked, with random.Random(SEED + 1):
+
+- group "prefix": 10 observations with `trksub` starting LTTP7 and 10
+  starting LT9oP;
+- group "control": 10 other observations dated within Sector 45
+  (2021-11-07 to 2021-12-02) and 10 within Sector 50 (2022-03-26 to
+  2022-04-22).
+
+If the prefix marks the sector-CCD set, every "prefix" observation is
++69.18 s late on Sector 45 CCD 4-3 or Sector 50 CCD 1-4, and every
+"control" observation passes. Any other outcome is reported as found.
+
 Only published positions are sent (to MAST TESScut). Usage, from the
 archcheck directory:
 
     uv run python -I docs/validation/tess-a1/tess_a1.py probe OUT_DIR
     uv run python -I docs/validation/tess-a1/tess_a1.py run OUT_DIR
     uv run python -I docs/validation/tess-a1/tess_a1.py analyse OUT_DIR
+    uv run python -I docs/validation/tess-a1/tess_a1.py prefix OUT_DIR
 
 `probe` downloads about 130 MB of public observations into OUT_DIR.
 """
@@ -75,14 +90,71 @@ def sample(out: Path) -> list[dict]:
 
 def run(out: Path) -> None:
     """Check each sampled observation live, with C57 enabled for the trial."""
+    check(sample(out), out / "results.jsonl")
+
+
+def prefix_sample(out: Path) -> list[dict]:
+    """Draw the step A1b groups (see the module docstring)."""
+    population = json.loads((out / "population.json").read_text())
+    done = {o["obsid"] for o in sample(out)}
+    rows = sorted(
+        (
+            {**o, "permid": d}
+            for d, rs in population.items()
+            for o in rs
+            if o["obsid"] not in done
+        ),
+        key=lambda o: o["obsid"],
+    )
+    rng = random.Random(SEED + 1)
+    windows = {
+        "45": ("2021-11-07", "2021-12-02T03"),
+        "50": ("2022-03-26T18", "2022-04-22T01"),
+    }
+    groups = []
+    for prefix in ("LTTP7", "LT9oP"):
+        pool = [o for o in rows if o["trksub"].startswith(prefix)]
+        groups += [{**o, "group": "prefix"} for o in rng.sample(pool, 10)]
+    for start, end in windows.values():
+        pool = [
+            o
+            for o in rows
+            if start <= o["obstime"] <= end
+            and not o["trksub"].startswith(("LTTP7", "LT9oP"))
+        ]
+        groups += [{**o, "group": "control"} for o in rng.sample(pool, 10)]
+    return groups
+
+
+def prefix(out: Path) -> None:
+    """Run step A1b live and print each result."""
+    check(prefix_sample(out), out / "prefix_results.jsonl")
+    with (out / "prefix_results.jsonl").open() as f:
+        for line in f:
+            r = json.loads(line)
+            print(
+                r["group"],
+                r["trksub"],
+                r["obstime"],
+                r["reason"],
+                r.get("exposure", "").split("/")[0],
+                r.get("ccd"),
+                round(r["offset"], 4) if r.get("offset") is not None else None,
+            )
+
+
+def check(records: list[dict], path: Path) -> None:
+    """Check records live, with C57 enabled for the trial, into path."""
     (entry,) = (s for s in load_registry().source if s.adapter == "mast_tess")
     trial = entry.model_copy(update={"status": "active"})
     checker = Checker(registry=Registry(registry_version="trial", source=(trial,)))
     keep = ("permid", "obsid", "obstime", "ra", "dec", "trksub", "rmsra", "mag")
-    with (out / "results.jsonl").open("w") as f:
-        for o in sample(out):
+    with path.open("w") as f:
+        for o in records:
             t0 = time.time()
             rec = {k: o[k] for k in keep}
+            if "group" in o:
+                rec["group"] = o["group"]
             r = checker.check_observation(
                 "C57", o["obstime"], float(o["ra"]), float(o["dec"])
             )
@@ -136,4 +208,4 @@ def analyse(out: Path) -> None:
 
 if __name__ == "__main__":
     step, where = sys.argv[1], Path(sys.argv[2])
-    {"probe": probe, "run": run, "analyse": analyse}[step](where)
+    {"probe": probe, "run": run, "analyse": analyse, "prefix": prefix}[step](where)

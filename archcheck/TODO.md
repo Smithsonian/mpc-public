@@ -141,8 +141,8 @@ TESS (C57):
       the 1 s tolerance; how to treat them is a policy question there.
       Validation A1 (docs/tess-validation.md) found, from Sector 20 on:
       every sampled Sector 71-73 report is the image start (100 s early),
-      and Sector 45 CCD 4-3 and Sector 50 CCD 1-4 are 69.18 s late (TT as
-      UTC). Added to MPC-3915. Decided 2026-12-13: such wrong times are
+      and the 10 sampled reports on Sector 45 CCD 4-3 and Sector 50 CCD
+      1-4 are 69.18 s late (TT as UTC); how far that extends is not known. Added to MPC-3915. Decided 2026-12-13: such wrong times are
       rejected, with the correct time in the hint, even by TESScut.
       Identify the submitted product.
       Measure index completeness at edges, in gaps and for recent sectors.
