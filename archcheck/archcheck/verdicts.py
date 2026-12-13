@@ -110,6 +110,13 @@ _REASON = {
     TimeMatch.IN_WINDOW: (Decision.REJECT, Reason.TIME_MISMATCH),
     TimeMatch.OUTSIDE: (Decision.REJECT, Reason.NO_EXPOSURE),
 }
+
+# Said in the hint when a source that cannot reject turns a REJECT into
+# INCONCLUSIVE, so that the diagnosis is not lost with the reason.
+_DOWNGRADED = {
+    Reason.START_TIME: "The reported time matches the start of the exposure, not its mid-time.",
+    Reason.END_TIME: "The reported time matches the end of the exposure, not its mid-time.",
+}
 _FAILURE = {
     "unavailable": Reason.SOURCE_DOWN,
     "api_error": Reason.API_ERROR,
@@ -283,10 +290,21 @@ def decide_group(
                     " does not cover the reported position"
                 )
             if decision is Decision.REJECT and not auth.can_reject:
+                # The reason is replaced, so keep what it said in the hint.
+                said = _DOWNGRADED.get(reason, "")
                 decision, reason = Decision.UNVERIFIED, Reason.INCONCLUSIVE
-                hint = (
-                    "This index can miss exposures or releases. Check the original product."
-                    + (" " + hint if hint else "")
+                hint = " ".join(
+                    filter(
+                        None,
+                        (
+                            (
+                                "This index can miss exposures or releases."
+                                " Check the original product."
+                            ),
+                            said,
+                            hint,
+                        ),
+                    )
                 )
             corrected = None
             if decision is not Decision.PASS:
