@@ -185,8 +185,11 @@ def assess(
     ranked = []
     for exp, t in timed:
         det = exp.detection
-        if exp.superseded is not superseded or (
-            det is not None and (det.withdrawn or det.source_id != obs.obs_sub_id)
+        fp = exp.coverage.footprint
+        if (
+            exp.superseded is not superseded
+            or (fp is not None and fp.kind == "unknown")
+            or (det is not None and (det.withdrawn or det.source_id != obs.obs_sub_id))
         ):
             continue
         match, offset = classify(reported_tai, t, time_tol)
@@ -310,6 +313,16 @@ def decide_group(
                     "This index can miss exposures or releases. Check the original product."
                     + (" " + hint if hint else "")
                 )
+            blind = None
+            if decision is not Decision.PASS and not wrong_time:
+                blind = _unknown_coverage(obs, evidence, settings)
+            if blind is not None:
+                decision, reason, m = Decision.UNVERIFIED, Reason.INCONCLUSIVE, None
+                hint = (
+                    f"The reported time falls within {blind.exposure_id}, but"
+                    " that image has no sky coordinates in its header, so"
+                    " whether it covers the position is not known."
+                )
             corrected = None
             if decision is not Decision.PASS:
                 old = best_match(obs, evidence, settings, superseded=True)
@@ -376,12 +389,38 @@ def decide_group(
     return out
 
 
+def _unknown_coverage(
+    obs: Observation, timed: Timed, settings: Settings
+) -> Exposure | None:
+    """A current exposure of unknown footprint that contains the reported time.
+
+    README.md rule 18. The first by time match, then offset, then ID.
+    """
+    reported_tai = utc_mjd_to_tai_mjd(obs.mjd_utc)
+    time_tol = settings.time_tolerance_for(obs.obscode)
+    found = []
+    for exp, t in timed:
+        fp = exp.coverage.footprint
+        if (
+            fp is None
+            or fp.kind != "unknown"
+            or exp.superseded
+            or exp.detection is not None
+        ):
+            continue
+        match, offset = classify(reported_tai, t, time_tol)
+        if match is not TimeMatch.OUTSIDE:
+            found.append(
+                ((_RANK[match], abs(offset), exp.exposure_id, exp.ccd or ""), exp)
+            )
+    return min(found, key=lambda f: f[0])[1] if found else None
+
+
 def _current_mid(old: Exposure, timed: Timed) -> str | None:
     """The UTC mid-time of the current release of a superseded exposure, if found."""
     for exp, t in timed:
         if (
             not exp.superseded
-            and not exp.withdrawn
             and exp.exposure_id == old.superseded_by
             and exp.ccd == old.ccd
         ):

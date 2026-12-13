@@ -104,7 +104,7 @@ except for a positively identified wrong time, which is still rejected
 | REJECT | NO_EXPOSURE | The official archive answered and has no covering exposure at that time |
 | REJECT | NO_DETECTION | A detection source answered, but has no usable detection with the quoted ID at the reported position (not found, withdrawn, or too far away; the hint says which) |
 | REJECT | SUPERSEDED_TIME | The reported time matches an earlier data release whose times the archive has since corrected. The hint (and `corrected_mid_utc`) give the correct time. See rule 17 |
-| UNVERIFIED | INCONCLUSIVE | A search that can only confirm a match gave no confirmation, and found no positive evidence of a wrong time (rule 17) |
+| UNVERIFIED | INCONCLUSIVE | A search that can only confirm a match gave no confirmation, and found no positive evidence of a wrong time (rule 17); or the reported time falls within an image whose coverage is unknown (rule 18) |
 | UNVERIFIED | SOURCE_DOWN, API_ERROR, CREDENTIAL_FAILED | The official archive could not be asked, and no fallback confirmed |
 | UNVERIFIED | INCONCLUSIVE | The official archive does not hold every telescope at the site, and did not confirm (rule 2) |
 | NOT_CHECKABLE | NO_ADAPTER | archcheck has no adapter for this obscode's archive yet. See [Contributing](#contributing). |
@@ -277,6 +277,27 @@ code that applies them is `archcheck/verdicts.py`.
     within the time tolerance of the current mid-time still passes (for
     TESS, possibly some 0.5-1 s errors in cameras 2 and 4; see MPC Jira
     MPC-3915).
+18. **An image whose coverage is unknown never decides.** (Agreed 13
+    December 2026.) Sometimes the archive holds an image but its header
+    does not say where it points: for TESS, some images next to a data gap
+    have no sky WCS (validation A2, `docs/tess-validation.md`). The adapter
+    returns such an image with footprint `unknown`. It is not an error of
+    the archive, so it does not stop the check of other images.
+
+    - It never confirms a position, and never shows that a position is
+      not covered.
+    - If the reported time falls within it (mid-time, start, end or in
+      between) and nothing else gives PASS, the result is UNVERIFIED /
+      INCONCLUSIVE, and the hint names the image. Before, an observation
+      at that time could be rejected as NO_EXPOSURE by a source that can
+      reject.
+    - Positive evidence of a wrong time (rule 17) from an image that does
+      cover the position is still rejected. Detectors do not overlap, so
+      another image at the same time cannot hold the position.
+    - Otherwise the image is ignored.
+
+    A header that gives a sky WCS which is incomplete or invalid is still
+    an archive error (API_ERROR): it may point somewhere wrong.
 
 ## Which archive is asked
 

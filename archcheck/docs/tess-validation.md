@@ -258,7 +258,10 @@ other edge is listed to within 0.5 px.
    decides whether the position is on the CCD. A larger radius can list
    more CCDs; the cap of 12 listings is unchanged, and reaching it gives
    UNVERIFIED, never a rejection.
-2. **Images without a WCS.** Today one such image makes the whole search
-   API_ERROR. Proposal: treat it as an image whose footprint is unknown.
-   It matters only if the reported time falls in it; then the result is
-   UNVERIFIED with a hint that names the image. Otherwise it is skipped.
+2. **Images without a WCS.** One such image made the whole search
+   API_ERROR. Now it is an image whose footprint is `unknown` (README
+   rule 18). It matters only if the reported time falls in it; then the
+   result is UNVERIFIED / INCONCLUSIVE, with a hint that names the image.
+   Otherwise it is ignored. A header with a partial or invalid WCS is
+   still an error. The real Sector 47 header is a test fixture
+   (`nowcs.fits.header`).

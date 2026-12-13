@@ -19,7 +19,7 @@ from archcheck.adapters.base import (
     ResultTruncated,
     SourceUnavailable,
 )
-from archcheck.models import ObservationResult
+from archcheck.models import Footprint, ObservationResult
 from archcheck.registry import Registry
 
 CODE = "T01"  # a placeholder obscode
@@ -448,6 +448,52 @@ def test_a_source_that_cannot_reject_rejects_tt_given_as_utc():
     assert (r.decision, r.reason) == (Decision.REJECT, Reason.TIME_MISMATCH)
     assert "looks like TT rather than UTC" in r.hint
     assert f"The exposure mid-time is {MID} UTC." in r.hint
+
+
+# README.md rule 18. Found in TESS validation A2 (13 December 2026): some
+# images have no sky WCS, so where they point is unknown.
+BLIND = EXPOSURE.model_copy(
+    update={"exposure_id": "blind", "footprint": Footprint(kind="unknown")}
+)
+LATER = mid_exposure("archive", "2017-08-16T10:58:42.000", CENTER, 1.1, 90.0)
+BLIND_LATER = LATER.model_copy(
+    update={"exposure_id": "blind", "footprint": Footprint(kind="unknown")}
+)
+
+
+@pytest.mark.parametrize("time", [MID, T_IN, START])
+def test_an_image_of_unknown_coverage_at_the_reported_time_is_unverified(time):
+    r = one(checker([BLIND])[0], time)
+    assert (r.decision, r.reason, r.match) == (
+        Decision.UNVERIFIED,
+        Reason.INCONCLUSIVE,
+        None,
+    )
+    assert "falls within blind" in r.hint
+    assert "no sky coordinates" in r.hint
+
+
+def test_an_image_of_unknown_coverage_at_another_time_changes_nothing():
+    r = one(checker([BLIND_LATER])[0], MID)
+    assert (r.decision, r.reason) == (Decision.REJECT, Reason.NO_EXPOSURE)
+
+
+def test_an_image_of_unknown_coverage_does_not_stop_a_pass():
+    r = one(checker([BLIND, EXPOSURE.model_copy(update={"ccd": "2"})])[0], MID)
+    assert (r.decision, r.reason) == (Decision.PASS, Reason.MID_MATCH)
+    assert r.match.exposure.exposure_id == "exp-1"
+
+
+def test_a_wrong_time_is_still_rejected_next_to_an_image_of_unknown_coverage():
+    # The covering image shows the time is its start. Detectors do not
+    # overlap, so the other image cannot hold the position.
+    r = one(checker([EXPOSURE, BLIND])[0], START)
+    assert (r.decision, r.reason) == (Decision.REJECT, Reason.START_TIME)
+
+
+def test_an_unknown_footprint_has_no_geometry():
+    with pytest.raises(ValueError, match="no geometry"):
+        Footprint(kind="unknown", center=(0.0, 0.0))
 
 
 def test_tt_offset_outside_the_exposure_is_not_rejected_by_an_index():

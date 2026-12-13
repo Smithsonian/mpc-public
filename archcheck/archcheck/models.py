@@ -152,9 +152,12 @@ class Footprint(_Frozen):
     ``kind == "image"``: ``wcs_header`` maps the image to the sky. The edges of
     the science pixels are ``pixel_bounds`` (xmin, xmax, ymin, ymax). The
     centre of the first pixel in the file is (0, 0).
+    ``kind == "unknown"``: the archive holds the exposure, but where it points
+    cannot be known (for example a TESS image whose header has no sky WCS).
+    Such an exposure never confirms or excludes a position. README rule 18.
     """
 
-    kind: Literal["polygon", "circle", "image"]
+    kind: Literal["polygon", "circle", "image", "unknown"]
     vertices: tuple[tuple[float, float], ...] = ()
     center: tuple[float, float] | None = None
     radius_deg: float | None = None
@@ -178,6 +181,15 @@ class Footprint(_Frozen):
             # Validate the mapping here, while the caller can still report
             # the archive failure. Do this for stored results too.
             _ = self._wcs
+        elif self.kind == "unknown":
+            if (
+                self.vertices
+                or self.center is not None
+                or self.radius_deg is not None
+                or self.wcs_header is not None
+                or self.pixel_bounds is not None
+            ):
+                raise ValueError("an unknown footprint has no geometry")
         elif self.kind == "polygon":
             if len(self.vertices) < 3:
                 raise ValueError("a polygon footprint needs 3 or more vertices")
