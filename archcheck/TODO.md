@@ -131,7 +131,8 @@ TESS (C57):
 - [ ] C57 (2026-12-12). Follow the [TESS validation plan](docs/tess-plan.md),
       updated after the [review](docs/tess-review.md). Sectors 1-19: reports
       that match only the first release (times about 2 s late, corrected by
-      NASA) give SUPERSEDED_TIME with the corrected time (README rule 17).
+      NASA) give REJECT / SUPERSEDED_TIME, with the corrected time in the
+      hint (README rule 17).
       The investigation of the existing C57 data in the MPC is MPC Jira
       MPC-3915 (part of the MPC residual and debiasing study). Do not run
       archcheck over C57 data in bulk, or correct any time, until that
@@ -141,8 +142,8 @@ TESS (C57):
       Validation A1 (docs/tess-validation.md) found, from Sector 20 on:
       every sampled Sector 71-73 report is the image start (100 s early),
       and Sector 45 CCD 4-3 and Sector 50 CCD 1-4 are 69.18 s late (TT as
-      UTC). Add these to MPC-3915. Decide whether a confident START_TIME
-      or TT match should give a corrected time, like SUPERSEDED_TIME.
+      UTC). Added to MPC-3915. Decided 2026-12-13: such wrong times are
+      rejected, with the correct time in the hint, even by TESScut.
       Identify the submitted product.
       Measure index completeness at edges, in gaps and for recent sectors.
       Review the disclosure of search coordinates to TESScut and the cost

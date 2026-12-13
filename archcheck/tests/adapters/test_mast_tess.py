@@ -121,14 +121,14 @@ def paolicchi_search(listing=None):
     ]
 
 
-def test_superseded_release_gives_the_corrected_time():
+def test_superseded_release_is_rejected_with_the_corrected_time():
     # README.md rule 17. The published report matches the original Sector 1
     # release (data release 1), whose times NASA later corrected by about
-    # -2 s. Release 42 gives the corrected mid-time. The result says so and
-    # carries the corrected time; it neither passes nor rejects.
+    # -2 s. Release 42 gives the corrected mid-time. The report is rejected,
+    # and the hint gives the corrected time for the submitter.
     checker = trial(paolicchi_search())
     r = checker.check_observation("C57", *PAO)
-    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.SUPERSEDED_TIME)
+    assert (r.decision, r.reason) == (Decision.REJECT, Reason.SUPERSEDED_TIME)
     old = r.match.exposure
     assert old.exposure_id == f"s0001_original/2018/223/1-1/{LEGACY}"
     assert old.superseded and old.superseded_by == f"s0001/2018/223/1-1/{LEGACY}"

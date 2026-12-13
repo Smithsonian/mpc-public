@@ -20,17 +20,23 @@ this module.
   or a point that the archive confirmed. A point counts only for a reported
   position within the edge margin of it. Question 3 (signal) uses the
   ``Detection``.
-* A source with can_reject=False can only confirm a match. Any other
-  answer from it gives UNVERIFIED / INCONCLUSIVE, with the closest evidence.
+* A wrong time is rejected; archcheck never corrects a submission (README.md
+  rule 17). Where the evidence shows the correct time, the hint gives it.
+* A source with can_reject=False can only confirm a match, because its index
+  can miss exposures or releases. Not finding a match gives UNVERIFIED /
+  INCONCLUSIVE, with the closest evidence. But positive evidence of a wrong
+  time still gives REJECT: the reported time matches the start or end of a
+  covering exposure (START_TIME, END_TIME), or its mid-time shifted by
+  TAI - UTC or TT - UTC (TIME_MISMATCH with a time-scale hint). A missed
+  exposure cannot make such a time right.
 * Superseded data releases (README.md rule 17). An exposure marked
   ``superseded`` comes from an earlier release that the archive has replaced,
-  for example because its times were wrong. It never gives PASS or REJECT,
-  and a fallback cannot confirm with it. If the authoritative archive's
-  current release gives no PASS, but the reported time matches the mid-time
-  of a superseded exposure that covers the position, the result is
-  UNVERIFIED / SUPERSEDED_TIME, with the mid-time of the same image in the
-  current release as ``corrected_mid_utc``. This replaces a REJECT: the
-  observation appears real, and its time should be corrected.
+  for example because its times were wrong. It never gives PASS, and a
+  fallback cannot confirm with it. If the authoritative archive's current
+  release gives no PASS, but the reported time matches the mid-time of a
+  superseded exposure that covers the position, the result is REJECT /
+  SUPERSEDED_TIME. The hint, and ``corrected_mid_utc``, give the mid-time of
+  the same image in the current release.
 * A detection source (for example the Rubin PPDB) is asked for the detection
   with the ID that the submitter quoted (ADES ``obsSubID``). It is judged
   like an exposure, with three differences:
@@ -111,9 +117,9 @@ _REASON = {
     TimeMatch.OUTSIDE: (Decision.REJECT, Reason.NO_EXPOSURE),
 }
 
-# Said in the hint when a source that cannot reject turns a REJECT into
-# INCONCLUSIVE, so that the diagnosis is not lost with the reason.
-_DOWNGRADED = {
+# Positive evidence of a wrong time (README.md rule 17): REJECT even from a
+# source that can only confirm a match.
+_WRONG_TIME = {
     Reason.START_TIME: "The reported time matches the start of the exposure, not its mid-time.",
     Reason.END_TIME: "The reported time matches the end of the exposure, not its mid-time.",
 }
@@ -289,29 +295,27 @@ def decide_group(
                     "the archive has an exposure at the reported time, but it"
                     " does not cover the reported position"
                 )
-            if decision is Decision.REJECT and not auth.can_reject:
-                # The reason is replaced, so keep what it said in the hint.
-                said = _DOWNGRADED.get(reason, "")
+            wrong_time = m is not None and (
+                reason in _WRONG_TIME or (reason is Reason.TIME_MISMATCH and bool(hint))
+            )
+            if wrong_time and m is not None:
+                hint = _sentences(
+                    _WRONG_TIME.get(reason, ""),
+                    hint,
+                    f"The exposure mid-time is {m.mid_utc} UTC.",
+                )
+            elif decision is Decision.REJECT and not auth.can_reject:
                 decision, reason = Decision.UNVERIFIED, Reason.INCONCLUSIVE
-                hint = " ".join(
-                    filter(
-                        None,
-                        (
-                            (
-                                "This index can miss exposures or releases."
-                                " Check the original product."
-                            ),
-                            said,
-                            hint,
-                        ),
-                    )
+                hint = (
+                    "This index can miss exposures or releases. Check the original product."
+                    + (" " + hint if hint else "")
                 )
             corrected = None
             if decision is not Decision.PASS:
                 old = best_match(obs, evidence, settings, superseded=True)
                 if old and old.time_match is TimeMatch.MID:
                     corrected = _current_mid(old.exposure, timed)
-                    decision, reason = Decision.UNVERIFIED, Reason.SUPERSEDED_TIME
+                    decision, reason = Decision.REJECT, Reason.SUPERSEDED_TIME
                     hint = _superseded_hint(obs, old, corrected)
                     m = old
             if decision is Decision.REJECT and not auth.entry.covers_all_telescopes:
@@ -385,6 +389,12 @@ def _current_mid(old: Exposure, timed: Timed) -> str | None:
     return None
 
 
+def _sentences(*parts: str) -> str:
+    """Join hint parts as sentences, skipping empty ones."""
+    out = [p[0].upper() + p[1:] for p in parts if p]
+    return " ".join(p if p.endswith(".") else p + "." for p in out)
+
+
 def _superseded_hint(
     obs: Observation, old: ExposureMatch, corrected: str | None
 ) -> str:
@@ -394,12 +404,14 @@ def _superseded_hint(
         " earlier data release whose times the archive has since corrected."
     )
     if corrected is None:
-        return text + " The current release of this image was not found."
+        return (
+            text + " The current release of this image was not found, so the"
+            " correct time is not known here."
+        )
     shift = (parse_utc(corrected) - obs.mjd_utc) * 86400.0
     return (
         text + f" In the current release ({old.exposure.superseded_by}) its"
         f" mid-time is {corrected} UTC, {shift:+.3f} s from the reported time."
-        " Correct the time; do not reject the observation."
     )
 
 
