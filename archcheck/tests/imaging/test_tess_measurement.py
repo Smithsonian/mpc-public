@@ -96,6 +96,21 @@ def test_no_stamp_in_readout_pixels():
     assert http.n_requests == 2
 
 
+def test_an_image_without_a_sky_wcs_is_not_measured():
+    # README.md rule 18: a real Sector 47 header with no sky WCS.
+    name = "tess2022006200855-s0047-4-2-0218-s_ffic.fits"
+
+    def transport(method, url, **kwargs):
+        assert url.endswith(name)
+        body = (CASSETTES / "mast_tess/nowcs.fits.header").read_bytes()
+        return FakeResponse(206, body, {"Content-Range": "bytes 0-23039/35547840"})
+
+    http = make_client(transport)
+    with pytest.raises(ArchiveAPIError, match="no sky WCS"):
+        measure_ffi(name, RA, DEC, http=http)
+    assert http.n_requests == 1
+
+
 def test_invalid_position_refused_before_network():
     http = replay()
     with pytest.raises(ValueError, match="ICRS"):
