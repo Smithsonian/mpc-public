@@ -22,6 +22,15 @@ this module.
   ``Detection``.
 * A source with can_reject=False can only confirm a match. Any other
   answer from it gives UNVERIFIED / INCONCLUSIVE, with the closest evidence.
+* Superseded data releases (README.md rule 17). An exposure marked
+  ``superseded`` comes from an earlier release that the archive has replaced,
+  for example because its times were wrong. It never gives PASS or REJECT,
+  and a fallback cannot confirm with it. If the authoritative archive's
+  current release gives no PASS, but the reported time matches the mid-time
+  of a superseded exposure that covers the position, the result is
+  UNVERIFIED / SUPERSEDED_TIME, with the mid-time of the same image in the
+  current release as ``corrected_mid_utc``. This replaces a REJECT: the
+  observation appears real, and its time should be corrected.
 * A detection source (for example the Rubin PPDB) is asked for the detection
   with the ID that the submitter quoted (ADES ``obsSubID``). It is judged
   like an exposure, with three differences:
@@ -82,6 +91,7 @@ from archcheck.timing import (
     TOLERANCE_GUARD_S,
     ExposureTimes,
     classify,
+    parse_utc,
     timescale_hint,
     utc_mjd_to_tai_mjd,
 )
@@ -125,17 +135,17 @@ def evidence_for(
 
 
 def best_match(
-    obs: Observation, timed: Timed, settings: Settings
+    obs: Observation, timed: Timed, settings: Settings, *, superseded: bool = False
 ) -> ExposureMatch | None:
     """Return the covering exposure that best explains the reported time.
 
     See :func:`assess`, which also says whether any exposure is at mid-time.
     """
-    return assess(obs, timed, settings)[0]
+    return assess(obs, timed, settings, superseded=superseded)[0]
 
 
 def assess(
-    obs: Observation, timed: Timed, settings: Settings
+    obs: Observation, timed: Timed, settings: Settings, *, superseded: bool = False
 ) -> tuple[ExposureMatch | None, bool]:
     """Answer questions 1 and 2 for one observation, from one source's exposures.
 
@@ -154,14 +164,17 @@ def assess(
 
     A detection can only match the observation that quotes its ID, and only
     within the obscode's detection tolerance. A withdrawn detection never
-    matches.
+    matches. Only current-release exposures are considered, unless
+    ``superseded`` is True; then only superseded ones are.
     """
     reported_tai = utc_mjd_to_tai_mjd(obs.mjd_utc)
     time_tol = settings.time_tolerance_for(obs.obscode)
     ranked = []
     for exp, t in timed:
         det = exp.detection
-        if det is not None and (det.withdrawn or det.source_id != obs.obs_sub_id):
+        if exp.superseded is not superseded or (
+            det is not None and (det.withdrawn or det.source_id != obs.obs_sub_id)
+        ):
             continue
         match, offset = classify(reported_tai, t, time_tol)
         key = (_RANK[match], abs(offset), exp.exposure_id, exp.ccd or "")
@@ -248,7 +261,8 @@ def decide_group(
                 "edge_margin_deg": settings.detection_margin_for(ev.group.obscode),
             }
         for obs in ev.group.observations:
-            m, at_mid = assess(obs, evidence_for(obs, auth, timed), settings)
+            evidence = evidence_for(obs, auth, timed)
+            m, at_mid = assess(obs, evidence, settings)
             decision, reason = _REASON[m.time_match if m else TimeMatch.OUTSIDE]
             hint = ""
             if m and decision is Decision.REJECT:
@@ -274,6 +288,14 @@ def decide_group(
                     "This index can miss exposures or releases. Check the original product."
                     + (" " + hint if hint else "")
                 )
+            corrected = None
+            if decision is not Decision.PASS:
+                old = best_match(obs, evidence, settings, superseded=True)
+                if old and old.time_match is TimeMatch.MID:
+                    corrected = _current_mid(old.exposure, timed)
+                    decision, reason = Decision.UNVERIFIED, Reason.SUPERSEDED_TIME
+                    hint = _superseded_hint(obs, old, corrected)
+                    m = old
             if decision is Decision.REJECT and not auth.entry.covers_all_telescopes:
                 decision, reason = Decision.UNVERIFIED, Reason.INCONCLUSIVE
                 limited = (
@@ -293,6 +315,7 @@ def decide_group(
                     coverage_level=m.exposure.coverage.level if m else None,
                     answers=_answers(auth, m, at_mid),
                     hint=hint,
+                    corrected_mid_utc=corrected,
                 )
             )
         return out
@@ -329,6 +352,37 @@ def decide_group(
                 )
             )
     return out
+
+
+def _current_mid(old: Exposure, timed: Timed) -> str | None:
+    """The UTC mid-time of the current release of a superseded exposure, if found."""
+    for exp, t in timed:
+        if (
+            not exp.superseded
+            and not exp.withdrawn
+            and exp.exposure_id == old.superseded_by
+            and exp.ccd == old.ccd
+        ):
+            return t.mid_utc
+    return None
+
+
+def _superseded_hint(
+    obs: Observation, old: ExposureMatch, corrected: str | None
+) -> str:
+    """Explain a SUPERSEDED_TIME result (README.md rule 17)."""
+    text = (
+        f"The reported time is the mid-time of {old.exposure.exposure_id}, from an"
+        " earlier data release whose times the archive has since corrected."
+    )
+    if corrected is None:
+        return text + " The current release of this image was not found."
+    shift = (parse_utc(corrected) - obs.mjd_utc) * 86400.0
+    return (
+        text + f" In the current release ({old.exposure.superseded_by}) its"
+        f" mid-time is {corrected} UTC, {shift:+.3f} s from the reported time."
+        " Correct the time; do not reject the observation."
+    )
 
 
 def _detection_hint(obs: Observation, exposures: Sequence[Exposure]) -> str:

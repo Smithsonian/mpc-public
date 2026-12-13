@@ -129,8 +129,11 @@ DECam (W84), added by #122 (review, 2026-12-13):
 TESS (C57):
 
 - [ ] C57 (2026-12-12). Follow the [TESS validation plan](docs/tess-plan.md),
-      updated after the [review](docs/tess-review.md). Decide how to treat
-      Sectors 1-19, whose first-release times NASA corrected by about −2 s.
+      updated after the [review](docs/tess-review.md). Sectors 1-19: reports
+      that match only the first release (times about 2 s late, corrected by
+      NASA) give SUPERSEDED_TIME with the corrected time (README rule 17).
+      Run it over all C57 observations of Sectors 1-19 and give the MPC the
+      list of corrected times.
       Identify the submitted product.
       Measure index completeness at edges, in gaps and for recent sectors.
       Review the disclosure of search coordinates to TESScut and the cost

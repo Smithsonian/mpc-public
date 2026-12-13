@@ -43,6 +43,7 @@ class Reason(StrEnum):
 
     MID_MATCH = "MID_MATCH"
     INCONCLUSIVE = "INCONCLUSIVE"
+    SUPERSEDED_TIME = "SUPERSEDED_TIME"
     NO_EXPOSURE = "NO_EXPOSURE"
     NO_DETECTION = "NO_DETECTION"
     START_TIME = "START_TIME"
@@ -312,6 +313,21 @@ class Exposure(_Frozen):
     )
     coverage: Coverage
     detection: Detection | None = None
+    superseded: bool = Field(
+        default=False,
+        description=(
+            "From an earlier data release that the archive has since replaced,"
+            " for example because its times were corrected. It never gives"
+            " PASS or REJECT. See README.md rule 17."
+        ),
+    )
+    superseded_by: str | None = Field(
+        default=None,
+        description=(
+            "For a superseded exposure: the exposure_id of the same image in"
+            " the current release, if the adapter found it."
+        ),
+    )
     extra: dict[str, Any] = Field(default_factory=dict)
 
     @property
@@ -324,6 +340,8 @@ class Exposure(_Frozen):
         # A zero point with another format would be silently ignored.
         if self.time_format != "jd" and self.time_zero_jd != 0.0:
             raise ValueError("time_zero_jd is only used with time_format 'jd'")
+        if self.superseded_by is not None and not self.superseded:
+            raise ValueError("superseded_by is only used for a superseded exposure")
         return self
 
 
@@ -418,6 +436,10 @@ class ObservationResult(_Frozen):
     )
     attempts: tuple[SourceAttempt, ...] = ()
     hint: str = ""
+    # SUPERSEDED_TIME only: the mid-time (UTC) of the same image in the
+    # archive's current release. The MPC should store this time instead of
+    # the reported one (README.md rule 17).
+    corrected_mid_utc: str | None = None
     retry_after: str | None = None
     registry_version: str = ""
     package_version: str = ""
