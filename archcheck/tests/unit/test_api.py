@@ -413,3 +413,18 @@ def test_a_fallback_cannot_confirm_with_a_superseded_exposure():
     old_fb = FB_EXPOSURE.model_copy(update={"superseded": True})
     r = one(down_with_fallback([old_fb]), MID)
     assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.SOURCE_DOWN)
+
+
+@pytest.mark.parametrize(
+    ("time", "said"), [(START, "the start of the exposure"), (END, "the end")]
+)
+def test_a_source_that_cannot_reject_still_names_start_and_end(time, said):
+    # Found in live TESS validation (13 December 2026): reports of Sectors
+    # 71-73 give the image start time. The source cannot reject, so the
+    # reason becomes INCONCLUSIVE, but the hint must keep the diagnosis.
+    c, archive = checker([EXPOSURE])
+    archive.can_reject = False
+    r = one(c, time)
+    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.INCONCLUSIVE)
+    assert r.hint.startswith("This index can miss exposures")
+    assert f"matches {said}" in r.hint
