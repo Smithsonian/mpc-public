@@ -68,3 +68,43 @@ def test_polygon_edge_distance_at_high_dec():
     ra = 100.0 + half_ra + (20 / 3600) / 0.17364817766693041
     assert edge_distance_deg(box, ra, 80.0) == pytest.approx(-20 / 3600, abs=0.5 / 3600)
     assert not contains(box, ra, 80.0, 10 / 3600)[0]
+
+
+@pytest.mark.parametrize(
+    "vertices",
+    [
+        ((10.0, 10.0), (10.0, 10.0), (10.0, 10.0)),
+        ((10.0, 10.0), (10.1, 10.0), (10.2, 10.0)),
+        ((10.0, 10.0), (10.2, 10.0), (10.1, 95.0)),
+        ((10.0, 10.0), (10.2, 10.2), (10.2, 10.0), (10.0, 10.2)),
+        ((0.0, 0.0), (11.0, 0.0), (11.0, 1.0), (0.0, 1.0)),
+    ],
+    ids=[
+        "identical vertices",
+        "collinear vertices",
+        "Dec above 90",
+        "self-crossing",
+        "wider than 10 deg",
+    ],
+)
+def test_unusable_polygons_are_refused(vertices):
+    # A refused footprint makes the adapter fail, which gives UNVERIFIED.
+    # If it were accepted, "not covered" would give REJECT.
+    with pytest.raises(ValueError):
+        Footprint(kind="polygon", vertices=vertices)
+
+
+@pytest.mark.parametrize(
+    ("center", "radius"),
+    [((10.0, 95.0), 1.0), ((10.0, 10.0), 181.0)],
+    ids=["Dec above 90", "radius above 180"],
+)
+def test_unusable_circles_are_refused(center, radius):
+    with pytest.raises(ValueError):
+        Footprint(kind="circle", center=center, radius_deg=radius)
+
+
+def test_a_closed_ring_of_vertices_is_accepted():
+    # Some archives repeat the first vertex at the end.
+    ring = (*SQUARE.vertices, SQUARE.vertices[0])
+    assert Footprint(kind="polygon", vertices=ring).vertices == ring

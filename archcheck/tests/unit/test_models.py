@@ -2,7 +2,7 @@ import pytest
 from pydantic import ValidationError
 
 from archcheck import make_tracklet
-from archcheck.models import Exposure, Footprint, Observation
+from archcheck.models import Exposure, Footprint, Observation, Tracklet
 
 GOOD = {
     "obs_id": "o",
@@ -15,6 +15,27 @@ GOOD = {
 
 def test_good_observation():
     assert Observation(**GOOD).obs_id == "o"
+
+
+def test_tracklet_and_observation_obscodes_must_agree():
+    with pytest.raises(ValueError):
+        Tracklet(tracklet_id="t", obscode="T01", observations=(Observation(**GOOD),))
+
+
+def test_an_empty_tracklet_is_refused():
+    with pytest.raises(ValueError):
+        Tracklet(tracklet_id="t", obscode="W84", observations=())
+
+
+# astropy reads both of these with only a warning ("time is after end of day").
+# 2017-08-16 has no leap second, so 23:59:60 is not a real time on that day.
+IMPOSSIBLE = ["2017-08-16T09:58:99.000", "2017-08-16T23:59:60.500"]
+
+
+@pytest.mark.parametrize("time", IMPOSSIBLE)
+def test_impossible_reported_time_is_refused(time):
+    with pytest.raises(ValueError):
+        make_tracklet("W84", [time], [351.3], [-1.4], tracklet_id="t")
 
 
 @pytest.mark.parametrize(

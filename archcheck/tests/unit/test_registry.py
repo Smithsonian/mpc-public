@@ -26,6 +26,23 @@ def test_packaged_registry_loads():
     assert load_registry().registry_version
 
 
+FALLBACK = dict(ENTRY, adapter="b", role="fallback", priority=1)
+
+
+@pytest.mark.parametrize(
+    "entries",
+    [
+        (ENTRY, dict(FALLBACK, priority=-1)),
+        (dict(ENTRY, coverage_start="2020-01-01", coverage_end="2019-01-01"),),
+        (ENTRY, FALLBACK, FALLBACK),
+    ],
+    ids=["negative fallback priority", "coverage ends before it starts", "duplicate"],
+)
+def test_bad_registry_entries_are_refused(entries):
+    with pytest.raises(ValueError):
+        reg(*entries)
+
+
 def test_active_authoritative_source_covering_the_date_is_used():
     assert [s.adapter for s in reg(ENTRY).sources_for("T01", DAY)] == ["a"]
 

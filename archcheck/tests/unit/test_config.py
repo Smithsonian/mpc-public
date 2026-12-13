@@ -1,4 +1,7 @@
+import pytest
+
 from archcheck import config
+from archcheck.config import Settings
 
 
 def test_env_credential(monkeypatch, tmp_path):
@@ -20,3 +23,21 @@ def test_no_credential(monkeypatch, tmp_path):
     monkeypatch.delenv("ARCHCHECK_FOO_TOKEN", raising=False)
     monkeypatch.setenv("ARCHCHECK_CREDENTIALS", str(tmp_path / "missing.toml"))
     assert config.resolve_credential("foo") is None
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"time_tolerance_s": -1.0},
+        {"time_tolerance_s": float("nan")},
+        {"edge_margin_deg": -1.0},
+        {"edge_margin_deg": float("inf")},
+        {"retry_after_hours": -1.0},
+        {"night_gap_hours": -1.0},
+        {"max_split_depth": -1},
+    ],
+    ids=lambda c: "{}={}".format(*next(iter(c.items()))),
+)
+def test_bad_settings_are_refused(changes):
+    with pytest.raises(ValueError):
+        Settings(**changes)

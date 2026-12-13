@@ -1,0 +1,415 @@
+"""Rules that need the whole Checker: batches, outages, fallbacks and results.
+
+``RegionArchive`` (in ``conftest.py``) honours the query window and region,
+as a real archive does. ``PointLookup`` stands in for an archive that only
+answers "does an image contain this position?" and gives no footprint (like
+CADC SSOIS): a tiny ``max_region_deg``, and each image reported as a circle of
+zero radius at the queried position.
+"""
+
+import logging
+from datetime import UTC, datetime, timedelta
+
+import pytest
+from conftest import FakeArchive, RegionArchive, mid_exposure, no_http
+
+from archcheck import Checker, Decision, Reason, make_tracklet
+from archcheck.adapters.base import ArchiveAdapter, CredentialError, SourceUnavailable
+from archcheck.config import Settings
+from archcheck.footprint import angular_separation_deg
+from archcheck.models import Exposure, Footprint
+from archcheck.registry import Registry
+
+CODE = "T01"  # a placeholder obscode
+NOW = datetime(2026, 12, 12, tzinfo=UTC)
+MID = "2017-08-16T09:58:42.000"
+CENTER = (351.0, -1.5)
+INSIDE = (351.3, -1.4)
+ARCSEC = 1.0 / 3600.0
+# A square chip, 0.2 deg on a side, and a position 5 arcsec outside its top
+# edge: inside the 10 arcsec edge margin.
+CHIP = Footprint(
+    kind="polygon",
+    vertices=((10.0, 10.0), (10.2, 10.0), (10.2, 10.2), (10.0, 10.2)),
+)
+CHIP_EXPOSURE = Exposure(
+    archive="archive",
+    exposure_id="e1",
+    time_native=MID,
+    time_scale="UTC",
+    time_convention="MID",
+    exptime_s=90.0,
+    footprint=CHIP,
+)
+NEAR_EDGE = (10.1, 10.2 + 5.0 * ARCSEC)
+CHIP_CENTRE = (10.1, 10.1)
+
+
+def source(adapter="archive", role="authoritative", priority=0):
+    return {
+        "obscode": CODE,
+        "adapter": adapter,
+        "role": role,
+        "priority": priority,
+        "status": "active",
+        "coverage_start": "2012-09-01",
+        "coverage_end": "open",
+    }
+
+
+REGISTRY = Registry(registry_version="test", source=(source(),))
+WITH_FALLBACK = Registry(
+    registry_version="test", source=(source(), source("fallback", "fallback", 1))
+)
+
+
+def one_archive(exposures):
+    archive = FakeArchive("archive", exposures, obscodes=(CODE,))
+    return Checker(registry=REGISTRY, adapters={"archive": archive})
+
+
+def failing(label, error):
+    """A fake archive that raises ``error`` on every call."""
+    return FakeArchive(label, obscodes=(CODE,), error=error)
+
+
+def five_fields():
+    """Five single-observation tracklets, far apart: five query groups."""
+    return [
+        make_tracklet(CODE, [MID], [ra], [10.0], tracklet_id=f"t{i}")
+        for i, ra in enumerate((10.0, 80.0, 150.0, 220.0, 290.0))
+    ]
+
+
+def decisions_by_id(checker, tracklets):
+    batch = checker.check_batch(tracklets, now=NOW)
+    return {
+        t.tracklet_id: (t.observations[0].decision, t.observations[0].reason)
+        for t in batch.tracklets
+    }
+
+
+# ---------------------------------------------------------------- batches
+
+
+def test_a_position_inside_the_margin_passes_alone_and_in_a_batch():
+    # Batch composition may turn a verdict into UNVERIFIED. It must never
+    # switch a verdict between PASS and REJECT.
+    archive = RegionArchive("archive", [CHIP_EXPOSURE], obscodes=(CODE,))
+    c = Checker(registry=REGISTRY, adapters={"archive": archive})
+    alone = c.check_observation(CODE, MID, *NEAR_EDGE, now=NOW)
+    batch = c.check_batch(
+        [
+            make_tracklet(CODE, [MID], [NEAR_EDGE[0]], [NEAR_EDGE[1]], tracklet_id="a"),
+            make_tracklet(
+                CODE, [MID], [CHIP_CENTRE[0]], [CHIP_CENTRE[1]], tracklet_id="b"
+            ),
+        ],
+        now=NOW,
+    )
+    in_batch = batch.tracklets[0].observations[0]
+    assert (alone.decision, alone.reason) == (Decision.PASS, Reason.MID_MATCH)
+    assert (in_batch.decision, in_batch.reason) == (alone.decision, alone.reason)
+
+
+def spread_tracklets():
+    """Six one-observation tracklets: some covered, some not, some far apart."""
+    positions = [
+        INSIDE,
+        (351.9, -1.5),
+        (10.0, 10.0),
+        (351.2, -2.4),
+        INSIDE,
+        (200.0, 5.0),
+    ]
+    return [
+        make_tracklet(CODE, [MID], [ra], [dec], tracklet_id=f"t{i}")
+        for i, (ra, dec) in enumerate(positions)
+    ]
+
+
+def test_decisions_do_not_depend_on_batch_order():
+    exposure = mid_exposure("archive", MID, CENTER, 1.1, 90.0)
+    tracklets = spread_tracklets()
+    forward = decisions_by_id(one_archive([exposure]), tracklets)
+    backward = decisions_by_id(one_archive([exposure]), list(reversed(tracklets)))
+    alone = {
+        t.tracklet_id: decisions_by_id(one_archive([exposure]), [t])[t.tracklet_id]
+        for t in tracklets
+    }
+    assert forward == backward == alone
+
+
+class SmallAnswers(RegionArchive):
+    max_rows_per_query = 2  # any answer of 2 rows is split
+
+
+def test_decisions_do_not_depend_on_splitting_a_full_answer():
+    times = [MID, "2017-08-16T09:59:42.000", "2017-08-16T10:00:42.000"]
+    exposures = [
+        mid_exposure("archive", t, CENTER, 1.1, 90.0, eid=e)
+        for t, e in zip(times, "abc", strict=True)
+    ]
+    reported = [MID, "2017-08-16T09:59:42.000", "2017-08-16T10:00:20.000"]
+    tracklets = [
+        make_tracklet(CODE, [t], [INSIDE[0]], [INSIDE[1]], tracklet_id=f"t{i}")
+        for i, t in enumerate(reported)
+    ]
+
+    def run(cls):
+        archive = cls("archive", exposures, obscodes=(CODE,))
+        c = Checker(registry=REGISTRY, adapters={"archive": archive})
+        return decisions_by_id(c, tracklets), archive.calls
+
+    whole, whole_calls = run(RegionArchive)
+    split, split_calls = run(SmallAnswers)
+    assert split_calls > whole_calls == 1
+    assert whole == split
+
+
+def test_recorded_match_does_not_depend_on_archive_row_order():
+    a = mid_exposure("archive", MID, CENTER, 1.1, 90.0, eid="a")
+    b = mid_exposure("archive", MID, CENTER, 1.1, 90.0, eid="b")
+    recorded = {
+        one_archive(rows)
+        .check_observation(CODE, MID, *INSIDE, now=NOW)
+        .match.exposure.exposure_id
+        for rows in ([a, b], [b, a])
+    }
+    assert len(recorded) == 1
+
+
+# ---------------------------------------------------------------- outages and fallbacks
+
+
+@pytest.mark.parametrize(
+    ("error", "reason"),
+    [
+        (SourceUnavailable("HTTP 503"), Reason.SOURCE_DOWN),
+        (CredentialError("HTTP 403"), Reason.CREDENTIAL_FAILED),
+    ],
+    ids=["down", "credential refused"],
+)
+def test_a_failing_archive_is_asked_once_per_batch(error, reason):
+    archive = failing("archive", error)
+    res = Checker(registry=REGISTRY, adapters={"archive": archive}).check_batch(
+        five_fields(), now=NOW
+    )
+    assert archive.calls == 1
+    assert {t.observations[0].reason for t in res.tracklets} == {reason}
+    assert res.counts["UNVERIFIED"] == 5
+
+
+def test_fallbacks_are_still_asked_for_every_group():
+    down = failing("archive", SourceUnavailable("HTTP 503"))
+    everywhere = CHIP_EXPOSURE.model_copy(
+        update={
+            "archive": "fallback",
+            "footprint": Footprint(kind="circle", center=(0.0, 0.0), radius_deg=180.0),
+        }
+    )
+    fallback = FakeArchive("fallback", [everywhere], obscodes=(CODE,))
+    c = Checker(
+        registry=WITH_FALLBACK, adapters={"archive": down, "fallback": fallback}
+    )
+    res = c.check_batch(five_fields(), now=NOW)
+    assert down.calls == 1 and fallback.calls == 5
+    assert res.counts["PASS"] == 5
+
+
+class ShortWindow(FakeArchive):
+    max_window_days = 0.03
+
+
+def test_fallback_with_a_shorter_window_is_asked_once_per_part():
+    # One group: the two times are 0.03 d apart, and the window is padded by
+    # the 3600 s maximum exposure time. That is 0.072 d, so 3 parts of 0.024 d.
+    later = "2017-08-16T10:41:54.000"
+    exposures = [
+        mid_exposure("fallback", MID, CHIP_CENTRE, eid="a"),
+        mid_exposure("fallback", later, CHIP_CENTRE, eid="b"),
+    ]
+    fallback = ShortWindow("fallback", exposures, obscodes=(CODE,))
+    down = failing("archive", SourceUnavailable("HTTP 503"))
+    c = Checker(
+        registry=WITH_FALLBACK, adapters={"archive": down, "fallback": fallback}
+    )
+    trk = make_tracklet(CODE, [MID, later], [10.1] * 2, [10.1] * 2, tracklet_id="t")
+    res = c.check_tracklet(trk, now=NOW)
+    assert fallback.calls == 3
+    assert res.decision is Decision.PASS
+
+
+class PointLookup(ArchiveAdapter):
+    """A fallback that says only whether one image contains the queried position."""
+
+    name = "fallback"
+    obscodes = frozenset({CODE})
+    time_scale = "UTC"
+    time_convention = "MID"
+    max_region_deg = 1e-6
+
+    def __init__(self, contained):
+        super().__init__(http=no_http())
+        self.contained = list(contained)
+
+    def _query(self, obscode, window, region):
+        hit = any(
+            angular_separation_deg(region.ra_deg, region.dec_deg, ra, dec) < 1e-7
+            for ra, dec in self.contained
+        )
+        return [region] if hit else []
+
+    def _exposure(self, row, obscode, region):
+        return self.exposure(
+            exposure_id="image-1",
+            time_native=MID,
+            exptime_s=90.0,
+            footprint=Footprint(
+                kind="circle", center=(region.ra_deg, region.dec_deg), radius_deg=0.0
+            ),
+        )
+
+
+@pytest.mark.parametrize(
+    ("offset_arcsec", "both_contained", "expected"),
+    [
+        (5.0, False, [Decision.PASS, Decision.UNVERIFIED]),
+        (36.0, True, [Decision.PASS, Decision.PASS]),
+    ],
+    ids=["nearby position not confirmed", "each contained position confirmed"],
+)
+def test_point_evidence_is_used_only_for_its_own_position(
+    offset_arcsec, both_contained, expected
+):
+    first = INSIDE
+    second = (INSIDE[0], INSIDE[1] + offset_arcsec * ARCSEC)
+    contained = [first, second] if both_contained else [first]
+    down = failing("archive", SourceUnavailable("503"))
+    c = Checker(
+        registry=WITH_FALLBACK,
+        adapters={"archive": down, "fallback": PointLookup(contained)},
+    )
+    tracklets = [
+        make_tracklet(CODE, [MID], [ra], [dec], tracklet_id=f"t{i}")
+        for i, (ra, dec) in enumerate((first, second))
+    ]
+    batch = c.check_batch(tracklets, now=NOW)
+    assert [t.observations[0].decision for t in batch.tracklets] == expected
+
+
+def test_unverified_wins_over_not_checkable_in_a_tracklet():
+    # 2010 is before the coverage starts (NOT_CHECKABLE). 2017 is checked,
+    # but the archive is down (UNVERIFIED). The tracklet must be retried.
+    down = failing("archive", SourceUnavailable("HTTP 503"))
+    c = Checker(registry=REGISTRY, adapters={"archive": down})
+    trk = make_tracklet(
+        CODE, ["2010-01-01T00:00:00", MID], [10.1] * 2, [10.1] * 2, tracklet_id="t"
+    )
+    res = c.check_tracklet(trk, now=NOW)
+    assert [o.decision for o in res.observations] == [
+        Decision.NOT_CHECKABLE,
+        Decision.UNVERIFIED,
+    ]
+    assert res.decision is Decision.UNVERIFIED
+
+
+# ---------------------------------------------------------------- times
+
+
+def test_a_time_inside_a_leap_second_does_not_stop_the_batch():
+    archive = RegionArchive("archive", [CHIP_EXPOSURE], obscodes=(CODE,))
+    c = Checker(registry=REGISTRY, adapters={"archive": archive})
+    r = c.check_observation(CODE, "2016-12-31T23:59:60.500Z", *CHIP_CENTRE, now=NOW)
+    assert r.decision in set(Decision)
+
+
+def decision_at_offset(mid, offset_s):
+    """Check a time ``offset_s`` after the mid-time of one 90 s exposure."""
+    exposure = mid_exposure(
+        "archive", mid.isoformat(timespec="milliseconds"), CENTER, 1.1, 90.0
+    )
+    reported = (mid + timedelta(seconds=offset_s)).isoformat(timespec="milliseconds")
+    r = one_archive([exposure]).check_observation(CODE, reported, *INSIDE, now=NOW)
+    return r.decision, r.reason
+
+
+@pytest.mark.parametrize("sign", [+1.0, -1.0], ids=["after mid", "before mid"])
+def test_offset_equal_to_the_tolerance_always_passes(sign):
+    # The default tolerance is 1 s, and the comparison includes the limit. So
+    # an offset of exactly 1.000 s must pass at every time of night. An offset
+    # of 1.001 s must never pass.
+    start = datetime(2017, 8, 16, 0, 0, 0)
+    times = [start + timedelta(seconds=173 * i) for i in range(200)]
+    at_limit = {decision_at_offset(t, sign * 1.000) for t in times}
+    assert at_limit == {(Decision.PASS, Reason.MID_MATCH)}
+    over_limit = {decision_at_offset(t, sign * 1.001) for t in times[:20]}
+    assert over_limit == {(Decision.REJECT, Reason.TIME_MISMATCH)}
+
+
+@pytest.mark.parametrize("time", ["2017-08-16T09:58:99.000", "2017-08-16T23:59:60.500"])
+def test_impossible_archive_time_is_an_api_error(time):
+    bad = mid_exposure("archive", time, CENTER, 1.1, 90.0)
+    r = one_archive([bad]).check_observation(CODE, MID, *INSIDE, now=NOW)
+    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.API_ERROR)
+
+
+# ---------------------------------------------------------------- results and errors
+
+
+def test_result_records_position_tolerances_window_and_region():
+    exposure = mid_exposure("archive", MID, CENTER, 1.1, 90.0)
+    r = one_archive([exposure]).check_observation(CODE, MID, *INSIDE, now=NOW)
+    assert (r.ra_deg, r.dec_deg) == pytest.approx(INSIDE)
+    assert r.time_tolerance_s == Settings().time_tolerance_s
+    assert r.edge_margin_deg == Settings().edge_margin_deg
+    assert r.query_window.start_mjd < r.mjd_utc < r.query_window.end_mjd
+    assert (r.query_region.ra_deg, r.query_region.dec_deg) == pytest.approx(INSIDE)
+    assert r.query_region.radius_deg >= r.edge_margin_deg
+
+
+def test_obscode_the_adapter_does_not_serve_is_refused_at_start():
+    # Otherwise every check of that obscode is UNVERIFIED / API_ERROR for ever.
+    other = FakeArchive("archive", obscodes=("W84",))
+    with pytest.raises(ValueError):
+        Checker(registry=REGISTRY, adapters={"archive": other})
+
+
+def test_an_adapter_bug_is_logged_with_its_traceback(caplog):
+    c = Checker(
+        registry=REGISTRY, adapters={"archive": failing("archive", RuntimeError("bug"))}
+    )
+    with caplog.at_level(logging.ERROR, logger="archcheck"):
+        c.check_observation(CODE, MID, *INSIDE, now=NOW)
+    assert any(r.name.startswith("archcheck") and r.exc_info for r in caplog.records)
+
+
+class BadRows(ArchiveAdapter):
+    """Every row has a footprint that is refused."""
+
+    name = "archive"
+    obscodes = frozenset({CODE})
+    time_scale = "UTC"
+    time_convention = "MID"
+
+    def __init__(self):
+        super().__init__(http=no_http())
+
+    def _query(self, obscode, window, region):
+        return [1]
+
+    def _exposure(self, row, obscode, region):
+        return self.exposure(
+            exposure_id="x",
+            time_native=MID,
+            exptime_s=90.0,
+            footprint=Footprint(kind="polygon", vertices=((1, 1), (1, 1), (1, 1))),
+        )
+
+
+def test_a_refused_row_is_an_api_error_and_not_logged_as_a_bug(caplog):
+    c = Checker(registry=REGISTRY, adapters={"archive": BadRows()})
+    with caplog.at_level(logging.ERROR, logger="archcheck"):
+        r = c.check_observation(CODE, MID, *INSIDE, now=NOW)
+    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.API_ERROR)
+    assert not caplog.records

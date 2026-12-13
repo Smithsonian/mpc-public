@@ -1,14 +1,13 @@
 """Tests of the adapter base class and of sub-region queries.
 
-These tests PASS on commit d0451a0. They cover code that had no test: the
-shared steps of ``ArchiveAdapter.find_exposures`` and the executor's
-sub-region path. Every adapter relies on these steps.
+They cover the shared steps of ``ArchiveAdapter.find_exposures`` and the
+executor's sub-region path. Every adapter relies on these steps.
 """
 
 from datetime import UTC, datetime
 
 import pytest
-from conftest import FakeArchive, FakeTransport, make_client, mid_exposure
+from conftest import FakeArchive, mid_exposure, no_http
 
 from archcheck import Checker, Decision, make_tracklet
 from archcheck.adapters.base import (
@@ -38,7 +37,7 @@ class Rows(ArchiveAdapter):
     max_rows_per_query = 3
 
     def __init__(self, rows):
-        super().__init__(http=make_client(FakeTransport([])))
+        super().__init__(http=no_http())
         self.rows = rows
         self.parsed = 0
 

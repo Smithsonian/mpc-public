@@ -72,6 +72,11 @@ def make_client(transport: FakeTransport) -> HttpClient:
     return client
 
 
+def no_http() -> HttpClient:
+    """An HTTP client for an adapter that never sends a request."""
+    return make_client(FakeTransport([]))
+
+
 class FakeArchive(ArchiveAdapter):
     """An adapter that returns fixed exposures, without HTTP.
 
@@ -84,7 +89,7 @@ class FakeArchive(ArchiveAdapter):
     time_convention = "MID"
 
     def __init__(self, label, exposures=(), obscodes=("W84",), error=None):
-        super().__init__(http=make_client(FakeTransport([])))
+        super().__init__(http=no_http())
         self.label = label
         self.exposures = list(exposures)
         self.obscodes = frozenset(obscodes)  # type: ignore[misc]

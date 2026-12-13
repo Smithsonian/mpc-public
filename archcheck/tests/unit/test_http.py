@@ -2,7 +2,12 @@ import pytest
 import requests
 from conftest import FakeResponse, FakeTransport, make_client
 
-from archcheck.adapters.base import ArchiveAPIError, CredentialError, SourceUnavailable
+from archcheck.adapters.base import (
+    ArchiveAdapter,
+    ArchiveAPIError,
+    CredentialError,
+    SourceUnavailable,
+)
 
 
 def test_retries_then_succeeds():
@@ -160,3 +165,61 @@ def test_redirect_without_location_or_in_a_loop_is_an_api_error():
     )
     with pytest.raises(ArchiveAPIError, match="redirects"):
         make_client(loop).request_json("GET", "https://x.example/a")
+
+
+TOKEN = {"Authorization": "Bearer secret"}
+
+
+@pytest.mark.parametrize("header", ["Authorization", "X-Api-Key", "X-Auth-Token"])
+def test_token_is_never_sent_over_plain_http(header):
+    transport = FakeTransport([FakeResponse(200, {})])
+    client = make_client(transport)
+    with pytest.raises(ArchiveAPIError):
+        client.request_json("GET", "http://a.example/q", headers={header: "secret"})
+    assert transport.requests == []
+
+
+def test_token_stays_on_a_redirect_within_the_same_host():
+    transport = FakeTransport(
+        [FakeResponse(303, headers={"Location": "/results/1"}), FakeResponse(200, {})]
+    )
+    make_client(transport).request_json("GET", "https://a.example/q", headers=TOKEN)
+    assert transport.requests[1]["headers"]["Authorization"] == "Bearer secret"
+
+
+def test_token_is_not_forwarded_to_another_host_on_redirect():
+    transport = FakeTransport(
+        [
+            FakeResponse(302, headers={"Location": "https://b.example/q"}),
+            FakeResponse(200, {}),
+        ]
+    )
+    client = make_client(transport)
+    client.allowed_hosts = frozenset({"a.example", "b.example"})
+    client.request_json("GET", "https://a.example/q", headers=TOKEN)
+    assert "Authorization" not in transport.requests[1]["headers"]
+
+
+class HostA(ArchiveAdapter):
+    name = "a"
+    obscodes = frozenset({"T01"})
+    time_scale = "UTC"
+    time_convention = "MID"
+    allowed_hosts = frozenset({"a.example"})
+
+    def _query(self, obscode, window, region):
+        raise AssertionError("never asked")
+
+    def _exposure(self, row, obscode, region):
+        raise AssertionError("never asked")
+
+
+class HostB(HostA):
+    allowed_hosts = frozenset({"b.example"})
+
+
+def test_adapters_cannot_share_a_client_with_other_hosts():
+    shared = make_client(FakeTransport([]))
+    HostA(http=shared)
+    with pytest.raises(ValueError, match="Give each adapter its own client"):
+        HostB(http=shared)

@@ -1,6 +1,7 @@
 import numpy as np
 
 from archcheck.adapters.base import ArchiveAdapter
+from archcheck.config import Settings
 from archcheck.planner import build_plan
 from archcheck.registry import Registry
 from archcheck.tracklets import make_tracklet
@@ -80,3 +81,25 @@ def test_window_pads_for_start_time_search():
     obs = obs_for([57981.40], [351], [-1.5])
     g = build_plan(obs, REG, ADAPTERS).groups[0]
     assert (57981.40 - g.window.start_mjd) * 86400 >= Limits.max_exptime_s
+
+
+def test_query_region_includes_the_edge_margin():
+    obs = list(
+        make_tracklet(CODE, [58000.0], [10.1], [10.1], tracklet_id="t").observations
+    )
+    plan = build_plan(obs, REG, ADAPTERS)
+    assert plan.groups[0].region.radius_deg >= Settings().edge_margin_deg
+
+
+def test_padded_window_stays_within_the_adapter_limit():
+    times = [58000.0 + i / 11.0 for i in range(12)]  # 12 times over exactly one day
+    obs = list(
+        make_tracklet(
+            CODE, times, [10.0] * 12, [10.0] * 12, tracklet_id="t"
+        ).observations
+    )
+    plan = build_plan(obs, REG, ADAPTERS)
+    for g in plan.groups:
+        assert g.window.end_mjd - g.window.start_mjd <= Limits.max_window_days + 1e-9
+    planned = sorted(o.obs_id for g in plan.groups for o in g.observations)
+    assert planned == sorted(o.obs_id for o in obs)
