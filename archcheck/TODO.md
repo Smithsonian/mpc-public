@@ -37,8 +37,16 @@ the next changes to `main`.
       above).
 - [ ] The live NSC test failed now and then (2026-12-10 and 2026-12-11), and
       passed when run again. It already skips when Data Lab is unavailable, so
-      it was another error. Record the message the next time, and decide
-      whether that error should count as SourceUnavailable.
+      it was another error. Recorded on 2026-12-13 (it failed twice that
+      day): Data Lab answered "CannotGetJdbcConnectionException: Could not
+      get JDBC Connection ... Cannot get a connection, pool error Timeout
+      waiting for idle object". That is a temporary outage of their
+      database, but `tap.py` reports it as ArchiveAPIError (API_ERROR),
+      because `UNAVAILABLE_MESSAGES` holds only "connect to database" and
+      "too many clients". Decide whether to add "could not get jdbc
+      connection" and "pool error" there, so that it becomes SourceUnavailable
+      (SOURCE_DOWN, with a retry time), and the live test skips. Neither
+      result can reject.
 - [ ] Add the live tests (`-m integration`) to a scheduled CI job, without
       secrets. The `credentialed` tests need an MPC token first.
 - [ ] Records for routes 4 and 5 (a detection catalogue asked by position
