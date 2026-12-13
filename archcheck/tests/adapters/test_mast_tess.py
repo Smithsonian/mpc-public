@@ -214,6 +214,45 @@ def test_unreadable_header_does_not_silently_remove_a_candidate(key):
     assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.API_ERROR)
 
 
+NO_WCS = "tess2022006200855-s0047-4-2-0218-s_ffic.fits"
+# Turn a header into one with no sky WCS, as in NO_WCS (README.md rule 18).
+WCS_CARDS = (b"CTYPE1  =", b"CTYPE2  =", b"CRVAL1  =", b"CRVAL2  =", b"CD1_1   =")
+WCS_CARDS += (b"A_ORDER =",)
+
+
+def without_wcs(response):
+    for card in WCS_CARDS:
+        assert card in response.body
+        response.body = response.body.replace(card, b"Q" + card[1:])
+    return response
+
+
+def test_an_image_without_a_sky_wcs_has_an_unknown_footprint():
+    # A real header (Sector 47, CCD 4-2, DQUALITY 32): no CTYPE or CRVAL.
+    a = MastTessAdapter(make_client(FakeTransport([header("nowcs")])))
+    exposure = a.read_ffi(NO_WCS)
+    assert exposure.footprint.kind == "unknown"
+    assert exposure.extra["sky_wcs"] is False
+    assert exposure.exptime_s == pytest.approx(600, abs=1)
+
+
+def test_a_neighbour_without_a_sky_wcs_does_not_stop_a_pass():
+    # Regression (validation A2): one such image made the whole search
+    # API_ERROR, even for a correct report in another image.
+    queue = juno_search()
+    queue[4] = without_wcs(queue[4])
+    r = trial(queue).check_observation("C57", *JUNO)
+    assert (r.decision, r.reason) == (Decision.PASS, Reason.MID_MATCH)
+
+
+def test_a_report_in_an_image_without_a_sky_wcs_is_inconclusive():
+    queue = juno_search()
+    queue[-1] = without_wcs(queue[-1])
+    r = trial(queue).check_observation("C57", *JUNO)
+    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.INCONCLUSIVE)
+    assert f"falls within {ffi_path(CURRENT)}" in r.hint
+
+
 def test_projection_failure(monkeypatch):
     def fail(*args):
         raise ImageProjectionError("inverse failed")

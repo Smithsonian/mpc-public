@@ -147,6 +147,8 @@ TESS (C57):
       Identify the submitted product.
       Validation A2 (search completeness) is done. TESScut is now asked
       with 0.1 degree more radius (row 1 was missed up to 8 px inside).
+      An image without a sky WCS no longer stops the search (README rule
+      18). How many such images exist was not measured.
       Review the disclosure of search coordinates to TESScut and the cost
       of repeated header reads. Keep the trial confirmation-only. Validate
       the optional observer comparison independently of the image match.

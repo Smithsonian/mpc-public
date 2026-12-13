@@ -18,13 +18,15 @@ from astropy.io import fits
 
 from archcheck.adapters.base import ArchiveAdapter, ArchiveAPIError
 from archcheck.footprint import image_footprint
-from archcheck.models import Exposure, SkyRegion, TimeWindow
+from archcheck.models import Exposure, Footprint, SkyRegion, TimeWindow
 from archcheck.tess_index import tess_candidates
 
 _ROOT = "https://archive.stsci.edu/missions/tess/ffi/"
 _NAME = re.compile(
     r"tess([0-9]{4})([0-9]{3})[0-9]{6}-s([0-9]{4})-([1-4])-([1-4])-([0-9]{4})-s_ffic\.fits"
 )
+# Any of these means the header tries to give a sky WCS, which must then be valid.
+_WCS_KEYS = ("CTYPE1", "CTYPE2", "CRVAL1", "CRVAL2", "CD1_1", "CDELT1", "A_ORDER")
 _HEADER_BYTES = 8 * 2880  # primary + science headers, with room for one more FITS block
 _CLOCK = (
     "TIMESYS",
@@ -257,7 +259,15 @@ class MastTessAdapter(ArchiveAdapter):
             _science_header(primary, image, filename)
             light_time_s, exptime_s = read_clock(image)
             # FITS gives one-based pixel centres. The footprint uses zero-based edges.
-            fp = image_footprint(image, (43.5, 2091.5, -0.5, 2047.5))
+            # Some images (often next to a data gap) have no sky WCS at all:
+            # where they point is unknown (README rule 18, validation A2). A
+            # partial or invalid WCS is still an error.
+            sky_wcs = any(k in image for k in _WCS_KEYS)
+            fp = (
+                image_footprint(image, (43.5, 2091.5, -0.5, 2047.5))
+                if sky_wcs
+                else Footprint(kind="unknown")
+            )
             exposure = self.exposure(
                 exposure_id=path,
                 ccd=f"{image['CAMERA']}-{image['CCD']}",
@@ -276,6 +286,7 @@ class MastTessAdapter(ArchiveAdapter):
                     "procver": primary["PROCVER"],
                     "ffiindex": primary.get("FFIINDEX"),
                     "dquality": image["DQUALITY"],
+                    "sky_wcs": sky_wcs,
                     "clock": {k: image[k] for k in _CLOCK},
                     "science_offset": buf.tell(),
                     "checksum": image["CHECKSUM"],

@@ -37,6 +37,7 @@ memory. The overbroad detector list is a test of the request limit.
 | metis | `s0071/2023/297/3-4/tess2023297115829-s0071-3-4-0266-s_ffic.fits` |
 | dr42 | `s0001/2018/223/1-1/tess2018223055942-s0001-1-1-0120-s_ffic.fits` |
 | dr1 | `s0001_original/2018/223/1-1/tess2018223055942-s0001-1-1-0120-s_ffic.fits` |
+| nowcs | `s0047/2022/006/4-2/tess2022006200855-s0047-4-2-0218-s_ffic.fits` (13 December 2026; no sky WCS, DQUALITY 32) |
 
 See [the research note](../../../../docs/tess-research.md) for the independent
 Juno prediction and the published Paolicchi report.
