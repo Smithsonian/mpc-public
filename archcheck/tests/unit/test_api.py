@@ -380,12 +380,12 @@ OLD = mid_exposure("archive", MID, CENTER, 1.1, 90.0, eid="old").model_copy(
 )
 
 
-def test_a_superseded_time_is_explained_not_rejected():
+def test_a_superseded_time_is_rejected_with_the_correct_time():
     r = one(checker([CURRENT_FIXED, OLD])[0], MID)
-    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.SUPERSEDED_TIME)
+    assert (r.decision, r.reason) == (Decision.REJECT, Reason.SUPERSEDED_TIME)
     assert r.match.exposure.exposure_id == "old"
     assert r.corrected_mid_utc == "2017-08-16T09:58:40.000"
-    assert "-2.000 s from the reported time" in r.hint
+    assert "2017-08-16T09:58:40.000 UTC, -2.000 s from the reported time" in r.hint
 
 
 def test_the_current_release_still_passes_its_own_time():
@@ -397,7 +397,7 @@ def test_the_current_release_still_passes_its_own_time():
 
 def test_a_superseded_exposure_alone_never_passes():
     r = one(checker([OLD.model_copy(update={"superseded_by": None})])[0], MID)
-    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.SUPERSEDED_TIME)
+    assert (r.decision, r.reason) == (Decision.REJECT, Reason.SUPERSEDED_TIME)
     assert r.corrected_mid_utc is None
     assert "current release of this image was not found" in r.hint
 
@@ -416,15 +416,52 @@ def test_a_fallback_cannot_confirm_with_a_superseded_exposure():
 
 
 @pytest.mark.parametrize(
-    ("time", "said"), [(START, "the start of the exposure"), (END, "the end")]
+    ("time", "reason", "said"),
+    [
+        (START, Reason.START_TIME, "the start of the exposure"),
+        (END, Reason.END_TIME, "the end of the exposure"),
+    ],
 )
-def test_a_source_that_cannot_reject_still_names_start_and_end(time, said):
-    # Found in live TESS validation (13 December 2026): reports of Sectors
-    # 71-73 give the image start time. The source cannot reject, so the
-    # reason becomes INCONCLUSIVE, but the hint must keep the diagnosis.
+def test_a_source_that_cannot_reject_still_rejects_a_wrong_time(time, reason, said):
+    # README.md rule 17. Found in live TESS validation (13 December 2026):
+    # reports of Sectors 71-73 give the image start time. A missed exposure
+    # cannot make such a time right, so even a source that can only confirm
+    # a match rejects it, and gives the correct time.
     c, archive = checker([EXPOSURE])
     archive.can_reject = False
     r = one(c, time)
+    assert (r.decision, r.reason) == (Decision.REJECT, reason)
+    assert f"matches {said}, not its mid-time" in r.hint
+    assert f"The exposure mid-time is {MID} UTC." in r.hint
+
+
+TT_AS_UTC = "2017-08-16T09:59:51.184"  # MID + TT - UTC (69.184 s)
+
+
+def test_a_source_that_cannot_reject_rejects_tt_given_as_utc():
+    # Inside a 600 s exposure (as in TESS), mid-time + 69.184 s is TT given
+    # as UTC: no missed exposure can make it right.
+    long = mid_exposure("archive", MID, CENTER, 1.1, 600.0, eid="long")
+    c, archive = checker([long])
+    archive.can_reject = False
+    r = one(c, TT_AS_UTC)
+    assert (r.decision, r.reason) == (Decision.REJECT, Reason.TIME_MISMATCH)
+    assert "looks like TT rather than UTC" in r.hint
+    assert f"The exposure mid-time is {MID} UTC." in r.hint
+
+
+def test_tt_offset_outside_the_exposure_is_not_rejected_by_an_index():
+    # Outside the 90 s exposure, a missed exposure could hold that time.
+    c, archive = checker([EXPOSURE])
+    archive.can_reject = False
+    r = one(c, TT_AS_UTC)
+    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.INCONCLUSIVE)
+    assert "looks like TT rather than UTC" in r.hint
+
+
+def test_a_source_that_cannot_reject_does_not_reject_an_unexplained_time():
+    c, archive = checker([EXPOSURE])
+    archive.can_reject = False
+    r = one(c, T_IN)
     assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.INCONCLUSIVE)
     assert r.hint.startswith("This index can miss exposures")
-    assert f"matches {said}" in r.hint

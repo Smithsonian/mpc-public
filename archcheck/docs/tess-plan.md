@@ -27,8 +27,9 @@ Rules that hold throughout:
 1. **Release-dependent times (Sectors 1-19). DECIDED 13 December 2026:**
    the MPC wants the correct time. The current (corrected) release is the
    reference; a report that matches only the first release gives
-   UNVERIFIED / SUPERSEDED_TIME with the corrected mid-time (README.md rule
-   17). Implemented. The existing C57 data in the MPC are investigated
+   REJECT / SUPERSEDED_TIME, with the corrected mid-time in the message
+   (README.md rule 17; changed from UNVERIFIED on the same day: the MPC
+   does not correct submissions). Implemented. The existing C57 data in the MPC are investigated
    separately, and with care, in MPC Jira MPC-3915; no bulk run and no
    correction until that ticket says so.
 2. **Required submission fields.** Should C57 submissions quote the FFI

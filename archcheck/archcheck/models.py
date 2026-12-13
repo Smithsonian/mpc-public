@@ -437,8 +437,8 @@ class ObservationResult(_Frozen):
     attempts: tuple[SourceAttempt, ...] = ()
     hint: str = ""
     # SUPERSEDED_TIME only: the mid-time (UTC) of the same image in the
-    # archive's current release. The MPC should store this time instead of
-    # the reported one (README.md rule 17).
+    # archive's current release, to tell the submitter. The observation is
+    # rejected; archcheck never corrects it (README.md rule 17).
     corrected_mid_utc: str | None = None
     retry_after: str | None = None
     registry_version: str = ""

@@ -48,7 +48,9 @@ of padding accommodates the filename clock. The science header supplies
 the time and footprint. The example took 13 HTTP requests. This is a
 small-scale trial. The indexes can lag or miss a detector or release.
 A non-match gives UNVERIFIED / INCONCLUSIVE. An archive failure gives
-UNVERIFIED with its own reason. No result from this adapter rejects data.
+UNVERIFIED with its own reason. The only rejections are positively
+identified wrong times: an image start or end, TT or TAI given as UTC
+inside the image, or a superseded release (README.md rule 17).
 
 ## Inspect an identified product
 
