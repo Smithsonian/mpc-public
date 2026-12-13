@@ -1,0 +1,692 @@
+[
+ {
+  "sector": 1,
+  "detector": "1-2",
+  "day": "2018226",
+  "truth": 48,
+  "bucket": 48,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 1,
+  "detector": "2-2",
+  "day": "2018223",
+  "truth": 48,
+  "bucket": 48,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 1,
+  "detector": "2-3",
+  "day": "2018213",
+  "truth": 48,
+  "bucket": 48,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 7,
+  "detector": "1-2",
+  "day": "2019022",
+  "truth": 48,
+  "bucket": 48,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 7,
+  "detector": "1-1",
+  "day": "2019028",
+  "truth": 48,
+  "bucket": 48,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 7,
+  "detector": "2-2",
+  "day": "2019010",
+  "truth": 48,
+  "bucket": 48,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 13,
+  "detector": "1-3",
+  "day": "2019196",
+  "truth": 48,
+  "bucket": 48,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 13,
+  "detector": "4-1",
+  "day": "2019172",
+  "truth": 48,
+  "bucket": 48,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 13,
+  "detector": "1-2",
+  "day": "2019182",
+  "truth": 48,
+  "bucket": 48,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 19,
+  "detector": "2-2",
+  "day": "2019355",
+  "truth": 47,
+  "bucket": 47,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 19,
+  "detector": "3-3",
+  "day": "2019355",
+  "truth": 47,
+  "bucket": 47,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 19,
+  "detector": "1-2",
+  "day": "2019337",
+  "truth": 48,
+  "bucket": 48,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 20,
+  "detector": "3-4",
+  "day": "2020018",
+  "truth": 48,
+  "bucket": 48,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 20,
+  "detector": "3-3",
+  "day": "2019358",
+  "truth": 1,
+  "bucket": 1,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 20,
+  "detector": "1-1",
+  "day": "2020005",
+  "truth": 48,
+  "bucket": 48,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 23,
+  "detector": "1-3",
+  "day": "2020083",
+  "truth": 48,
+  "bucket": 48,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 23,
+  "detector": "1-3",
+  "day": "2020081",
+  "truth": 48,
+  "bucket": 48,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 23,
+  "detector": "3-4",
+  "day": "2020085",
+  "truth": 48,
+  "bucket": 48,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 26,
+  "detector": "4-1",
+  "day": "2020164",
+  "truth": 48,
+  "bucket": 48,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 26,
+  "detector": "4-3",
+  "day": "2020167",
+  "truth": 48,
+  "bucket": 48,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 26,
+  "detector": "3-4",
+  "day": "2020167",
+  "truth": 48,
+  "bucket": 48,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 27,
+  "detector": "1-1",
+  "day": "2020204",
+  "truth": 144,
+  "bucket": 144,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 27,
+  "detector": "3-3",
+  "day": "2020191",
+  "truth": 144,
+  "bucket": 144,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 27,
+  "detector": "3-1",
+  "day": "2020187",
+  "truth": 33,
+  "bucket": 33,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 35,
+  "detector": "1-4",
+  "day": "2021060",
+  "truth": 144,
+  "bucket": 144,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 35,
+  "detector": "4-4",
+  "day": "2021064",
+  "truth": 144,
+  "bucket": 144,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 35,
+  "detector": "1-2",
+  "day": "2021048",
+  "truth": 144,
+  "bucket": 144,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 45,
+  "detector": "1-4",
+  "day": "2021320",
+  "truth": 144,
+  "bucket": 144,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 45,
+  "detector": "1-3",
+  "day": "2021313",
+  "truth": 144,
+  "bucket": 144,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 45,
+  "detector": "1-4",
+  "day": "2021328",
+  "truth": 144,
+  "bucket": 144,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 47,
+  "detector": "1-1",
+  "day": "2022015",
+  "truth": 144,
+  "bucket": 144,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 47,
+  "detector": "4-1",
+  "day": "2022008",
+  "truth": 144,
+  "bucket": 144,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 47,
+  "detector": "4-3",
+  "day": "2022009",
+  "truth": 144,
+  "bucket": 144,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 55,
+  "detector": "3-2",
+  "day": "2022232",
+  "truth": 144,
+  "bucket": 144,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 55,
+  "detector": "4-3",
+  "day": "2022235",
+  "truth": 144,
+  "bucket": 144,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 55,
+  "detector": "3-4",
+  "day": "2022230",
+  "truth": 65,
+  "bucket": 65,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 56,
+  "detector": "1-2",
+  "day": "2022247",
+  "truth": 432,
+  "bucket": 432,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 56,
+  "detector": "4-2",
+  "day": "2022255",
+  "truth": 432,
+  "bucket": 432,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 56,
+  "detector": "1-4",
+  "day": "2022268",
+  "truth": 432,
+  "bucket": 432,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 63,
+  "detector": "4-1",
+  "day": "2023072",
+  "truth": 432,
+  "bucket": 432,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 63,
+  "detector": "1-4",
+  "day": "2023087",
+  "truth": 432,
+  "bucket": 432,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 63,
+  "detector": "3-3",
+  "day": "2023079",
+  "truth": 432,
+  "bucket": 432,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 70,
+  "detector": "4-1",
+  "day": "2023264",
+  "truth": 432,
+  "bucket": 432,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 70,
+  "detector": "1-3",
+  "day": "2023265",
+  "truth": 432,
+  "bucket": 432,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 70,
+  "detector": "2-2",
+  "day": "2023288",
+  "truth": 432,
+  "bucket": 432,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 74,
+  "detector": "3-1",
+  "day": "2024010",
+  "truth": 432,
+  "bucket": 432,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 74,
+  "detector": "4-1",
+  "day": "2024021",
+  "truth": 432,
+  "bucket": 432,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 74,
+  "detector": "3-4",
+  "day": "2024008",
+  "truth": 432,
+  "bucket": 432,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 80,
+  "detector": "4-2",
+  "day": "2024195",
+  "truth": 432,
+  "bucket": 432,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 80,
+  "detector": "2-1",
+  "day": "2024172",
+  "truth": 432,
+  "bucket": 432,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 80,
+  "detector": "1-4",
+  "day": "2024184",
+  "truth": 410,
+  "bucket": 410,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 87,
+  "detector": "4-4",
+  "day": "2024362",
+  "truth": 432,
+  "bucket": 432,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 87,
+  "detector": "3-4",
+  "day": "2025010",
+  "truth": 432,
+  "bucket": 432,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 87,
+  "detector": "2-2",
+  "day": "2024363",
+  "truth": 432,
+  "bucket": 432,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 90,
+  "detector": "1-1",
+  "day": "2025098",
+  "truth": 432,
+  "bucket": 432,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 90,
+  "detector": "2-2",
+  "day": "2025081",
+  "truth": 432,
+  "bucket": 432,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 90,
+  "detector": "4-4",
+  "day": "2025080",
+  "truth": 432,
+  "bucket": 432,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 100,
+  "detector": "2-4",
+  "day": "2026037",
+  "truth": 432,
+  "bucket": 432,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 100,
+  "detector": "1-4",
+  "day": "2026058",
+  "truth": 416,
+  "bucket": 416,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 100,
+  "detector": "4-1",
+  "day": "2026054",
+  "truth": 432,
+  "bucket": 432,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 105,
+  "detector": "4-1",
+  "day": "2026168",
+  "truth": 432,
+  "bucket": 432,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 105,
+  "detector": "3-3",
+  "day": "2026186",
+  "truth": 432,
+  "bucket": 432,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 105,
+  "detector": "2-2",
+  "day": "2026191",
+  "truth": 432,
+  "bucket": 432,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 110,
+  "detector": "3-4",
+  "day": "2026324",
+  "truth": 404,
+  "bucket": 404,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 110,
+  "detector": "1-4",
+  "day": "2026311",
+  "truth": 389,
+  "bucket": 389,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 110,
+  "detector": "1-4",
+  "day": "2026325",
+  "truth": 432,
+  "bucket": 432,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 111,
+  "detector": "4-1",
+  "day": "2026337",
+  "truth": 84,
+  "bucket": 84,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 111,
+  "detector": "1-4",
+  "day": "2026337",
+  "truth": 84,
+  "bucket": 84,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ },
+ {
+  "sector": 111,
+  "detector": "3-1",
+  "day": "2026333",
+  "truth": 432,
+  "bucket": 432,
+  "missing": [],
+  "extra": [],
+  "truncated": false
+ }
+]

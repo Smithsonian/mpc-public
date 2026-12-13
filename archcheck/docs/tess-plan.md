@@ -54,10 +54,15 @@ Rules that hold throughout:
 3. **Coverage near edges.** For known stars near CCD edges and corners,
    compare the WCS position with the catalogue position. Measure the WCS
    error as a function of position on the CCD, and choose an edge margin.
-4. **Completeness of the search.** For a random sample of (sector, CCD,
-   time) triples, check that the search finds every image that exists, in
-   every cadence regime (1800, 600 and 200 s), across day, year and orbit
-   boundaries and in data gaps.
+4. **Completeness of the search. DONE 13 December 2026**
+   ([record](tess-validation.md#a2-completeness-of-the-search-13-december-2026)).
+   Bucket listings: 69 of 69 match MAST's lists. Injection: 60 of 63 usable
+   cases pass with the same image. The 3 misses are 3.7-5.6 px inside
+   row 1, where TESScut's footprint ends up to 8 px short (all 20 CCDs
+   mapped); every other edge is listed within 0.5 px. Images with no sky
+   WCS (common next to data gaps) make the whole search API_ERROR. Two
+   fixes are proposed, not made: a larger TESScut radius, and treating an
+   image without a WCS as one with an unknown footprint.
 5. **A search without TESScut.** Find out whether a per-sector file list
    (MAST bulk-download scripts or CAOM) is complete. If so, use it.
 6. **Batches.** The same reports, alone and in batches, in both orders,
