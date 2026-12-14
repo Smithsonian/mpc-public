@@ -168,6 +168,8 @@ class RubinPpdbAdapter(ArchiveAdapter):
                 center=(float(row["ra"]), float(row["dec"])),
                 radius_deg=0.0,
             ),
+            # A detection is a measured position on one detector.
+            coverage_level="detector",
             source_id=f"{ID_PREFIX}{int(row['diaSourceId'])}",
             withdrawn=not _missing(row["timeWithdrawnMjdTai"]),
             extra={
