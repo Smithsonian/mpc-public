@@ -19,7 +19,7 @@ from archcheck.adapters.base import (
     ResultTruncated,
     SourceUnavailable,
 )
-from archcheck.models import Footprint, ObservationResult
+from archcheck.models import Coverage, ObservationResult
 from archcheck.registry import Registry
 
 CODE = "T01"  # a placeholder obscode
@@ -453,11 +453,11 @@ def test_a_source_that_cannot_reject_rejects_tt_given_as_utc():
 # README.md rule 18. Found in TESS validation A2 (13 December 2026): some
 # images have no sky WCS, so where they point is unknown.
 BLIND = EXPOSURE.model_copy(
-    update={"exposure_id": "blind", "footprint": Footprint(kind="unknown")}
+    update={"exposure_id": "blind", "coverage": Coverage(kind="unknown")}
 )
 LATER = mid_exposure("archive", "2017-08-16T10:58:42.000", CENTER, 1.1, 90.0)
 BLIND_LATER = LATER.model_copy(
-    update={"exposure_id": "blind", "footprint": Footprint(kind="unknown")}
+    update={"exposure_id": "blind", "coverage": Coverage(kind="unknown")}
 )
 
 
@@ -471,6 +471,8 @@ def test_an_image_of_unknown_coverage_at_the_reported_time_is_unverified(time):
     )
     assert "falls within blind" in r.hint
     assert "no sky coordinates" in r.hint
+    assert r.answers.coverage is None
+    assert r.answers.exposure is (time == MID)
 
 
 def test_an_image_of_unknown_coverage_at_another_time_changes_nothing():
@@ -491,9 +493,9 @@ def test_a_wrong_time_is_still_rejected_next_to_an_image_of_unknown_coverage():
     assert (r.decision, r.reason) == (Decision.REJECT, Reason.START_TIME)
 
 
-def test_an_unknown_footprint_has_no_geometry():
-    with pytest.raises(ValueError, match="no geometry"):
-        Footprint(kind="unknown", center=(0.0, 0.0))
+def test_unknown_coverage_has_no_geometry():
+    with pytest.raises(ValueError, match="no footprint and no position"):
+        Coverage(kind="unknown", position=(0.0, 0.0))
 
 
 def test_tt_offset_outside_the_exposure_is_not_rejected_by_an_index():

@@ -583,8 +583,10 @@ class ArchiveAdapter(ABC):
     def _check_route(self, e: Exposure) -> None:
         """Refuse an Exposure whose records do not fit the adapter's route."""
         kind = "point" if self.route != "exposure_search" else "area"
+        # An exposure search may hold an exposure whose coverage is unknown.
+        kinds = {kind, "unknown"} if kind == "area" else {kind}
         wants_detection = self.route == "detection_id"
-        if e.coverage.kind != kind or (e.detection is not None) != wants_detection:
+        if e.coverage.kind not in kinds or (e.detection is not None) != wants_detection:
             raise ArchiveAPIError(
                 f"{self.name}: a {self.route} answer needs {kind} coverage"
                 f" {'and' if wants_detection else 'and no'} detection"
@@ -603,6 +605,11 @@ class ArchiveAdapter(ABC):
     ) -> Coverage:
         """Coverage for a position lookup or a detection: one confirmed position."""
         return Coverage(kind="point", position=(ra_deg, dec_deg), level=level)
+
+    @staticmethod
+    def unknown(level: Literal["field", "detector"] = "field") -> Coverage:
+        """Coverage for an exposure that the archive holds but cannot place (rule 18)."""
+        return Coverage(kind="unknown", level=level)
 
     def exposure(self, **fields: Any) -> Exposure:
         """Build an Exposure with this adapter's name and time conventions."""

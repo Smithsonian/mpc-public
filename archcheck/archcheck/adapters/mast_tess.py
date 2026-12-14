@@ -18,7 +18,7 @@ from astropy.io import fits
 
 from archcheck.adapters.base import ArchiveAdapter, ArchiveAPIError
 from archcheck.footprint import image_footprint
-from archcheck.models import Exposure, Footprint, SkyRegion, TimeWindow
+from archcheck.models import Exposure, SkyRegion, TimeWindow
 from archcheck.tess_index import tess_candidates
 
 _ROOT = "https://archive.stsci.edu/missions/tess/ffi/"
@@ -263,10 +263,14 @@ class MastTessAdapter(ArchiveAdapter):
             # where they point is unknown (README rule 18, validation A2). A
             # partial or invalid WCS is still an error.
             sky_wcs = any(k in image for k in _WCS_KEYS)
-            fp = (
-                image_footprint(image, (43.5, 2091.5, -0.5, 2047.5))
+            # One FFI image is one CCD.
+            coverage = (
+                self.area(
+                    image_footprint(image, (43.5, 2091.5, -0.5, 2047.5)),
+                    level="detector",
+                )
                 if sky_wcs
-                else Footprint(kind="unknown")
+                else self.unknown(level="detector")
             )
             exposure = self.exposure(
                 exposure_id=path,
@@ -276,7 +280,7 @@ class MastTessAdapter(ArchiveAdapter):
                 light_time_s=light_time_s,
                 superseded=original,
                 superseded_by=superseded_by,
-                coverage=self.area(fp, level="detector"),  # one FFI image is one CCD
+                coverage=coverage,
                 extra={
                     "url": _ROOT + path,
                     "sector": int(path[1:5]),

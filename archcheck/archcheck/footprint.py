@@ -299,8 +299,6 @@ def _cross(
 
 def edge_distance_deg(fp: Footprint, ra: float, dec: float) -> float:
     """Signed distance from the footprint edge: positive inside, negative outside."""
-    if fp.kind == "unknown":
-        raise ValueError("the footprint is unknown, so no distance can be measured")
     if fp.kind == "image":
         return _image_edge_distance(fp, ra, dec)
     if fp.kind == "circle":

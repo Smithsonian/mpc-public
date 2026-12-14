@@ -183,20 +183,22 @@ def assess(
     reported_tai = utc_mjd_to_tai_mjd(obs.mjd_utc)
     time_tol = settings.time_tolerance_for(obs.obscode)
     ranked = []
+    blind_at_mid = False
     for exp, t in timed:
         det = exp.detection
-        fp = exp.coverage.footprint
-        if (
-            exp.superseded is not superseded
-            or (fp is not None and fp.kind == "unknown")
-            or (det is not None and (det.withdrawn or det.source_id != obs.obs_sub_id))
+        if exp.superseded is not superseded or (
+            det is not None and (det.withdrawn or det.source_id != obs.obs_sub_id)
         ):
             continue
         match, offset = classify(reported_tai, t, time_tol)
+        if exp.coverage.kind == "unknown":
+            # It answers question 1, but never question 2 (rule 18).
+            blind_at_mid |= match is TimeMatch.MID
+            continue
         key = (_RANK[match], abs(offset), exp.exposure_id, exp.ccd or "")
         ranked.append((key, exp, t, match, offset))
     ranked.sort(key=lambda r: r[0])
-    at_mid = bool(ranked) and ranked[0][3] is TimeMatch.MID
+    at_mid = blind_at_mid or (bool(ranked) and ranked[0][3] is TimeMatch.MID)
     for _, exp, t, match, offset in ranked:
         margin = (
             settings.edge_margin_deg
@@ -240,14 +242,24 @@ def covers(
     return sep <= margin_deg, -sep
 
 
-def _answers(answer: SourceAnswer, m: ExposureMatch | None, at_mid: bool) -> Answers:
-    """Record how one source answered each question for one observation."""
+def _answers(
+    answer: SourceAnswer,
+    m: ExposureMatch | None,
+    at_mid: bool,
+    *,
+    blind: bool = False,
+) -> Answers:
+    """Record how one source answered each question for one observation.
+
+    ``blind``: the reported time falls in an exposure whose coverage is
+    unknown (rule 18), so the coverage answer is unknown too.
+    """
     questions = ROUTE_ANSWERS[answer.route]
     return Answers(
         source=answer.entry.adapter,
         route=answer.route,
         exposure=at_mid,
-        coverage=m is not None,
+        coverage=None if blind and m is None else m is not None,
         signal=(m is not None) if "signal" in questions else None,
     )
 
@@ -348,7 +360,7 @@ def decide_group(
                     decided_by=auth.entry.adapter,
                     match=m,
                     coverage_level=m.exposure.coverage.level if m else None,
-                    answers=_answers(auth, m, at_mid),
+                    answers=_answers(auth, m, at_mid, blind=blind is not None),
                     hint=hint,
                     corrected_mid_utc=corrected,
                 )
@@ -400,10 +412,8 @@ def _unknown_coverage(
     time_tol = settings.time_tolerance_for(obs.obscode)
     found = []
     for exp, t in timed:
-        fp = exp.coverage.footprint
         if (
-            fp is None
-            or fp.kind != "unknown"
+            exp.coverage.kind != "unknown"
             or exp.superseded
             or exp.detection is not None
         ):

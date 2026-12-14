@@ -259,7 +259,7 @@ other edge is listed to within 0.5 px.
    more CCDs; the cap of 12 listings is unchanged, and reaching it gives
    UNVERIFIED, never a rejection.
 2. **Images without a WCS.** One such image made the whole search
-   API_ERROR. Now it is an image whose footprint is `unknown` (README
+   API_ERROR. Now it is an image whose coverage is `unknown` (README
    rule 18). It matters only if the reported time falls in it; then the
    result is UNVERIFIED / INCONCLUSIVE, with a hint that names the image.
    Otherwise it is ignored. A header with a partial or invalid WCS is
