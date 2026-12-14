@@ -68,13 +68,9 @@ def test_parses_detections_with_their_ids_and_native_tai_mid():
         "MID",
     )
     assert e.exptime_s == 0.0  # the PPDB leaves exposureTime empty
-    assert (e.footprint.kind, e.footprint.center, e.footprint.radius_deg) == (
-        "circle",
-        (180.0, -30.0),
-        0.0,
-    )
+    assert (e.coverage.kind, e.coverage.position) == ("point", (180.0, -30.0))
     assert e.extra["band"] == "r"
-    assert [x.withdrawn for x in found] == [False, False, True]
+    assert [x.detection.withdrawn for x in found] == [False, False, True]
     assert exposure_times(e).mid_utc == MID_UTC  # TAI to UTC happens in timing.py
 
 
@@ -207,6 +203,11 @@ def test_detections_decide_in_one_query():
     assert results["pass"].decided_by == "rubin_ppdb"
     assert results["pass"].match.exposure.source_id == ID1
     assert results["pass"].coverage_level == "detector"
+    route = {k: (r.answers.route, r.answers.signal) for k, r in results.items()}
+    assert route["pass"] == ("detection_id", True)
+    assert route["moved"] == ("detection_id", False)
+    assert route["late"] == ("detection_id", True)  # found here, at the wrong time
+    assert results["late"].answers.exposure is False
     assert "4.33 arcsec" in results["moved"].hint  # 5 arcsec of RA at Dec -30
     assert results["late"].match.offset_from_mid_s == pytest.approx(30.0, abs=1e-3)
     assert "withdrawn" in results["withdrawn"].hint
@@ -278,7 +279,7 @@ def test_private_cassette_parses():
     a, _ = ppdb(FakeResponse(200, raw_text=path.read_text()))
     found = a.find_exposures("X05", WINDOW, POINT, ids)
     assert sorted(e.source_id for e in found) == sorted(ids)
-    assert all(e.footprint.center is not None for e in found)
+    assert all(e.coverage.position is not None for e in found)
 
 
 @pytest.mark.parametrize(
