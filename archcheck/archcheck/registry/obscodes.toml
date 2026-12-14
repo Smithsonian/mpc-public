@@ -147,6 +147,9 @@ adapter            = "mast_roman_wfi"
 role               = "authoritative"
 priority           = 0
 status             = "testing"
+# 289 is Roman alone. The adapter asks for WFI images only; if Coronagraph
+# observations are ever reported under 289, this must become false.
+covers_all_telescopes = true
 coverage_start     = "2026-09-14"
 coverage_end       = "open"
 docs_url           = "https://outerspace.stsci.edu/spaces/Roman/pages/473858402/APIs"
