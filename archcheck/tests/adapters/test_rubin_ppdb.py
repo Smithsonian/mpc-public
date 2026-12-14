@@ -206,6 +206,7 @@ def test_detections_decide_in_one_query():
     }
     assert results["pass"].decided_by == "rubin_ppdb"
     assert results["pass"].match.exposure.source_id == ID1
+    assert results["pass"].coverage_level == "detector"
     assert "4.33 arcsec" in results["moved"].hint  # 5 arcsec of RA at Dec -30
     assert results["late"].match.offset_from_mid_s == pytest.approx(30.0, abs=1e-3)
     assert "withdrawn" in results["withdrawn"].hint
