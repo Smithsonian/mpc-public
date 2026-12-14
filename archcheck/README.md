@@ -207,7 +207,8 @@ and its cassette README say how the service behaves):
 
 Every source stays `testing` until there is a reviewed validation record and
 a period in shadow mode (see `TODO.md`). For 568, CADC's start times must
-also be checked against raw MegaCam headers first.
+also be checked against raw MegaCam headers first. 568 is a shared site, so
+CFHT can confirm a 568 observation but never reject one (rule 2).
 
 ## Use
 

@@ -78,7 +78,8 @@ def test_query_is_bounded_in_time_sky_and_rows():
     )
     assert "FORMAT" not in p  # VOTable, the default answer format
     q = p["QUERY"]
-    assert f"time_bounds_lower BETWEEN {WINDOW.start_mjd!r} AND {WINDOW.end_mjd!r}" in q
+    sent = a.query_window(WINDOW)  # the planned window, ended later
+    assert f"time_bounds_lower BETWEEN {sent.start_mjd!r} AND {sent.end_mjd!r}" in q
     assert f"CIRCLE('ICRS', {RA!r}, {DEC!r}, " in q
     assert "p.calibrationLevel = 1" in q and "o.intent = 'science'" in q
 
@@ -134,8 +135,10 @@ def checker(tmp_path, official, ssois=None):
     ("time", "pos", "decision", "reason"),
     [
         (MID, (RA, DEC), Decision.PASS, Reason.MID_MATCH),
-        (START, (RA, DEC), Decision.REJECT, Reason.START_TIME),
-        (MID, (RA + 3.0, DEC), Decision.REJECT, Reason.NO_EXPOSURE),
+        # 568 is a shared site (Maunakea): another telescope may have taken
+        # the observation, so CFHT can only confirm (README rule 2).
+        (START, (RA, DEC), Decision.UNVERIFIED, Reason.INCONCLUSIVE),
+        (MID, (RA + 3.0, DEC), Decision.UNVERIFIED, Reason.INCONCLUSIVE),
     ],
 )
 def test_official_answer_decides(tmp_path, time, pos, decision, reason):
