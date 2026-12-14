@@ -203,6 +203,7 @@ class MastRomanWfiAdapter(ArchiveAdapter):
             time_native=str(start).removesuffix("Z"),
             exptime_s=seconds,
             footprint=parse_s_region(str(outline)),
+            coverage_level="detector",
             extra={
                 "fileSetName": dataset,
                 "exposure_type": row.get("exposure_type"),
