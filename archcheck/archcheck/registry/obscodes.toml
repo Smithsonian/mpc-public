@@ -45,6 +45,8 @@ priority           = 0
 # W84 stays "testing" until there is a reviewed validation record and a
 # period in shadow mode (review D13, 2026-12-12). See TODO.md, section 2.
 status             = "testing"
+# W84 is DECam only, so the archive holds every telescope under the code.
+covers_all_telescopes = true
 coverage_start     = "2012-09-01"
 coverage_end       = "open"
 # DECam data usually become public 18 months (548 days) after they are taken.

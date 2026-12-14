@@ -26,9 +26,8 @@ Two unusual server behaviours shape the query. Both were found live on
   ``dateobs_center``, which is a real datetime field. The window is wide
   enough to hold the mid-time of every exposure whose start lies in the
   requested window. Then the base class leaves out rows whose start falls
-  outside the requested window (``server_applies_window = False``). This
-  applies the window that the server cannot apply. It is not filtering of
-  matches.
+  outside the planned window, as it does for every adapter. This applies the
+  window that the server cannot apply. It is not filtering of matches.
 * A timestamp without a time zone is read as Tucson local time (UTC-7). The
   search then answers with the wrong rows or with no rows, and gives no
   warning. So every timestamp that is sent has an explicit ``Z``.
@@ -112,7 +111,6 @@ class NoirlabArchiveAdapter(ArchiveAdapter):
     max_region_deg: ClassVar[float] = 6.0
     # The longest exposure that the planner and the mid-time search allow for.
     max_exptime_s: ClassVar[float] = 1200.0
-    server_applies_window: ClassVar[bool] = False
     allowed_hosts: ClassVar[frozenset[str]] = frozenset({"astroarchive.noirlab.edu"})
 
     def build_query(self, window: TimeWindow, region: SkyRegion) -> dict[str, Any]:

@@ -65,8 +65,9 @@ def test_request_is_bounded_and_uses_explicit_utc_mid_time_range():
     lo, hi = fields["dateobs_center"]
     assert lo.endswith("Z") and hi.endswith("Z")
     assert parse_utc(lo[:-1]) == pytest.approx(WINDOW.start_mjd, abs=1e-8)
+    sent = a.query_window(WINDOW)  # the planned window, ended later
     assert parse_utc(hi[:-1]) == pytest.approx(
-        WINDOW.end_mjd + a.max_exptime_s / 2 / 86400, abs=1e-8
+        sent.end_mjd + a.max_exptime_s / 2 / 86400, abs=1e-8
     )
     assert fields["dec_center"][0] == pytest.approx(REGION.dec_deg - FOV_RADIUS_DEG)
     assert "ra_center" in fields

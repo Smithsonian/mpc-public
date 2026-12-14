@@ -85,7 +85,8 @@ def test_query_is_bounded_in_time_sky_and_rows():
     )
     assert "FORMAT" not in p  # VOTable, the default answer format
     q = p["QUERY"]
-    assert f"mjd_obs BETWEEN {WINDOW.start_mjd!r} AND {WINDOW.end_mjd!r}" in q
+    sent = a.query_window(WINDOW)  # the planned window, ended later
+    assert f"mjd_obs BETWEEN {sent.start_mjd!r} AND {sent.end_mjd!r}" in q
     assert f"s_dec BETWEEN {DEC - CCD_REACH_DEG!r}" in q
     assert "s_ra BETWEEN" in q and "prodtype = 'image'" in q
 
