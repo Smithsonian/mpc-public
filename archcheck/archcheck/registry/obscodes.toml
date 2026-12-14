@@ -94,6 +94,9 @@ priority           = 0
 # file service was down on 2026-12-09; see TODO.md). Until then 568
 # observations are NOT_CHECKABLE, so nothing can be wrongly rejected.
 status             = "testing"
+# 568 is Maunakea, shared by CFHT, Subaru, UH 2.2 m, Gemini-N, IRTF and
+# others. CADC holds only CFHT, so covers_all_telescopes is left false: CFHT
+# confirms, and never rejects (README rule 2).
 coverage_start     = "2003-01-01"
 coverage_end       = "open"
 docs_url           = "https://www.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/en/doc/tap/"
