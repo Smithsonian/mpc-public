@@ -18,7 +18,7 @@ from archcheck.adapters.base import (
     ResultTruncated,
     SourceUnavailable,
 )
-from archcheck.models import Footprint, SkyRegion, TimeWindow
+from archcheck.models import Coverage, Detection, Footprint, SkyRegion, TimeWindow
 from archcheck.registry import Registry
 
 CODE = "T01"  # a placeholder obscode
@@ -49,7 +49,10 @@ class Rows(ArchiveAdapter):
     def _exposure(self, row, obscode, region):
         self.parsed += 1
         return self.exposure(
-            exposure_id=str(row), time_native=str(row), exptime_s=30.0, footprint=FIELD
+            exposure_id=str(row),
+            time_native=str(row),
+            exptime_s=30.0,
+            coverage=self.area(FIELD),
         )
 
 
@@ -192,6 +195,59 @@ def entry(adapter, role, priority):
         "coverage_end": "open",
         "covers_all_telescopes": role == "authoritative",
     }
+
+
+class Routed(Rows):
+    """An adapter that gives the records it is told to, whatever its route."""
+
+    def __init__(self, route, coverage, detection=None):
+        super().__init__([1])
+        self.route = route
+        self.coverage = coverage
+        self.detection = detection
+
+    def _query_ids(self, obscode, ids):
+        return [1]
+
+    def _exposure(self, row, obscode, region):
+        return self.exposure(
+            exposure_id="e",
+            time_native="57981.41",
+            exptime_s=30.0,
+            coverage=self.coverage,
+            detection=self.detection,
+        )
+
+
+AREA = Coverage(kind="area", footprint=FIELD)
+POINT = Coverage(kind="point", position=(351.0, -1.5))
+FOUND = Detection(source_id="LSST-AP-DS-1")
+
+
+@pytest.mark.parametrize(
+    ("route", "coverage", "detection", "ok"),
+    [
+        ("exposure_search", AREA, None, True),
+        ("exposure_search", POINT, None, False),
+        ("exposure_search", AREA, FOUND, False),
+        ("position_lookup", POINT, None, True),
+        ("position_lookup", AREA, None, False),
+        ("detection_id", POINT, FOUND, True),
+        ("detection_id", POINT, None, False),
+        ("detection_id", AREA, FOUND, False),
+    ],
+)
+def test_the_records_must_fit_the_route(route, coverage, detection, ok):
+    # For example, a point from an exposure search would be read as "this
+    # position is covered", and an area from a detection source would let any
+    # position match the detection.
+    a = Routed(route, coverage, detection)
+    ids = ["LSST-AP-DS-1"] if route == "detection_id" else []
+    if ok:
+        assert len(a.find_exposures(CODE, WINDOW, REGION, ids)) == 1
+    else:
+        with pytest.raises(ArchiveAPIError, match="needs"):
+            a.find_exposures(CODE, WINDOW, REGION, ids)
 
 
 class SmallRegion(FakeArchive):

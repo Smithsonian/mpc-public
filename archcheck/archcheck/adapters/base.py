@@ -19,14 +19,24 @@ from urllib.parse import urljoin, urlsplit
 import requests
 
 from archcheck import config
-from archcheck.models import Exposure, Footprint, SkyRegion, TimeWindow
+from archcheck.models import (
+    Coverage,
+    Detection,
+    Exposure,
+    Footprint,
+    Route,
+    SkyRegion,
+    TimeWindow,
+)
 from archcheck.timing import start_utc_mjd, utc_mjd_to_isot
 
 __all__ = [
     "AdapterError",
     "ArchiveAPIError",
     "ArchiveAdapter",
+    "Coverage",
     "CredentialError",
+    "Detection",
     "Exposure",
     "Footprint",
     "HttpClient",
@@ -322,12 +332,21 @@ class ArchiveAdapter(ABC):
        This applies the window exactly, after the core has converted the
        times. It is not a filter for the best match.
 
-    A detection source (``lookup = "id"``) is asked differently. The
-    submitter quotes an ID for each detection (ADES ``obsSubID``), and the
-    adapter looks up those IDs with ``_query_ids``. It returns one Exposure for
-    each detection found, with ``source_id`` set. The query is bounded by the
-    list of IDs, so no time window is applied: a detection at the wrong time
-    must still be returned, so that the core can report the mismatch.
+    ``route`` says how the archive answers, and so which records each
+    Exposure must carry. ``find_exposures`` checks this for every row, and
+    refuses the answer if a row breaks it:
+
+    * "exposure_search": ``Coverage`` of kind "area" (a footprint), and no
+      ``Detection``.
+    * "position_lookup": ``Coverage`` of kind "point" at the queried
+      position, and no ``Detection``. The archive only says that the image
+      holds that position.
+    * "detection_id": ``Coverage`` of kind "point" at the detection, and a
+      ``Detection``. The submitter quotes an ID for each detection (ADES
+      ``obsSubID``), and the adapter looks up those IDs with ``_query_ids``.
+      The query is bounded by the list of IDs, so no time window is
+      applied: a detection at the wrong time must still be returned, so
+      that the core can report the mismatch.
     """
 
     name: ClassVar[str]
@@ -355,9 +374,8 @@ class ArchiveAdapter(ABC):
     # Hosts the adapter may contact. The HTTP client refuses every other host.
     allowed_hosts: ClassVar[frozenset[str]] = frozenset()
 
-    # "region": search by time window and sky region (most archives).
-    # "id": look up detections by the IDs that submitters quote.
-    lookup: ClassVar[Literal["region", "id"]] = "region"
+    # How the archive answers (see the class docstring and models.Route).
+    route: ClassVar[Route] = "exposure_search"
     # The name of the credential to read. Empty means the adapter's own name.
     credential_name: ClassVar[str] = ""
 
@@ -401,12 +419,12 @@ class ArchiveAdapter(ABC):
         """Return every exposure (or CCD) that meets both conditions.
 
         The start lies in ``window``, and the footprint may overlap ``region``.
-        For a detection source (``lookup = "id"``), return instead every
-        detection whose ID is in ``ids``.
+        For a detection source (``route = "detection_id"``), return instead
+        every detection whose ID is in ``ids``.
         """
         if obscode not in self.obscodes:
             raise ValueError(f"{self.name} does not serve {obscode}")
-        if self.lookup == "id":
+        if self.route == "detection_id":
             if len(ids) >= self.max_rows_per_query:
                 raise ValueError(f"{len(ids)} IDs is more than one query may hold")
             rows = self._query_ids(obscode, ids) if ids else []
@@ -422,7 +440,9 @@ class ArchiveAdapter(ABC):
             raise ArchiveAPIError(f"{self.name}: a row cannot be used: {exc}") from exc
         # Check the rows against each other before the window removes any.
         exposures = unique_exposures(exposures)
-        if self.lookup == "id":
+        for e in exposures:
+            self._check_route(e)
+        if self.route == "detection_id":
             return exposures
         return self._starting_in(exposures, window)
 
@@ -466,6 +486,30 @@ class ArchiveAdapter(ABC):
     def _exposure(self, row: Any, obscode: str, region: SkyRegion) -> Exposure:
         """Turn one row into an Exposure. Raise ArchiveAPIError if it cannot be read."""
 
+    def _check_route(self, e: Exposure) -> None:
+        """Refuse an Exposure whose records do not fit the adapter's route."""
+        kind = "point" if self.route != "exposure_search" else "area"
+        wants_detection = self.route == "detection_id"
+        if e.coverage.kind != kind or (e.detection is not None) != wants_detection:
+            raise ArchiveAPIError(
+                f"{self.name}: a {self.route} answer needs {kind} coverage"
+                f" {'and' if wants_detection else 'and no'} detection"
+            )
+
+    @staticmethod
+    def area(
+        footprint: Footprint, level: Literal["field", "detector"] = "field"
+    ) -> Coverage:
+        """Coverage for an exposure search: the area that the exposure covers."""
+        return Coverage(kind="area", footprint=footprint, level=level)
+
+    @staticmethod
+    def point(
+        ra_deg: float, dec_deg: float, level: Literal["field", "detector"] = "field"
+    ) -> Coverage:
+        """Coverage for a position lookup or a detection: one confirmed position."""
+        return Coverage(kind="point", position=(ra_deg, dec_deg), level=level)
+
     def exposure(self, **fields: Any) -> Exposure:
         """Build an Exposure with this adapter's name and time conventions."""
         return Exposure(
@@ -503,7 +547,7 @@ def unique_exposures(exposures: list[Exposure]) -> list[Exposure]:
     ``find_exposures`` uses it on each answer before the time window is
     applied, so that the window cannot hide a disagreeing row. A repeat
     must agree with the first row on everything that a decision uses: the
-    time, the exposure time and the footprint. If it does not, raise
+    time, the exposure time, the coverage and the detection. If it does not, raise
     ArchiveAPIError, because keeping either row would make the decision
     depend on the order of the rows.
     """
@@ -516,7 +560,7 @@ def unique_exposures(exposures: list[Exposure]) -> list[Exposure]:
         if first is not e and _decides(first) != _decides(e):
             raise ArchiveAPIError(
                 f"{e.archive} {e.exposure_id} (CCD {e.ccd}): two rows for the"
-                " same exposure disagree on its time, exposure time or footprint"
+                " same exposure disagree on its time, exposure time or coverage"
             )
     return list(seen.values())
 

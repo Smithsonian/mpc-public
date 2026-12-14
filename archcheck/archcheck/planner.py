@@ -18,7 +18,7 @@ returns every exposure that the core could count as covering.
 Each group becomes one adapter call. Many tracklets from one night and field
 share one call.
 
-A detection source (an adapter with ``lookup = "id"``) is asked by ID, not
+A detection source (an adapter with ``route = "detection_id"``) is asked by ID, not
 by time and sky. So its observations are only split into groups small enough
 for one query, in time order.
 """
@@ -107,7 +107,7 @@ def build_plan(
         # smaller limits. The executor asks those once per sub-region, and only
         # when needed.
         auth = adapter_classes[sources[0].adapter]
-        if auth.lookup == "id":
+        if auth.route == "detection_id":
             plan.groups += _id_groups(obscode, sources, obs_list, auth, settings)
             continue
         max_exptime = max(

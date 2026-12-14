@@ -192,10 +192,14 @@ class NoirlabArchiveAdapter(ArchiveAdapter):
             exposure_id=PurePosixPath(str(fname)).name.split(".fits")[0],
             time_native=start.removesuffix("Z").removesuffix("+00:00"),
             exptime_s=float(exptime),
-            footprint=Footprint(
-                kind="circle", center=(float(ra), float(dec)), radius_deg=FOV_RADIUS_DEG
+            coverage=self.area(
+                Footprint(
+                    kind="circle",
+                    center=(float(ra), float(dec)),
+                    radius_deg=FOV_RADIUS_DEG,
+                ),
+                level="field",
             ),
-            coverage_level="field",
             extra={
                 "md5sum": row.get("md5sum"),
                 "archive_filename": fname,

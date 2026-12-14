@@ -41,26 +41,12 @@ the next changes to `main`.
       whether that error should count as SourceUnavailable.
 - [ ] Add the live tests (`-m integration`) to a scheduled CI job, without
       secrets. The `credentialed` tests need an MPC token first.
-- [ ] Likely in #119: separate records for each kind of archive answer
-      (review D11, decided 2026-12-12). The goal is three questions. Does
-      an exposure exist at the reported time? Does it cover the reported
-      position? Is there signal at that position? Any route that an
-      archive supports is acceptable:
-      1. an exposure search with a footprint (NOIRLab);
-      2. a position lookup with no footprint (SSOIS);
-      3. a detection catalogue, asked by the ID the submitter quotes
-         (Rubin PPDB);
-      4. a detection catalogue, asked by position and time (none yet);
-      5. a cutout of the image, then a measured peak (none yet).
-      Today every answer is written as an `Exposure`. Route 2 writes a
-      circle of zero radius at the queried position. Route 3 adds
-      `source_id` and `withdrawn` to `Exposure`, and branches on
-      `lookup = "id"`. Add one record and one decision rule for each
-      route in use, leave room for routes 4 and 5, then remove these
-      work-arounds. Each result must record the outcome of each question
-      and the route used. Each source must declare which questions it can
-      answer. Until then, the executor keeps each answer with the
-      observations it was asked for (review N1).
+- [ ] Records for routes 4 and 5 (a detection catalogue asked by position
+      and time, and a measured peak in a cutout) when the first adapter for
+      each is built. Routes 1 to 3 have their records (`Coverage`,
+      `Detection`, `models.Route`) since 2026-12-13. The executor still
+      keeps a position lookup's answer with the observations it was asked
+      for (review N1).
 - [ ] Signal check (review D14, decided 2026-12-12): data that are too
       faint are rejected. If a signal route finds no source, by its
       criterion, the result is REJECT. Each criterion must be written and
@@ -455,6 +441,15 @@ NOIRLab Astro Data Archive and Data Lab:
   which source decided and which exposure matched. The invented NOIRLab
   cassette was replaced by real answers. A source is skipped for the rest
   of a batch after a credential error or its second failure (#117).
+- 2026-12-13: separate records for each kind of archive answer (review
+  D11). An `Exposure` now carries a `Coverage` (an area, or a point that
+  the archive confirmed) and, for a detection source, a `Detection`. Each
+  adapter declares its `route`, and the base class checks the records
+  against it. Each result records `answers`: the deciding source, its
+  route, and its answer to each question. SSOIS no longer uses a circle of
+  zero radius, and `Exposure` no longer has `source_id`, `withdrawn` or
+  `coverage_level` fields. No decision changed: a comparison of 1,011
+  checks on recorded answers, before and after, found no difference.
 - 2026-12-13: reviews of #117 and #122. Rows for one exposure that
   disagree are an API error. A failed fallback query loses only its own
   positions. At most 200 fallback queries per batch. A fallback whose times
