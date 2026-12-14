@@ -59,6 +59,7 @@ no longer exists.
 from __future__ import annotations
 
 from collections import OrderedDict
+from collections.abc import Sequence
 from pathlib import PurePosixPath
 from typing import ClassVar
 
@@ -117,11 +118,15 @@ class CadcSsoisAdapter(ArchiveAdapter):
         ] = OrderedDict()
 
     def find_exposures(
-        self, obscode: str, window: TimeWindow, region: SkyRegion
+        self,
+        obscode: str,
+        window: TimeWindow,
+        region: SkyRegion,
+        ids: Sequence[str] = (),
     ) -> list[Exposure]:
         """As the base class, but an answer with a bad row is not kept."""
         try:
-            return super().find_exposures(obscode, window, region)
+            return super().find_exposures(obscode, window, region, ids)
         except ArchiveAPIError:
             # The rows are checked after the answer is cached. Forget it, so
             # that the next call asks SSOIS again.
