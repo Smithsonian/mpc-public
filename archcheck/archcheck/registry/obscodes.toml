@@ -128,6 +128,8 @@ sub_id_pattern     = "LSST-AP-DS-[0-9]+"
 # until the MPC has a service token and has told Rubin submitters that X05
 # observations must carry an obsSubID (see TODO.md).
 status             = "testing"
+# X05 is Rubin only, so the PPDB holds every telescope under the code.
+covers_all_telescopes = true
 coverage_start     = "2025-05-01"
 coverage_end       = "open"
 docs_url           = "https://sdm-schemas.lsst.io/apdb.html"
