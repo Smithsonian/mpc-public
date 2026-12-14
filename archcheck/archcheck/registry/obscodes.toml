@@ -156,6 +156,8 @@ role               = "authoritative"
 priority           = 0
 sub_id_pattern     = "LSST-pDP2-DS-.+"
 status             = "testing"
+# X05 is Rubin only, so DP2 holds every telescope under the code.
+covers_all_telescopes = true
 coverage_start     = "2025-04-25"
 coverage_end       = "2026-01-08"
 docs_url           = "https://dp2.lsst.io/"
