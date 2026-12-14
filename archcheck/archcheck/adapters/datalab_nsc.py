@@ -128,7 +128,6 @@ class DatalabNscAdapter(ArchiveAdapter):
             ccd=extn,
             time_native=row["date_obs"],
             exptime_s=exptime,
-            footprint=corners_to_footprint(corners),
-            coverage_level="detector",
+            coverage=self.area(corners_to_footprint(corners), level="detector"),
             extra={"cutout_url": url, "image_url": url.split("&POS=", 1)[0]},
         )

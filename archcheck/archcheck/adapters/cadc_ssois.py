@@ -31,14 +31,13 @@ Conventions (checked live on 2026-12-09, see the cassette README):
 * SSOIS is not used for CFHT MegaCam (568). Its MegaCam mid-times are up to
   2 s earlier than the raw-header mid-times, which the whole-second rule
   above does not allow for (TODO.md).
-* SSOIS tests containment itself and gives no footprint. So each image is
-  reported as a circle of zero radius at the queried position. This means
-  "this image contains this point". ``max_region_deg`` is almost zero, so the
-  executor sends one query for each reported position. The executor uses each
-  answer only for the observations it was asked about (review N1). So an image
-  can only confirm the position that SSOIS says it contains, and not a nearby
-  position through the core's edge margin. This circle is a work-around: see
-  TODO.md, "separate records for each kind of archive answer" (review D11).
+* SSOIS tests containment itself and gives no footprint. So this adapter is a
+  position lookup (``route = "position_lookup"``): each image has point
+  coverage at the queried position, which means "this image contains this
+  point". ``max_region_deg`` is almost zero, so the executor sends one query
+  for each reported position. The executor uses each answer only for the
+  observations it was asked about (review N1). So an image can only confirm
+  the position that SSOIS says it contains.
   The coverage level is ``field``: SSOIS gives no sign that it tests the
   position against each CCD rather than the whole field.
 * An empty answer is only the header line. A malformed request gets an empty
@@ -67,7 +66,6 @@ from archcheck.adapters.base import (
     ArchiveAdapter,
     ArchiveAPIError,
     Exposure,
-    Footprint,
     HttpClient,
     SkyRegion,
     TimeWindow,
@@ -96,6 +94,7 @@ class CadcSsoisAdapter(ArchiveAdapter):
     obscodes: ClassVar[frozenset[str]] = frozenset(TELINST)
     time_scale = "UTC"
     time_convention = "MID"
+    route = "position_lookup"
 
     max_rows_per_query: ClassVar[int] = 100_000
     # One position per query: only positions within 1e-6 deg (3.6 mas) share one.
@@ -182,11 +181,8 @@ class CadcSsoisAdapter(ArchiveAdapter):
             time_native=row["Date/Time"].replace(" ", "T"),
             exptime_s=exptime,
             time_resolution_s=1.0,
-            coverage_level="field",
-            # A work-around for a footprint SSOIS does not give (module docstring).
-            footprint=Footprint(
-                kind="circle", center=(region.ra_deg, region.dec_deg), radius_deg=0.0
-            ),
+            # SSOIS says only that the image holds the queried position.
+            coverage=self.point(region.ra_deg, region.dec_deg, level="field"),
             extra={
                 "file_name": fname,
                 "md5sum": parts[1] if len(parts) > 1 else None,

@@ -51,9 +51,9 @@ A catalogue lookup is cheaper than a cutout.
 
 | Route | Answers | Status |
 | --- | --- | --- |
-| Exposure search. The archive returns exposures with footprints. | 1, 2 | In the core. First adapter: DECam (#122). |
-| Position lookup. The archive lists the images that contain a position. | 1, 2 | First adapter: SSOIS (#122), fallback only. |
-| Detection catalogue, asked by the ID that the submitter quotes. | 1, 2, 3 | First adapter: Rubin PPDB (#119). |
+| Exposure search (`exposure_search`). The archive returns exposures with footprints. | 1, 2 | In the core. First adapter: DECam (#122). |
+| Position lookup (`position_lookup`). The archive lists the images that contain a position. | 1, 2 | First adapter: SSOIS (#122), fallback only. |
+| Detection catalogue, asked by the ID that the submitter quotes (`detection_id`). | 1, 2, 3 | First adapter: Rubin PPDB (#119). |
 | Detection catalogue, asked by position and time. | 3 | Planned. |
 | Cutout of the image, then a measured peak. | 3 | Planned. |
 
@@ -283,7 +283,10 @@ print(batch.counts, batch.n_archive_calls)
 Results are pydantic models. `result.model_dump_json()` gives the record to
 store. Each result records what was checked and how: the reported time and
 position, the tolerances, and the query window and region. So a stored result
-can be read without the submission.
+can be read without the submission. `answers` says which source decided, by
+which route, and how it answered each question: is there an exposure at the
+reported mid-time, does an exposure cover the position, and (for a detection
+source) did the archive measure a source there.
 
 To check an ADES submission file (PSV or XML) from the command line:
 

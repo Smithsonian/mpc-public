@@ -38,7 +38,9 @@ def test_parses_live_answer_and_applies_start_window():
     e = next(x for x in exps if x.exposure_id == "c4d_140428_080931_ori")
     assert e.time_native == "2014-04-28T08:07:52.434684"  # header DATE-OBS, UTC
     assert (e.time_scale, e.time_convention, e.exptime_s) == ("UTC", "START", 40.0)
-    assert e.footprint.kind == "circle" and e.footprint.radius_deg == FOV_RADIUS_DEG
+    assert e.coverage.kind == "area"
+    fp = e.coverage.footprint
+    assert fp.kind == "circle" and fp.radius_deg == FOV_RADIUS_DEG
     assert e.extra["md5sum"] == "782fe4d679d87d50590ea5cc1fcb4148"
     assert e.extra["release_date"] == "2015-10-19"
 
@@ -190,6 +192,6 @@ def test_a_partial_http_answer_is_an_api_error():
 
 def test_exposures_have_field_coverage():
     a, _ = adapter(live())
-    assert {e.coverage_level for e in a.find_exposures("W84", WINDOW, REGION)} == {
+    assert {e.coverage.level for e in a.find_exposures("W84", WINDOW, REGION)} == {
         "field"
     }
