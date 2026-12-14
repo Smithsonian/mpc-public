@@ -576,6 +576,38 @@ def test_a_fallback_time_cut_to_whole_seconds_confirms_only_when_certain(
     assert res.decision is expected
 
 
+@pytest.mark.parametrize("order", [1, -1])
+def test_a_nearer_uncertain_time_does_not_hide_a_certain_one(order):
+    # Review of #117 (PerezHz). Times cut to whole seconds, reported 42.8 s.
+    # 09:58:43 is nearer, but the true time may be up to 44.0 s: not certain.
+    # 09:58:42 means 42.0 to 43.0 s: certain. The fallback must confirm.
+    exposures = [
+        mid_exposure("fallback", t, CENTER, eid=t[-6:]).model_copy(
+            update={"time_resolution_s": 1.0}
+        )
+        for t in ("2017-08-16T09:58:42.000", "2017-08-16T09:58:43.000")
+    ][::order]
+    fallback = FakeArchive("fallback", exposures, obscodes=(CODE,))
+    down = failing("archive", SourceUnavailable("503"))
+    c = Checker(
+        registry=WITH_FALLBACK, adapters={"archive": down, "fallback": fallback}
+    )
+    res = c.check_observation(CODE, "2017-08-16T09:58:42.800", *INSIDE, now=NOW)
+    assert (res.decision, res.decided_by) == (Decision.PASS, "fallback")
+    assert res.match.exposure.time_native == "2017-08-16T09:58:42.000"
+
+
+@pytest.mark.parametrize("native", ["2017-08-16", "2017-08-16T09:58"])
+def test_an_archive_time_without_seconds_is_an_api_error(native):
+    # Review of #117 (PerezHz): astropy reads "2017-08-16" as midnight, which
+    # gave REJECT / NO_EXPOSURE for a correct report.
+    partial = mid_exposure("archive", MID, CENTER).model_copy(
+        update={"time_native": native}
+    )
+    res = one_archive([partial]).check_observation(CODE, MID, *INSIDE, now=NOW)
+    assert (res.decision, res.reason) == (Decision.UNVERIFIED, Reason.API_ERROR)
+
+
 def test_an_official_archive_must_give_exact_times():
     cut = mid_exposure("archive", MID, CENTER).model_copy(
         update={"time_resolution_s": 1.0}

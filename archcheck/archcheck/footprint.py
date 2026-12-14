@@ -79,11 +79,10 @@ def polygon_problem(vertices: tuple[tuple[float, float], ...]) -> str:
     if any(not -90.0 <= dec <= 90.0 for _, dec in vertices):
         return "a vertex has Dec outside -90 to 90 degrees"
     ring = vertices
-    if (
-        len(ring) > 3
-        and angular_separation_deg(*ring[0], *ring[-1]) < MIN_VERTEX_GAP_DEG
-    ):
-        ring = ring[:-1]  # a closed ring repeats its first vertex at the end
+    if len(ring) > 3 and ring[0] == ring[-1]:
+        # A closed ring repeats its first vertex exactly. A last vertex that is
+        # only close to the first is a bad corner, and is refused below.
+        ring = ring[:-1]
     for i, a in enumerate(ring):
         for b in ring[i + 1 :]:
             if angular_separation_deg(*a, *b) < MIN_VERTEX_GAP_DEG:

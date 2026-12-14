@@ -27,6 +27,7 @@ __all__ = [
     "SkyRegion",
     "SourceUnavailable",
     "TimeWindow",
+    "unique_exposures",
 ]
 
 
@@ -161,7 +162,8 @@ class ArchiveAdapter(ABC):
             exposures = [self._exposure(row, obscode, region) for row in rows]
         except ValueError as exc:  # for example a footprint that is refused
             raise ArchiveAPIError(f"{self.name}: a row cannot be used: {exc}") from exc
-        return self._starting_in(exposures, window)
+        # Check the rows against each other before the window removes any.
+        return self._starting_in(unique_exposures(exposures), window)
 
     def query_window(self, window: TimeWindow) -> TimeWindow:
         """The window to send to the archive: the planned UTC window, ended later.
@@ -221,3 +223,32 @@ class ArchiveAdapter(ABC):
         slack = self.window_slack_s / 86400.0
         lo, hi = window.start_mjd - slack, window.end_mjd + slack
         return [e for e, t in zip(exposures, starts, strict=True) if lo <= t <= hi]
+
+
+def unique_exposures(exposures: list[Exposure]) -> list[Exposure]:
+    """Drop repeats of the same (exposure_id, ccd).
+
+    Repeats are expected, for example from overlapping time pieces. The
+    executor uses this to combine the answers to split queries, and
+    ``find_exposures`` uses it on each answer before the time window is
+    applied, so that the window cannot hide a disagreeing row. A repeat
+    must agree with the first row on everything that a decision uses: the
+    time, the exposure time and the footprint. If it does not, raise
+    ArchiveAPIError, because keeping either row would make the decision
+    depend on the order of the rows.
+    """
+    seen: dict[tuple[str, str | None], Exposure] = {}
+    for e in exposures:
+        key = (e.exposure_id, e.ccd)
+        first = seen.setdefault(key, e)
+        if first is not e and _decides(first) != _decides(e):
+            raise ArchiveAPIError(
+                f"{e.archive} {e.exposure_id} (CCD {e.ccd}): two rows for the"
+                " same exposure disagree on its time, exposure time or footprint"
+            )
+    return list(seen.values())
+
+
+def _decides(e: Exposure) -> dict[str, object]:
+    """The fields of an exposure that can change a decision."""
+    return e.model_dump(exclude={"extra"})

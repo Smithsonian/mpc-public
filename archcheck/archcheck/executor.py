@@ -50,6 +50,7 @@ from archcheck.adapters.base import (
     CredentialError,
     ResultTruncated,
     SourceUnavailable,
+    unique_exposures,
 )
 from archcheck.config import Settings
 from archcheck.models import Exposure, SourceAttempt, TimeWindow
@@ -364,7 +365,7 @@ def _find_windows(q: _Query, group: QueryGroup) -> list[Exposure]:
     found: list[Exposure] = []
     for window in _pieces(group.window, q.adapter.planned_window_days()):
         found += _find_split(q, group, window, q.settings.max_split_depth)
-    found = _unique(found)
+    found = unique_exposures(found)
     if q.exact:
         for e in found:
             if e.time_resolution_s > 0:
@@ -408,33 +409,7 @@ def _find_split(
     right = _find_split(
         q, group, TimeWindow(start_mjd=mid, end_mjd=window.end_mjd), depth - 1
     )
-    return _unique(left + right)
-
-
-def _unique(exposures: list[Exposure]) -> list[Exposure]:
-    """Drop repeats of the same (exposure_id, ccd).
-
-    Repeats are expected, for example from overlapping time pieces. A repeat
-    must agree with the first row on everything that a decision uses: the
-    time, the exposure time and the footprint. If it does not, raise
-    ArchiveAPIError, because keeping either row would make the decision
-    depend on the order of the rows.
-    """
-    seen: dict[tuple[str, str | None], Exposure] = {}
-    for e in exposures:
-        key = (e.exposure_id, e.ccd)
-        first = seen.setdefault(key, e)
-        if first is not e and _decides(first) != _decides(e):
-            raise ArchiveAPIError(
-                f"{e.archive} {e.exposure_id} (CCD {e.ccd}): two rows for the"
-                " same exposure disagree on its time, exposure time or footprint"
-            )
-    return list(seen.values())
-
-
-def _decides(e: Exposure) -> dict[str, object]:
-    """The fields of an exposure that can change a decision."""
-    return e.model_dump(exclude={"extra"})
+    return unique_exposures(left + right)
 
 
 def _not_asked_again(entry: SourceEntry, first: SourceAttempt) -> SourceAnswer:

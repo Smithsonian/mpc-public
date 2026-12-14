@@ -127,3 +127,14 @@ def test_a_closed_ring_of_vertices_is_accepted():
     # Some archives repeat the first vertex at the end.
     ring = (*SQUARE.vertices, SQUARE.vertices[0])
     assert Footprint(kind="polygon", vertices=ring).vertices == ring
+
+
+@pytest.mark.parametrize("shift", [0, 1, 2, 3])
+def test_a_last_corner_close_to_the_first_is_refused_in_any_order(shift):
+    # Review of #117 (PerezHz): the fourth corner (10.0, 10.2) was corrupted
+    # to a point 0.36 arcsec from the first. Treated as a closed ring, the
+    # square became a triangle, and (10.01, 10.19) looked uncovered.
+    corners = [(10.0, 10.0), (10.2, 10.0), (10.2, 10.2), (10.0, 10.0001)]
+    vertices = tuple(corners[shift:] + corners[:shift])
+    with pytest.raises(ValueError, match="less than 1 arcsec apart"):
+        Footprint(kind="polygon", vertices=vertices)

@@ -110,7 +110,9 @@ def best_match(
     None if no exposure covers the position.
 
     The exposures are sorted by time first. The footprint test, which costs
-    more, then runs only until the first covering exposure is found.
+    more, then runs only until the first covering exposure is found. A MID
+    match that is not certain for every possible true time (``_certain``) is
+    passed over.
     """
     reported_tai = utc_mjd_to_tai_mjd(obs.mjd_utc)
     ranked = []
@@ -124,7 +126,7 @@ def best_match(
             exp.footprint, obs.ra_deg, obs.dec_deg, settings.edge_margin_deg
         )
         if covered:
-            return ExposureMatch(
+            candidate = ExposureMatch(
                 exposure=exp,
                 mid_utc=t.mid_utc,
                 start_utc=t.start_utc,
@@ -132,6 +134,11 @@ def best_match(
                 offset_from_mid_s=offset,
                 edge_distance_deg=edge,
             )
+            # A cut time (a fallback only) may not be a certain MID match.
+            # Then another exposure may still be one.
+            if match is TimeMatch.MID and not _certain(candidate, settings):
+                continue
+            return candidate
     return None
 
 

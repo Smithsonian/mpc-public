@@ -110,6 +110,9 @@ def _start_mid_tai(exposures: Sequence[Exposure]) -> tuple[np.ndarray, np.ndarra
         if fmt == "mjd":
             t = Time(np.array(values, dtype=float), format="mjd", scale=scale)
         else:
+            # astropy fills in a missing hour, minute or second with zeros.
+            if any(value.count(":") != 2 for value in values):
+                raise ValueError("an ISO exposure time must include HH:MM:SS")
             t = _read_times(values, format="isot", scale=scale)
         tai[idx] = t.tai.mjd
     half = np.array([e.exptime_s for e in exposures]) / 2.0 / SECONDS_PER_DAY

@@ -101,6 +101,22 @@ def test_unreadable_time_is_an_api_error():
         Rows(["not a time"]).find_exposures(CODE, WINDOW, REGION)
 
 
+@pytest.mark.parametrize("order", [1, -1])
+def test_the_window_does_not_hide_conflicting_rows(order):
+    # Review of #117 (PerezHz): two rows for one exposure, one inside the
+    # window and one just outside it. The window must not remove the second
+    # row before the two are compared, or the decision would depend on which
+    # other observations share the query.
+    class SameID(Rows):
+        def _exposure(self, row, obscode, region):
+            exp = super()._exposure(row, obscode, region)
+            return exp.model_copy(update={"exposure_id": "same"})
+
+    rows = [57981.4204, 57981.4205][::order]
+    with pytest.raises(ArchiveAPIError, match="disagree"):
+        SameID(rows).find_exposures(CODE, WINDOW, REGION)
+
+
 class NativeColumn(Rows):
     """An archive that applies the window it receives to its own time column.
 
