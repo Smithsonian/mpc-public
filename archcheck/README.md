@@ -34,8 +34,10 @@ yet.
 - **Stacked and trailed data.** archcheck checks measurements made on one
   exposure, where the source can be seen in that exposure. The submitter
   will label stacked or trailed data, and a labelled observation will get
-  NOT_CHECKABLE. Today an `Observation` has no such label, so every
-  observation is checked like any other, and can be rejected.
+  NOT_CHECKABLE. An observation that is not labelled is checked like any
+  other, and can be rejected. Labelling it is the submitter's
+  responsibility. Today an `Observation` has no such label, so every
+  observation is checked.
 - **A source that is too faint.** If the signal check finds no source, by a
   criterion that is written in the code and listed here, the result will be
   REJECT. No criterion is defined yet.
@@ -185,6 +187,12 @@ A `testing` source is never asked. To try one without acting on it, pass
 your own copy of the registry to `Checker(registry=...)`, with that source
 set to `active`.
 
+**Shadow mode before `active`.** Every source runs in shadow mode before it
+is set to `active`: it is run on past and incoming submissions, and its
+results are recorded but not acted on. This measures how often it wrongly
+rejects, how often it gives UNVERIFIED, the time offsets, and the results
+near CCD edges and in chip gaps.
+
 ## Use
 
 ```python
@@ -253,7 +261,7 @@ cd .. && uv run --project archcheck pre-commit install -c archcheck/.pre-commit-
 - **Write an adapter.** An adapter is the code that asks one archive. Read
   [AGENTS.md](AGENTS.md) ("Hard rules for adapters"). Register it in
   `obscodes.toml` with `status = "testing"`. MPC staff set it to `active`
-  once it has been validated.
+  once it has been validated and has run in shadow mode.
 - **Supply a fixture.** Each adapter needs real exposures, checked against
   the live archive. Never invent one.
 - **Report archive behaviour** you have seen: outages, lag, or the meaning
