@@ -276,7 +276,7 @@ class MastTessAdapter(ArchiveAdapter):
                 light_time_s=light_time_s,
                 superseded=original,
                 superseded_by=superseded_by,
-                coverage=self.area(fp),
+                coverage=self.area(fp, level="detector"),  # one FFI image is one CCD
                 extra={
                     "url": _ROOT + path,
                     "sector": int(path[1:5]),
