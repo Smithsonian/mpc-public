@@ -15,6 +15,7 @@ from conftest import (
     FakeResponse,
     FakeTransport,
     all_active,
+    cassette,
     make_client,
     mid_exposure,
 )
@@ -25,11 +26,13 @@ from archcheck.models import ObservationResult
 from archcheck.registry import Registry
 
 NOW = datetime(2026, 12, 9, tzinfo=UTC)
-MID = "2017-08-16T09:58:42.000"  # exposure c4d_170816_095757_ori: start 09:57:57, 90 s
-START = "2017-08-16T09:57:57.000"
-END = "2017-08-16T09:59:27.000"
-INSIDE = (351.3, -1.4)
-OUTSIDE = (348.0, -1.4)
+# Exposure c4d_140428_080931_ori, from a live answer: start 08:07:52.434684, 40 s.
+MID = "2014-04-28T08:08:12.434684"
+START = "2014-04-28T08:07:52.434684"
+END = "2014-04-28T08:08:32.434684"
+CENTER = (227.99166666666665, -27.12361111111111)
+INSIDE = (228.1, -27.0)
+OUTSIDE = (224.0, -27.0)
 
 
 def checker(*responses, repeat=False, registry=None, extra=None):
@@ -43,34 +46,56 @@ def one(c, time, pos=INSIDE, code="W84"):
     return c.check_observation(code, time, *pos, now=NOW)
 
 
-def test_mid_time_passes(ok_two):
-    r = one(checker(ok_two)[0], MID)
+def test_mid_time_passes(ok_fixture):
+    r = one(checker(ok_fixture)[0], MID)
     assert (r.decision, r.reason) == (Decision.PASS, Reason.MID_MATCH)
     assert r.decided_by == "noirlab_archive"
-    assert r.match.exposure.exposure_id == "c4d_170816_095757_ori"
-    assert r.match.mid_utc.startswith("2017-08-16T09:58:42")
+    assert r.match.exposure.exposure_id == "c4d_140428_080931_ori"
+    assert r.match.mid_utc.startswith("2014-04-28T08:08:12.43")
 
 
-def test_start_time_rejected(ok_two):
-    r = one(checker(ok_two)[0], START)
+def test_start_time_rejected(ok_fixture):
+    r = one(checker(ok_fixture)[0], START)
     assert (r.decision, r.reason) == (Decision.REJECT, Reason.START_TIME)
 
 
-def test_end_time_rejected(ok_two):
-    assert one(checker(ok_two)[0], END).reason is Reason.END_TIME
+def test_end_time_rejected(ok_fixture):
+    assert one(checker(ok_fixture)[0], END).reason is Reason.END_TIME
 
 
-def test_time_inside_exposure_but_not_mid(ok_two):
-    assert one(checker(ok_two)[0], "2017-08-16T09:58:10").reason is Reason.TIME_MISMATCH
+def test_time_inside_exposure_but_not_mid(ok_fixture):
+    assert (
+        one(checker(ok_fixture)[0], "2014-04-28T08:07:58").reason
+        is Reason.TIME_MISMATCH
+    )
 
 
-def test_tai_reported_time_gets_hint(ok_two):
-    r = one(checker(ok_two)[0], "2017-08-16T09:59:19.000")  # mid + 37 s
+# Exposure c4d_190305_014045_ori, from a live answer: start 01:40:45.811587,
+# 200 s. A time-scale offset of 37 s or 69 s still lies inside it.
+LONG_MID = "2019-03-05T01:42:25.811587"
+LONG_INSIDE = (129.8, 31.5)
+
+
+@pytest.fixture
+def ok_long():
+    return FakeResponse(200, cassette("noirlab_archive", "find_long_exposure"))
+
+
+def test_long_exposure_mid_time_passes(ok_long):
+    r = one(checker(ok_long)[0], LONG_MID, LONG_INSIDE)
+    assert (r.decision, r.reason) == (Decision.PASS, Reason.MID_MATCH)
+    assert r.match.exposure.exposure_id == "c4d_190305_014045_ori"
+
+
+def test_tai_reported_time_gets_hint(ok_long):
+    r = one(
+        checker(ok_long)[0], "2019-03-05T01:43:02.811587", LONG_INSIDE
+    )  # mid + 37 s
     assert r.decision is Decision.REJECT and "TAI" in r.hint
 
 
-def test_off_footprint_rejected(ok_two):
-    r = one(checker(ok_two)[0], MID, OUTSIDE)
+def test_off_footprint_rejected(ok_fixture):
+    r = one(checker(ok_fixture)[0], MID, OUTSIDE)
     assert (r.decision, r.reason) == (Decision.REJECT, Reason.NO_EXPOSURE)
 
 
@@ -113,7 +138,7 @@ def test_before_decam_not_checkable():
 # ---------------------------------------------------------------- fallbacks
 
 
-FB_EXPOSURE = mid_exposure("fake_fallback", MID, (351.0, -1.5), 1.1, 90.0)
+FB_EXPOSURE = mid_exposure("fake_fallback", MID, CENTER, 1.1, 40.0)
 
 
 def fallback(exposures=(FB_EXPOSURE,)):
@@ -178,34 +203,34 @@ def test_fallback_not_consulted_when_authoritative_answers(ok_empty):
 # ---------------------------------------------------------------- batching and roll-ups
 
 
-def test_tracklet_rollup(ok_two):
-    c, t = checker(ok_two)
+def test_tracklet_rollup(ok_fixture):
+    c, t = checker(ok_fixture)
     good = make_tracklet(
-        "W84", [MID, MID], [351.3, 351.31], [-1.4, -1.41], tracklet_id="a"
+        "W84", [MID, MID], [228.1, 228.11], [-27.0, -27.01], tracklet_id="a"
     )
     res = c.check_tracklet(good, now=NOW)
     assert res.decision is Decision.PASS and len(t.requests) == 1
 
 
-def test_one_bad_observation_rejects_tracklet(ok_two):
-    c, _ = checker(ok_two)
+def test_one_bad_observation_rejects_tracklet(ok_fixture):
+    c, _ = checker(ok_fixture)
     trk = make_tracklet(
-        "W84", [MID, START], [351.3, 351.31], [-1.4, -1.41], tracklet_id="a"
+        "W84", [MID, START], [228.1, 228.11], [-27.0, -27.01], tracklet_id="a"
     )
     res = c.check_tracklet(trk, now=NOW)
     assert res.decision is Decision.REJECT
     assert [o.reason for o in res.observations] == [Reason.MID_MATCH, Reason.START_TIME]
 
 
-def test_bulk_batch_costs_one_call(ok_two):
-    c, t = checker(ok_two)
+def test_bulk_batch_costs_one_call(ok_fixture):
+    c, t = checker(ok_fixture)
     rng = np.random.default_rng(0)
     tracklets = [
         make_tracklet(
             "W84",
             [MID] * 4,
-            351.3 + rng.uniform(-0.3, 0.3, 4),
-            -1.4 + rng.uniform(-0.3, 0.3, 4),
+            228.1 + rng.uniform(-0.3, 0.3, 4),
+            -27.0 + rng.uniform(-0.3, 0.3, 4),
             tracklet_id=f"t{i}",
             submission_id="s1",
         )
@@ -223,17 +248,19 @@ def full_answer():
     return FakeResponse(200, [first] + [{}] * 5000)
 
 
-def test_empty_answer_is_not_reused_for_a_later_check(ok_empty, ok_two):
+def test_empty_answer_is_not_reused_for_a_later_check(ok_empty, ok_fixture):
     # The archive first has nothing, then the exposure arrives. A later check
     # must ask again, so the resubmission passes.
-    c, t = checker(ok_empty, ok_two)
+    c, t = checker(ok_empty, ok_fixture)
     assert one(c, MID).decision is Decision.REJECT
     assert one(c, MID).decision is Decision.PASS
     assert len(t.requests) == 2
 
 
-def test_tt_reported_time_gets_hint(ok_two):
-    r = one(checker(ok_two)[0], "2017-08-16T09:59:51.184")  # mid + 69.184 s
+def test_tt_reported_time_gets_hint(ok_long):
+    r = one(
+        checker(ok_long)[0], "2019-03-05T01:43:34.995587", LONG_INSIDE
+    )  # mid + 69.184 s
     assert r.decision is Decision.REJECT and "TT" in r.hint
 
 
@@ -251,12 +278,12 @@ def test_adapter_bug_is_unverified_not_a_crash():
     assert "adapter bug" in r.attempts[0].detail
 
 
-def test_truncated_result_is_split(ok_two, ok_empty):
+def test_truncated_result_is_split(ok_fixture, ok_empty):
     # The first answer fills the 5,000-row limit. So the executor splits the
     # window in two and asks again. The earlier half is empty. The later half
     # holds the exposure, because its start (09:57:57) lies in that half.
     full = full_answer()
-    c, t = checker(full, ok_empty, ok_two)
+    c, t = checker(full, ok_empty, ok_fixture)
     r = one(c, MID)
     assert r.decision is Decision.PASS and len(t.requests) == 3
 
@@ -268,13 +295,13 @@ def test_truncation_beyond_split_depth_is_unverified():
     assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.API_ERROR)
 
 
-def test_duplicate_obs_ids_refused(ok_two):
-    c, _ = checker(ok_two)
+def test_duplicate_obs_ids_refused(ok_fixture):
+    c, _ = checker(ok_fixture)
     trk = make_tracklet(
         "W84",
         [MID, MID],
-        [351.3, 351.3],
-        [-1.4, -1.4],
+        [228.1, 228.1],
+        [-27.0, -27.0],
         tracklet_id="a",
         obs_ids=["x", "x"],
     )
@@ -282,7 +309,7 @@ def test_duplicate_obs_ids_refused(ok_two):
         c.check_tracklet(trk, now=NOW)
 
 
-def test_result_json_round_trip(ok_two):
-    r = one(checker(ok_two)[0], MID)
+def test_result_json_round_trip(ok_fixture):
+    r = one(checker(ok_fixture)[0], MID)
     again = ObservationResult.model_validate(json.loads(r.model_dump_json()))
     assert again == r

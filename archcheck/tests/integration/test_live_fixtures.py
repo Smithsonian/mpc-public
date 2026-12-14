@@ -33,3 +33,8 @@ def test_fixture_cases_live(path):
             exp["obscode"], times[case["time"]], case["ra_deg"], case["dec_deg"]
         )
         assert r.reason.value == case["expect_part_a"], (case["name"], r.model_dump())
+        # The fixture's own adapter must decide, not a fallback that answered
+        # while it failed. The file name is the adapter name.
+        assert r.decided_by == path.stem, (case["name"], r.model_dump())
+        if case["expect_part_a"] == "MID_MATCH":
+            assert r.match.exposure.exposure_id == exp["exposure_id"]

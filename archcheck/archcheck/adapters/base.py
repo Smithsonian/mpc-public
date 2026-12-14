@@ -120,6 +120,9 @@ class HttpClient:
     rate_limit_per_s: float = 1.0
     timeout_s: float = 60.0
     max_retries: int = 3
+    # Sending a slow query again at once rarely helps, so a timeout is
+    # retried fewer times than an error.
+    max_timeout_retries: int = 1
     backoff_s: float = 2.0
     max_retry_after_s: float = 120.0
     user_agent: str = field(default_factory=config.user_agent)
@@ -216,7 +219,8 @@ class HttpClient:
         headers: dict[str, str],
     ) -> Response:
         parts = urlsplit(url)
-        if parts.scheme != "https" and any(_is_secret(k) for k in headers):
+        secret_names = [*headers, *(params or {})]
+        if parts.scheme != "https" and any(_is_secret(k) for k in secret_names):
             raise ArchiveAPIError(
                 f"refusing to send a token over {parts.scheme}: {url}"
             )
@@ -227,8 +231,11 @@ class HttpClient:
             )
         hdrs = {"User-Agent": self.user_agent, **headers}
         last_problem = ""
+        timeouts = 0
+        attempts = 0
         delay = 0.0  # the wait before the next attempt; never used after the last one
         for attempt in range(self.max_retries + 1):
+            attempts = attempt + 1
             if attempt:
                 self.sleep(min(delay, self.max_retry_after_s))
             self._throttle()
@@ -248,6 +255,10 @@ class HttpClient:
                 # broken or badly encoded downloads. OSError covers the
                 # built-in TimeoutError and ConnectionError.
                 last_problem = type(exc).__name__
+                if isinstance(exc, (requests.Timeout, TimeoutError)):
+                    timeouts += 1
+                    if timeouts > self.max_timeout_retries:
+                        break
                 continue
             code = resp.status_code
             if code in (401, 403):
@@ -260,20 +271,19 @@ class HttpClient:
                 continue
             if code >= 400:
                 raise ArchiveAPIError(f"{url} answered HTTP {code}: {resp.text[:200]}")
-            if code < 300 and code != 200 and not (code == 206 and "Range" in headers):
+            asked_range = any(k.lower() == "range" for k in headers)
+            if code < 300 and code != 200 and not (code == 206 and asked_range):
                 # For example 206 (partial content) or 204 (no content). A
                 # partial answer looks complete, and missing rows reject data.
                 raise ArchiveAPIError(
                     f"{url} answered HTTP {code}, not 200, so the answer may be incomplete"
                 )
             return resp
-        raise SourceUnavailable(
-            f"{url}: {last_problem} after {self.max_retries + 1} attempts"
-        )
+        raise SourceUnavailable(f"{url}: {last_problem} after {attempts} attempts")
 
 
 def _is_secret(header: str) -> bool:
-    """True for a header that may hold a token or a password."""
+    """True for a header or query parameter that may hold a token or a password."""
     name = header.lower()
     return name in ("authorization", "proxy-authorization", "cookie") or any(
         word in name for word in ("token", "key", "secret")
@@ -323,6 +333,8 @@ class ArchiveAdapter(ABC):
     time_format: ClassVar[Literal["isot", "mjd"]] = "isot"
 
     rate_limit_per_s: ClassVar[float] = 1.0
+    # Seconds to wait for one answer. Set it longer for a slow archive.
+    timeout_s: ClassVar[float] = 60.0
     max_rows_per_query: ClassVar[int] = 10_000
     # The longest window sent to the archive, including the later end that
     # ``query_window`` adds.
@@ -345,7 +357,9 @@ class ArchiveAdapter(ABC):
                 f"{self.name}: max_window_days must be longer than the time"
                 " added to the end of each query window (query_lead_days)"
             )
-        self.http = http or HttpClient(rate_limit_per_s=self.rate_limit_per_s)
+        self.http = http or HttpClient(
+            rate_limit_per_s=self.rate_limit_per_s, timeout_s=self.timeout_s
+        )
         if self.http.allowed_hosts not in (None, self.allowed_hosts):
             # The client checks one set of hosts. Two adapters with different
             # hosts would overwrite each other's set.

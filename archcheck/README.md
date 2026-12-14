@@ -261,7 +261,8 @@ can be read without the submission.
   centre (`coverage_level` `field`). So the official archive answers
   question 2 (coverage) only for the whole field, not for one CCD. A
   position in a chip gap or just outside a corner can PASS. A position on a
-  CCD is never wrongly rejected, provided that the circle holds every CCD.
+  CCD is never wrongly rejected, provided that the circle, centred on the
+  raw header pointing, holds every CCD. So the pointing error counts too.
   This must be measured before W84 is set to `active` (`TODO.md`, DECam
   activation checklist). CCD footprints are needed before a signal check
   can look at the right CCD.

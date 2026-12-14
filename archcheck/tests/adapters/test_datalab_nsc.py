@@ -148,6 +148,17 @@ def test_fallback_confirms_mid_time_while_official_down():
     assert r.match.exposure.extra["cutout_url"]
 
 
+def test_a_time_without_seconds_cannot_confirm():
+    # Review of #122 (PerezHz): astropy would read 08:07 as 08:07:00, and a
+    # report 52 s from the true mid-time would pass.
+    body = ANSWER.replace("2014-04-28T08:07:52.434684", "2014-04-28T08:07")
+    assert body != ANSWER
+    c, _, _ = checker([FakeResponse(503)], [FakeResponse(200, raw_text=body)])
+    r = c.check_observation("W84", "2014-04-28T08:07:20", RA, DEC, now=NOW)
+    assert r.decision is Decision.UNVERIFIED
+    assert "api_error" in [a.outcome for a in r.attempts]
+
+
 def test_fallback_start_time_match_is_not_a_reject():
     c, _, _ = checker([FakeResponse(503)], [ok()])
     r = c.check_observation("W84", START, RA, DEC, now=NOW)
