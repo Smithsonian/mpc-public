@@ -3,7 +3,7 @@
 import pytest
 
 from archcheck.adapters.mast_tess import MastTessAdapter, read_clock
-from archcheck.models import Footprint, TimeWindow
+from archcheck.models import Coverage, Footprint, TimeWindow
 from archcheck.timing import (
     exposure_times_many,
     parse_utc,
@@ -70,7 +70,10 @@ def test_spacecraft_midpoint_and_elapsed_seconds(header, mid, duration):
         time_native=str(header["TSTART"]),
         exptime_s=elapsed,
         light_time_s=light_time_s,
-        footprint=Footprint(kind="circle", center=(0.0, 0.0), radius_deg=1.0),
+        coverage=Coverage(
+            kind="area",
+            footprint=Footprint(kind="circle", center=(0.0, 0.0), radius_deg=1.0),
+        ),
     )
     (times,) = exposure_times_many([exposure])
     assert abs(parse_utc(times.mid_utc) - parse_utc(mid)) * 86400 < 0.001

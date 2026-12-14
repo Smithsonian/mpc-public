@@ -138,7 +138,7 @@ def _jd_exposure(**fields):
         "time_scale": "UTC",
         "time_convention": "MID",
         "exptime_s": 0.0,
-        "footprint": FP,
+        "coverage": Coverage(kind="area", footprint=FP),
     }
     return Exposure(**(base | fields))
 
