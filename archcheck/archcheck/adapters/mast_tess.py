@@ -190,7 +190,6 @@ class MastTessAdapter(ArchiveAdapter):
     max_region_deg = 0.5
     max_exptime_s = 1801.0
     max_rows_per_query = 100
-    server_applies_window = False
     can_reject = False
     # TSTART is a TDB Julian date minus 2457000 (BTJD), with the barycentric
     # correction BARYCORR added. See read_clock.
