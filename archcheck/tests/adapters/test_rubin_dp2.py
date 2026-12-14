@@ -83,14 +83,16 @@ def test_token_is_sent_as_bearer_to_the_rubin_host_only():
     assert req["headers"]["Authorization"] == f"Bearer {TOKEN}"
 
 
-def test_query_is_bounded_and_window_is_converted_to_tai():
+def test_query_is_bounded_and_the_window_is_sent_as_it_is():
+    # The window is not converted to TAI. The base class ends it late enough
+    # for a TAI column, and then applies the planned window in UTC.
     a, t = dp2(FakeResponse(200, raw_text=EMPTY))
     a.find_exposures("X05", WINDOW, POINT)
     p = t.requests[0]["params"]
     assert p["MAXREC"] == a.max_rows_per_query
     q = p["QUERY"]
-    t0 = float(Time(WINDOW.start_mjd, format="mjd", scale="utc").tai.mjd)
-    assert f"obsStartMJD BETWEEN {t0!r} AND " in q
+    sent = a.query_window(WINDOW)
+    assert f"obsStartMJD BETWEEN {sent.start_mjd!r} AND {sent.end_mjd!r}" in q
     assert "dec BETWEEN -30.2 AND -29.8" in q
     assert "ra BETWEEN" in q
 
