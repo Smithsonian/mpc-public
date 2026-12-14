@@ -22,7 +22,7 @@ If you have questions, [contact the MPC Helpdesk](https://mpc-service.atlassian.
 
 ## Publicly available archives
 
-If you want to submit observations from any of the following publicly available archive, please [contact the MPC Helpdesk](https://mpc-service.atlassian.net/servicedesk/customer/portals).
+If you want to submit observations from any of the following publicly available archives, please [contact the MPC Helpdesk](https://mpc-service.atlassian.net/servicedesk/customer/portals).
 If the archive is not available on this list, please [contact the MPC Helpdesk](https://mpc-service.atlassian.net/servicedesk/customer/portals).
 
 | Archive | Observatory codes | 
