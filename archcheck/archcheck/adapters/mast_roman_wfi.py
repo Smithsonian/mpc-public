@@ -52,8 +52,8 @@ How the query is built, and why:
   then tests the real outline.
 * The time range is sent in whole seconds and made ``WINDOW_PAD_S`` wider at
   each end. (The service also reads fractions of a second.) The base class
-  then applies the exact window (``server_applies_window = False``). This
-  applies the window. It is not filtering of matches.
+  then applies the exact window, as it does for every adapter. This applies
+  the window. It is not filtering of matches.
 * The service IGNORES a condition on a column it does not know, and answers
   HTTP 200 with no message (checked). So if the time column were renamed,
   the answer would hold rows from any date. The adapter checks that every
@@ -135,7 +135,6 @@ class MastRomanWfiAdapter(ArchiveAdapter):
     max_region_deg: ClassVar[float] = 0.8
     # The longest imaging exposure is about 1000 s.
     max_exptime_s: ClassVar[float] = 1200.0
-    server_applies_window: ClassVar[bool] = False
     allowed_hosts: ClassVar[frozenset[str]] = frozenset({"mast.stsci.edu"})
 
     def build_query(self, window: TimeWindow, region: SkyRegion) -> dict[str, Any]:

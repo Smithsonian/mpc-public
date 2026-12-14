@@ -286,9 +286,10 @@ def test_query_is_bounded_in_time_sky_and_rows():
     assert body["target"] == ["303.12 -19.96"]
     assert body["radius_units"] == "arcseconds"
     assert body["radius"] == pytest.approx((0.02 + DETECTOR_REACH_DEG) * 3600.0)
-    # Whole seconds, 2 s wider than the window at each end.
+    # Whole seconds, 2 s wider at each end than the window the base class
+    # sends, which ends 120 s after the planned window (query_window).
     assert body["conditions"] == [
-        {"exposure_start_time": "2026-09-30 16:19:58..2026-09-30 16:25:02"}
+        {"exposure_start_time": "2026-09-30 16:19:58..2026-09-30 16:27:02"}
     ]
     for column in (
         "fileSetName",
