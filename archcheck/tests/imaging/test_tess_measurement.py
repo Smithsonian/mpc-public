@@ -90,7 +90,7 @@ def test_corrupt_data_give_no_fit(damage):
 def test_no_stamp_in_readout_pixels():
     http = replay()
     exp = MastTessAdapter(http).read_ffi(NAME)
-    ra, dec = exp.footprint._wcs.all_pix2world([[45, 1181]], 0)[0]
+    ra, dec = exp.coverage.footprint._wcs.all_pix2world([[45, 1181]], 0)[0]
     with pytest.raises(ValueError, match="science pixels"):
         measure_ffi(exp, ra, dec, http=http)
     assert http.n_requests == 2
