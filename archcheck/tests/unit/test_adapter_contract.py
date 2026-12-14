@@ -169,7 +169,7 @@ def test_an_archive_that_applies_the_window_to_its_own_column_finds_the_exposure
                 exposure_id="e",
                 time_native=repr(row),
                 exptime_s=exptime_s,
-                footprint=FIELD,
+                coverage=self.area(FIELD),
             )
 
     archive = Archive([float(native.mjd)])
