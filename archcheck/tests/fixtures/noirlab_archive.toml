@@ -1,0 +1,41 @@
+# Fixture for noirlab_archive (DECam, W84).
+#
+# A real DECam exposure, first found in Data Lab's NSC DR2 SIA response
+# recorded by the Asteroid Institute (tests/adapters/cassettes/datalab_nsc/)
+# as CCD 26 of the InstCal product c4d_140428_080931_ooi_VR_v1, then looked up
+# in the NOIRLab Astro Data Archive on 2026-12-09: raw file
+# c4d_140428_080931_ori.fits.fz (md5 782fe4d679d87d50590ea5cc1fcb4148,
+# proposal 2013B-0536, released 2015-10-19). Its primary header gives
+# DATE-OBS 2014-04-28T08:07:52.434684, TIMESYS UTC, EXPTIME 40.0, equal to the
+# archive's dateobs_min and exposure fields.
+
+[exposure]
+obscode       = "W84"
+exposure_id   = "c4d_140428_080931_ori"
+start_native  = "2014-04-28T08:07:52.434684"
+time_scale    = "UTC"
+exptime_s     = 40.0
+verified_by   = "live NOIRLab Astro Data Archive query and raw header"
+verified_on   = "2026-12-09"
+archive_link  = "https://astroarchive.noirlab.edu/api/header/782fe4d679d87d50590ea5cc1fcb4148/"
+
+[[case]]  # position the Asteroid Institute used for this exposure
+name = "positive"
+ra_deg = 227.5251615214173
+dec_deg = -27.026013823449265
+time = "mid"
+expect_part_a = "MID_MATCH"
+
+[[case]]
+name = "start_time"
+ra_deg = 227.5251615214173
+dec_deg = -27.026013823449265
+time = "start"
+expect_part_a = "START_TIME"
+
+[[case]]  # 5 degrees east: outside the 2.2-degree DECam field
+name = "off_footprint"
+ra_deg = 232.5251615214173
+dec_deg = -27.026013823449265
+time = "mid"
+expect_part_a = "NO_EXPOSURE"

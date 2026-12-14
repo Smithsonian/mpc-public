@@ -1,0 +1,115 @@
+[
+ {
+  "META": {
+   "endpoint": "adv_search/find"
+  },
+  "PARAMETERS": {
+   "rectype": "file",
+   "format": "json",
+   "limit": 5000,
+   "default_limit": 1000,
+   "default_offset": 0,
+   "default_sort": "md5sum",
+   "oldest": null,
+   "previd": null,
+   "last": 5000,
+   "json_payload": {
+    "outfields": [
+     "md5sum",
+     "archive_filename",
+     "instrument",
+     "proc_type",
+     "obs_type",
+     "dateobs_min",
+     "exposure",
+     "ra_center",
+     "dec_center",
+     "release_date",
+     "proposal",
+     "caldat"
+    ],
+    "search": [
+     [
+      "instrument",
+      "decam"
+     ],
+     [
+      "proc_type",
+      "raw"
+     ],
+     [
+      "obs_type",
+      "object"
+     ],
+     [
+      "dateobs_center",
+      "2019-03-05T01:20:45.812Z",
+      "2019-03-05T01:54:26.812Z"
+     ],
+     [
+      "dec_center",
+      30.4,
+      32.6
+     ],
+     [
+      "ra_center",
+      128.4942882423888,
+      131.10571175761123
+     ]
+    ]
+   }
+  },
+  "HEADER": {
+   "release_date": "datetime64",
+   "obs_type": "category",
+   "dateobs_min": "str",
+   "instrument": "category",
+   "ra_center": "np.float64",
+   "proposal": "category",
+   "proc_type": "category",
+   "caldat": "datetime64",
+   "dec_center": "np.float64",
+   "md5sum": "str",
+   "archive_filename": "str",
+   "exposure": "np.float64",
+   "file:release_date": "datetime64",
+   "file:obs_type": "category",
+   "file:dateobs_min": "str",
+   "file:instrument": "category",
+   "file:ra_center": "np.float64",
+   "file:proposal": "category",
+   "file:proc_type": "category",
+   "file:caldat": "datetime64",
+   "file:dec_center": "np.float64",
+   "file:md5sum": "str",
+   "file:archive_filename": "str",
+   "file:exposure": "np.float64"
+  }
+ },
+ {
+  "release_date": "2019-03-04",
+  "obs_type": "object",
+  "dateobs_min": "2019-03-05T01:40:45.811587Z",
+  "instrument": "decam",
+  "ra_center": 129.667004166667,
+  "proposal": "2014B-0404",
+  "proc_type": "raw",
+  "caldat": "2019-03-04",
+  "dec_center": 31.434,
+  "md5sum": "f46e613510f871bf8d8e2f5800fe1ff0",
+  "archive_filename": "/net/archive/mtn/20190304/ct4m/2014B-0404/c4d_190305_014045_ori.fits.fz",
+  "exposure": 200.0,
+  "file:release_date": "2019-03-04",
+  "file:obs_type": "object",
+  "file:dateobs_min": "2019-03-05T01:40:45.811587Z",
+  "file:instrument": "decam",
+  "file:ra_center": 129.667004166667,
+  "file:proposal": "2014B-0404",
+  "file:proc_type": "raw",
+  "file:caldat": "2019-03-04",
+  "file:dec_center": 31.434,
+  "file:md5sum": "f46e613510f871bf8d8e2f5800fe1ff0",
+  "file:archive_filename": "/net/archive/mtn/20190304/ct4m/2014B-0404/c4d_190305_014045_ori.fits.fz",
+  "file:exposure": 200.0
+ }
+]

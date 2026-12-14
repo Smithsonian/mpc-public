@@ -1,0 +1,4 @@
+{
+    "errorMessage": "Could not create search clause for field 'file:dateobs_min' using args ['2014-04-28T07:48:11.435Z', '2014-04-28T08:08:13.435Z']; function=val_string; err=\"\"",
+    "errorCode": "BADQUERY"
+}

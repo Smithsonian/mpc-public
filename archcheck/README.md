@@ -3,7 +3,8 @@
 archcheck checks observations submitted to the Minor Planet Center (MPC)
 against the official archive for their observatory code (obscode).
 
-**Status: first pass (0.1.0.dev0), Part A only. No archive is registered yet.**
+**Status: first pass (0.1.0.dev0), Part A only. Every registered archive is
+`testing`, so no observation is checked yet.**
 
 ## What archcheck checks
 
@@ -50,8 +51,8 @@ A catalogue lookup is cheaper than a cutout.
 
 | Route | Answers | Status |
 | --- | --- | --- |
-| Exposure search. The archive returns exposures with footprints. | 1, 2 | In the core. No adapter yet. |
-| Position lookup. The archive lists the images that contain a position. | 1, 2 | Planned. |
+| Exposure search. The archive returns exposures with footprints. | 1, 2 | In the core. First adapter: DECam (#122). |
+| Position lookup. The archive lists the images that contain a position. | 1, 2 | First adapter: SSOIS (#122), fallback only. |
 | Detection catalogue, asked by the ID that the submitter quotes. | 1, 2, 3 | Planned. |
 | Detection catalogue, asked by position and time. | 3 | Planned. |
 | Cutout of the image, then a measured peak. | 3 | Planned. |
@@ -193,6 +194,18 @@ results are recorded but not acted on. This measures how often it wrongly
 rejects, how often it gives UNVERIFIED, the time offsets, and the results
 near CCD edges and in chip gaps.
 
+Registered archives (the registry has the details; each adapter's docstring
+and its cassette README say how the service behaves):
+
+| Obscode | Source | Role | Footprint | Status |
+| --- | --- | --- | --- | --- |
+| W84 (DECam) | NOIRLab Astro Data Archive (`noirlab_archive`) | authoritative | exposure (field circle) | testing |
+| W84 (DECam) | Data Lab NSC DR2 image table (not its detection catalogue), through TAP (`datalab_nsc`) | fallback 1 | each CCD's four corners | testing |
+| W84 (DECam) | CADC SSOIS (`cadc_ssois`) | fallback 2 | none: SSOIS tests containment itself | testing |
+
+Every source stays `testing` until there is a reviewed validation record and
+a period in shadow mode (see `TODO.md`).
+
 ## Use
 
 ```python
@@ -236,14 +249,28 @@ can be read without the submission.
 - Archive metadata may list exposures still in their proprietary period.
   Part A treats them as existing.
 - Matching is done in Python, one observation at a time. A very large
-  submission against a dense survey night is slow.
+  submission against a dense survey night is slow (see `TODO.md`).
 - An answer from an archive that has not yet received all of a night's data
-  can reject.
+  can reject (`TODO.md`, decisions).
 - The defaults (1 s time tolerance, 10 arcsec margin, 6 h retry-after, 200
   fallback queries per batch) are starting values, set in
   `archcheck/config.py`.
 - A `field` coverage level can pass a position that falls in a gap between
   CCDs.
+- **DECam (W84) footprints** are a 1.1-degree circle around the pointing
+  centre (`coverage_level` `field`). So the official archive answers
+  question 2 (coverage) only for the whole field, not for one CCD. A
+  position in a chip gap or just outside a corner can PASS. A position on a
+  CCD is never wrongly rejected, provided that the circle, centred on the
+  raw header pointing, holds every CCD. So the pointing error counts too.
+  This must be measured before W84 is set to `active` (`TODO.md`, DECam
+  activation checklist). CCD footprints are needed before a signal check
+  can look at the right CCD.
+- **NOIRLab regions that cross RA 0/360** have no RA limit in the query. They
+  are still bounded by time, Dec and the row limit.
+- **SSOIS** (a W84 fallback) gives mid-times cut to whole seconds, and no
+  footprint. So it confirms only when the reported time matches every
+  possible true mid-time. It can miss a confirmation, but it never rejects.
 
 ## Development
 
@@ -258,8 +285,9 @@ cd .. && uv run --project archcheck pre-commit install -c archcheck/.pre-commit-
 
 ## Contributing
 
-- **Write an adapter.** An adapter is the code that asks one archive. Read
-  [AGENTS.md](AGENTS.md) ("Hard rules for adapters"). Register it in
+- **Write an adapter.** An adapter is the code that asks one archive. Start
+  from `templates/adapter_template.py` and read [AGENTS.md](AGENTS.md)
+  ("Hard rules for adapters"). Register it in
   `obscodes.toml` with `status = "testing"`. MPC staff set it to `active`
   once it has been validated and has run in shadow mode.
 - **Supply a fixture.** Each adapter needs real exposures, checked against
@@ -279,6 +307,7 @@ check the obscodes again before you register an adapter):
 | Rubin (X05) | Rubin Science Platform | ADAM | needs a data-rights credential |
 | Roman (obscode to confirm) | MAST | none yet | commissioning data public since Dec 8 2026 |
 | SkyMapper (Q55) | SkyMapper DR4 | MAST DR4 mirror; ADAM | |
+| CFHT MegaCam (568) | CADC TAP (ObsCore) | CADC SSOIS | |
 | ESO: VST/OmegaCAM, VISTA (309) | ESO TAP | | |
 | WISE/NEOWISE (C51) | IRSA | | static final release |
 | MAST: HST, JWST, TESS (250, 274, C57) | MAST CAOM/ObsCore TAP | | |
