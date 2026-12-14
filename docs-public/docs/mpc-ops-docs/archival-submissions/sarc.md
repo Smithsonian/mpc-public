@@ -2,11 +2,14 @@
 
 Please look up the observatory code below and contact the listed reviewer or follow the linked guidance. If the archive is missing, [contact the MPC Helpdesk](https://mpc-service.atlassian.net/servicedesk/customer/portals). 
 
+!!! warning "Submitter verification"
+    As of December 11, 2026, the Minor Planet Center (MPC) only processes observations from publicly available archives if **the MPC has verified the submitter**. The MPC handles verification directly. Review by SARC does not satisfy this requirement.
+
 !!! warning
-    SARC members volunteer, please allow time for review. Reviews can take up to months. 
+    SARC members are volunteers, please allow time for review. Reviews can take months. 
 
 !!! important
-    An approval from SARC doesn't automatically imply the automatic processing of the data from the MPC.  
+    An approval from SARC doesn't imply the automatic processing of the data from the MPC.  
 
 
 ## Archive contacts { #list-of-public-archives-and-corresponding-sarc-contact }
