@@ -44,7 +44,7 @@ What the live service showed on 2026-12-09:
 * Every query takes about 3.5 s, even a very small one.
 
 Times are returned unchanged: MJD in TAI, exposure start. The query window
-is sent in TAI, converted by ``window_in_native_scale``.
+is sent as it is: the base class ends it late enough for a TAI column.
 """
 
 from __future__ import annotations
@@ -102,11 +102,10 @@ class RubinDp2Adapter(ArchiveAdapter):
         It selects detectors whose exposure starts in ``window`` and whose
         centre lies within the region plus one detector's reach. So every
         detector that could touch the region is returned. The table is in
-        TAI, so the window is sent in TAI.
+        TAI. The window is sent as it is (AGENTS.md rule 3).
         """
-        t0, t1 = self.window_in_native_scale(window)
         where = [
-            f"obsStartMJD BETWEEN {t0!r} AND {t1!r}",
+            f"obsStartMJD BETWEEN {window.start_mjd!r} AND {window.end_mjd!r}",
             *radec_box(region, DETECTOR_REACH_DEG).adql("ra", "dec"),
         ]
         return f"SELECT {', '.join(COLUMNS)} FROM {TABLE} WHERE {' AND '.join(where)}"
