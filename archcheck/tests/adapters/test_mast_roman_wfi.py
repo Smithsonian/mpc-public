@@ -113,8 +113,9 @@ def test_reads_one_exposure_per_detector():
     )
     # The length is exposure_time + one read, which is end - start.
     assert e.exptime_s == pytest.approx(294.10974 + 3.16247)
-    assert e.footprint.kind == "polygon" and len(e.footprint.vertices) == 4
-    assert e.coverage_level == "detector"
+    fp = e.coverage.footprint
+    assert fp.kind == "polygon" and len(fp.vertices) == 4
+    assert e.coverage.level == "detector"
     assert e.extra == {
         "fileSetName": FIRST,
         "exposure_type": "WFI_IMAGE",
