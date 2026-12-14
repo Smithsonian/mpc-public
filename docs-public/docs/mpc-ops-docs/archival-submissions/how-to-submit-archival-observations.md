@@ -3,26 +3,30 @@
 !!! warning "Submitter verification"
     As of December 11, 2026, the Minor Planet Center (MPC) only processes observations from publicly available archives if **the MPC has verified the submitter**. The MPC handles verification directly. Review by the [Singletons and Archival Observations Committee (SARC)](sarc.md) is no longer a requirement: verification will be undertaken by MPC staff.
 
+## Validation tools
+
+The growing use of AI tools to search archival images for minor planets has increased the volume of submissions requiring review. The MPC is developing tools to automate validation. Until then, each submission from an unverified submitter still requires careful review. **The MPC is not able to automatically and/or manually review very large submissions at the moment, but we can process single submissions of scientifically interesting objects**.
+
+We will update these instructions as our tools become available. We do not yet have a release date. If you have developed a tool that checks archival detections or astrometry and produces reproducible results, we would welcome the opportunity to test it with you and share it with the community.
+
+If you have questions, please [contact the MPC Helpdesk](https://mpc-service.atlassian.net/servicedesk/customer/portals).
+
 ## What to submit
 
-Please prioritize observations of particular scientific or operational interest and **briefly explain why they matter**. Other submissions have lower priority and may remain in the queue for several months.
+Please prioritize observations of **particular scientific or operational interest** and **briefly explain why they matter**. Other submissions have lower priority and may remain in the queue for several months.
 
-## Time-sensitive discoveries
+**Requests can be declined.**
+
+## For time-sensitive discoveries
+
+Note that only a few of your discoveries are actually time sensitive or related to object of particular interests.
+Please analyze your data very carefully and follow these directions before submitting observations to the MPC. 
 
 1. **Submit the data to the MPC first.** The MPC will hold the data for review, and you will receive discovery credit.
 2. **Contact the [MPC Helpdesk](https://mpc-service.atlassian.net/servicedesk/customer/portals)** and include your `submission_id`. 
 
-## Validation tools
-
-The growing use of AI tools to search archival images for minor planets has increased the volume of submissions requiring review. The MPC is developing tools to automate validation. Until then, each submission from a verified submitter still requires careful review.
-
-We will update these instructions as the tools become available. We do not yet have a release date. If you have developed a tool that checks archival detections or astrometry and produces reproducible results, we would welcome the opportunity to test it with you and share it with the community.
-
-If you have questions, [contact the MPC Helpdesk](https://mpc-service.atlassian.net/servicedesk/customer/portals).
 
 ## Publicly available archives
-
-If you want to submit observations from any of the following publicly available archives, please [contact the MPC Helpdesk](https://mpc-service.atlassian.net/servicedesk/customer/portals).
 If the archive is not available on this list, please [contact the MPC Helpdesk](https://mpc-service.atlassian.net/servicedesk/customer/portals).
 
 | Archive | Observatory codes | 
