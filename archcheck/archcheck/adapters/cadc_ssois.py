@@ -95,7 +95,7 @@ class CadcSsoisAdapter(ArchiveAdapter):
     max_rows_per_query: ClassVar[int] = 100_000
     # One position per query: only positions within 1e-6 deg (3.6 mas) share one.
     max_region_deg: ClassVar[float] = 1e-6
-    max_exptime_s: ClassVar[float] = 1200.0
+    max_exptime_s: ClassVar[float] = 1800.0  # the longest DECam exposures are 1600 s
     # SSOIS truncates the mid-time to whole seconds, so allow 1 s more.
     window_slack_s: ClassVar[float] = 1.0
     allowed_hosts: ClassVar[frozenset[str]] = frozenset(
@@ -111,6 +111,18 @@ class CadcSsoisAdapter(ArchiveAdapter):
         self._cache: OrderedDict[
             tuple[str, float, float], tuple[float, list[dict[str, str]]]
         ] = OrderedDict()
+
+    def find_exposures(
+        self, obscode: str, window: TimeWindow, region: SkyRegion
+    ) -> list[Exposure]:
+        """As the base class, but an answer with a bad row is not kept."""
+        try:
+            return super().find_exposures(obscode, window, region)
+        except ArchiveAPIError:
+            # The rows are checked after the answer is cached. Forget it, so
+            # that the next call asks SSOIS again.
+            self._cache.pop((obscode, region.ra_deg, region.dec_deg), None)
+            raise
 
     def build_params(self, obscode: str, region: SkyRegion) -> dict[str, str]:
         """Return the query parameters for one position.

@@ -10,7 +10,7 @@ This is the working list of loose ends. Keep it short and current:
 - Do not put secrets, personal details or private links here. The code is
   public.
 
-Last reviewed: 2026-12-13.
+Last reviewed: 2026-12-14.
 
 ## 1. Now: get the branches merged
 
@@ -23,12 +23,16 @@ the next changes to `main`.
 3. #120 `archcheck/reader`: the submission reader.
 4. #118 `archcheck/cfht-rubin`: CFHT MegaCam (568). The branch name is older
    than the split of 2026-12-11; the branch now holds only CFHT.
-5. #119 `archcheck/rubin`: Rubin DP2 and PPDB, detection sources, and
-   tolerances for each obscode.
+5. #119 `archcheck/rubin`: Rubin PPDB, detection sources, and tolerances
+   for each obscode.
+6. #128 `archcheck/evidence`: separate records for each kind of archive
+   answer.
+7. On top of #128, each separate: #123 `archcheck/rubin-dp2` (Rubin DP2, on
+   hold), #125 `archcheck/roman` (Roman WFI, 289), and #126
+   `archcheck/tess-a` (TESS, C57, Part A), then #127 `archcheck/tess-b`
+   (TESS Part B).
 
-- [ ] Review and merge #117, #122, #120, #118 and #119, in that order.
-- [ ] Decide where `.pre-commit-config.yaml` lives. It is in `archcheck/`,
-      but pre-commit reads it from the repository root.
+- [ ] Review and merge the pull requests in that order.
 - [ ] The live NSC test failed now and then (2026-12-10 and 2026-12-11), and
       passed when run again. It already skips when Data Lab is unavailable, so
       it was another error. Record the message the next time, and decide
@@ -78,28 +82,43 @@ the next changes to `main`.
       including up to 200 characters of an HTTP error body. Remove anything
       that could hold a secret before a credentialed archive is used
       (review, 2026-12-12).
-- [ ] Decide whether a source is skipped for the rest of a batch after one
-      failure (today) or after two failures in a row. With one, a single
-      slow query (for example a large SSOIS answer that times out) disables
-      the source for the batch (review, 2026-12-12).
 
 ## 2. Before each testing source becomes active
 
 DECam (W84), added by #122 (review, 2026-12-13):
 
-- [ ] Show that the 1.1-degree circle holds every CCD. For one or more
-      exposures, get the corners of all 62 CCDs from NSC TAP, and compare
-      them with NOIRLab's `ra_center` and `dec_center`. A corner outside
-      the circle (plus the 10 arcsec margin) would reject real data as
-      NO_EXPOSURE.
+- [ ] Show that the 1.1-degree circle holds every CCD. The circle is
+      centred on the raw file's `ra_center` and `dec_center`, which is the
+      telescope's pointing from the header, not an astrometric solution.
+      So the check must cover the pointing error too. Over many exposures
+      from 2012 to now, measure the distance from NOIRLab's `ra_center`
+      and `dec_center` to the farthest CCD corner given by NSC (whose
+      corners come from a WCS solution). Report the largest value, not the
+      typical one. If it comes near 1.1 degrees minus the 10 arcsec margin,
+      increase `FOV_RADIUS_DEG`. A corner outside the circle would reject
+      real data as NO_EXPOSURE (review of #122, 2026-12-14).
+- [ ] Show that the NOIRLab search misses no science exposure. The server
+      returns only rows with `obs_type` exactly `object` and with
+      `dateobs_center`, `ra_center` and `dec_center` set. A raw DECam
+      science exposure that fails one of these is never returned, so its
+      observations would get REJECT / NO_EXPOSURE, and the row checks
+      cannot see it. Count raw DECam files since 2012-09 with each of these
+      fields missing, and list every `obs_type` value with its count
+      (review of #122, 2026-12-14).
 - [ ] Check the NSC `instrument_name` and `telescope` values live, and add
-      a DECam condition to the NSC query. Today each row is checked by its
-      file name (`c4d_`). Data Lab was down when we tried on 2026-12-13.
+      a DECam condition to the NSC query, for example
+      `access_url LIKE '%siaRef=c4d_%'`. Today one Mosaic3 or 90Prime CCD
+      in the box makes the whole NSC query an API error (possible near Dec
+      +30). Each row is also checked by its file name (`c4d_`). Data Lab
+      was down when we tried on 2026-12-13.
+- [ ] Set the NSC `coverage_end` to the date of the last NSC DR2 exposure
+      (thought to be 2019-11-16), checked live. Then NSC is not asked about
+      later nights, where it cannot help (review of #122, 2026-12-14).
 - [ ] Check whether the NOIRLab archive lists exposures that are still in
       their proprietary period. If it hides them, a team's own observations
       would get REJECT / NO_EXPOSURE, so MPC processing must hold them back
       (rule 12). Review of #117, 2026-12-14.
-- [ ] Run the live tests (`-m live`) for all three sources.
+- [ ] Run the live tests (`-m integration`) for all three sources.
 - [ ] Write the validation record: the number of known-good observations
       tested; how many were wrongly rejected, and how many were
       UNVERIFIED; the distribution of time offsets; positions near CCD
@@ -107,6 +126,12 @@ DECam (W84), added by #122 (review, 2026-12-13):
       the load on each archive.
 - [ ] Run in shadow mode for a period: record the results, but do not act
       on them.
+- [ ] During shadow mode, ask all three sources about the same sample of
+      published observations, including times when NOIRLab answers. Count
+      how often they disagree on whether an exposure exists, on its
+      mid-time and on coverage. Look first at cases where NOIRLab would
+      reject an observation that NSC places on a CCD (review of #122,
+      2026-12-14).
 - [ ] Decide the two section 5 items that change how often W84 rejects:
       recent data (ingest lag), and exposures in their proprietary period.
 
@@ -153,7 +178,8 @@ NOIRLab Astro Data Archive and Data Lab:
       option: for recent observations, treat NO_EXPOSURE as "check again
       later". archcheck keeps no cache, so a later check asks again.
 - [ ] Decide whether exposures still in their proprietary period count as
-      existing (`release_date` is kept in `Exposure.extra`).
+      existing (`release_date` is kept in `Exposure.extra`). DECam data
+      usually become public 18 months (548 days) after they are taken.
 - [ ] Decide whether an adapter can say "answered, but incomplete" (a new
       error that gives UNVERIFIED), and whether the registry records each
       source's ingest lag, so that MPC processing can use it (review D1,
@@ -255,6 +281,14 @@ NOIRLab Astro Data Archive and Data Lab:
 
 ## Done
 
+- 2026-12-14: reviews of #122. NOIRLab allows 180 s for an answer and
+  exposures up to 1800 s, and its search is widened by 1 ms at each end, so
+  rounding cannot narrow it. A timeout is retried once, not three times. A
+  token is never sent over http as a query parameter either. SSOIS no
+  longer keeps an answer with a bad row. The live fixture test checks
+  which source decided and which exposure matched. The invented NOIRLab
+  cassette was replaced by real answers. A source is skipped for the rest
+  of a batch after a credential error or its second failure (#117).
 - 2026-12-13: reviews of #117 and #122. Rows for one exposure that
   disagree are an API error. A failed fallback query loses only its own
   positions. At most 200 fallback queries per batch. A fallback whose times

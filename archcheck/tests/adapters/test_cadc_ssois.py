@@ -107,6 +107,17 @@ def test_ssois_confirms_mid_time_while_official_down():
     assert r.match.offset_from_mid_s == pytest.approx(0.434684, abs=1e-3)
 
 
+def test_a_time_without_seconds_cannot_confirm():
+    # Review of #122 (PerezHz): astropy would read 08:08 as 08:08:00, and a
+    # report 12 s from the true mid-time would pass.
+    body = TSV.replace("2014-04-28 08:08:12", "2014-04-28 08:08", 1)
+    assert body != TSV
+    c, _ = checker([FakeResponse(200, raw_text=body)])
+    r = c.check_observation("W84", "2014-04-28T08:08:00.5", RA, DEC, now=NOW)
+    assert r.decision is Decision.UNVERIFIED
+    assert r.attempts[-1].outcome == "api_error"
+
+
 def test_ssois_miss_is_not_a_reject():
     c, _ = checker([FakeResponse(200, raw_text=EMPTY)])
     r = c.check_observation("W84", MID, RA, DEC, now=NOW)
@@ -143,6 +154,17 @@ def test_answer_for_a_position_is_reused_for_another_night():
     a.find_exposures("W84", next_night, POINT)
     again = a.find_exposures("W84", WINDOW, POINT)
     assert len(t.requests) == 1 and again == first
+
+
+def test_an_answer_with_a_bad_row_is_not_kept():
+    # Review of #122 (PerezHz): the rows are checked after the answer is
+    # cached, so a bad answer was reused for an hour.
+    bad = TSV.replace("CTIO-4m/DECam", "WISE", 1)
+    a, t = ssois(FakeResponse(200, raw_text=bad), FakeResponse(200, raw_text=TSV))
+    with pytest.raises(ArchiveAPIError):
+        a.find_exposures("W84", WINDOW, POINT)
+    assert a.find_exposures("W84", WINDOW, POINT)
+    assert len(t.requests) == 2
 
 
 def test_cached_answer_expires_and_errors_are_not_kept():

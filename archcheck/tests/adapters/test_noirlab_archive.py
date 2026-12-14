@@ -64,11 +64,12 @@ def test_request_is_bounded_and_uses_explicit_utc_mid_time_range():
     assert "dateobs_min" not in fields
     lo, hi = fields["dateobs_center"]
     assert lo.endswith("Z") and hi.endswith("Z")
-    assert parse_utc(lo[:-1]) == pytest.approx(WINDOW.start_mjd, abs=1e-8)
+    # The search holds the whole window, whichever way the times are rounded
+    # (review of #122, PerezHz).
     sent = a.query_window(WINDOW)  # the planned window, ended later
-    assert parse_utc(hi[:-1]) == pytest.approx(
-        sent.end_mjd + a.max_exptime_s / 2 / 86400, abs=1e-8
-    )
+    latest_mid = sent.end_mjd + a.max_exptime_s / 2 / 86400
+    assert 0 <= (WINDOW.start_mjd - parse_utc(lo[:-1])) * 86400 <= 0.002
+    assert 0 <= (parse_utc(hi[:-1]) - latest_mid) * 86400 <= 0.002
     assert fields["dec_center"][0] == pytest.approx(REGION.dec_deg - FOV_RADIUS_DEG)
     assert "ra_center" in fields
 
@@ -144,6 +145,13 @@ def test_a_row_with_a_bad_value_is_an_api_error(values):
     a, _ = adapter(FakeResponse(200, changed(**values)))
     with pytest.raises(ArchiveAPIError):
         a.find_exposures("W84", WINDOW, REGION)
+
+
+def test_the_longest_decam_exposures_are_accepted():
+    # Raw DECam science exposures of up to 1600 s exist (review of #122).
+    a, _ = adapter(FakeResponse(200, changed(exposure=1600.0)))
+    found = a.find_exposures("W84", WINDOW, REGION)
+    assert 1600.0 in [e.exptime_s for e in found]
 
 
 def test_the_two_names_of_a_field_must_agree():

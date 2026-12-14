@@ -71,7 +71,7 @@ class DatalabNscAdapter(ArchiveAdapter):
 
     max_rows_per_query: ClassVar[int] = 5_000
     max_region_deg: ClassVar[float] = 1.0
-    max_exptime_s: ClassVar[float] = 1200.0
+    max_exptime_s: ClassVar[float] = 1800.0  # the longest DECam exposures are 1600 s
     allowed_hosts: ClassVar[frozenset[str]] = frozenset({"datalab.noirlab.edu"})
 
     def build_query(self, window: TimeWindow, region: SkyRegion) -> str:

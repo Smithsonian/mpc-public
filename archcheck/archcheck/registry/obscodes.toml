@@ -49,7 +49,6 @@ status             = "testing"
 covers_all_telescopes = true
 coverage_start     = "2012-09-01"
 coverage_end       = "open"
-# DECam data usually become public 18 months (548 days) after they are taken.
 docs_url           = "https://astroarchive.noirlab.edu/api/docs/"
 contact            = "astroarchive@noirlab.edu"
 

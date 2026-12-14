@@ -12,12 +12,13 @@ there was nothing secret to remove:
 - `find_bad_query.json`: the HTTP 400 body the server returns for a range
   search on `dateobs_min`.
 
+- `find_long_exposure.json`: the same query for exposure
+  `c4d_190305_014045_ori` (200 s, near RA 129.8, Dec 31.5), recorded
+  2026-12-14. Its long exposure keeps a 37 s (TAI) or 69 s (TT) offset
+  inside the exposure.
+
 Synthetic, kept on purpose:
 
-- `find_two_exposures.json`: two invented exposures with the geometry that the
-  core policy tests in `tests/unit/test_api.py` need. Its shape follows the
-  live answers (bare and `file:` keys, `dateobs_min` typed `str` with a `Z`
-  suffix). But the pointings are invented.
 - `find_schema_changed.json`: a live-shaped answer with fields removed.
 
 What the live archive showed (2026-12-09):

@@ -81,8 +81,9 @@ def no_http() -> HttpClient:
 
 
 @pytest.fixture
-def ok_two() -> FakeResponse:
-    return FakeResponse(200, cassette("noirlab_archive", "find_two_exposures"))
+def ok_fixture() -> FakeResponse:
+    """A live NOIRLab answer: five exposures, one of them c4d_140428_080931_ori."""
+    return FakeResponse(200, cassette("noirlab_archive", "find_fixture_exposure"))
 
 
 @pytest.fixture

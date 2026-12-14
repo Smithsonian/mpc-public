@@ -110,7 +110,11 @@ class NoirlabArchiveAdapter(ArchiveAdapter):
     max_rows_per_query: ClassVar[int] = 5_000
     max_region_deg: ClassVar[float] = 6.0
     # The longest exposure that the planner and the mid-time search allow for.
-    max_exptime_s: ClassVar[float] = 1200.0
+    # The longest raw DECam science exposures are 1600 s (16 longer than
+    # 1200 s, 2013 to 2026; review of #122, 2026-12-14).
+    max_exptime_s: ClassVar[float] = 1800.0
+    # A first ("cold") query can take 60 s or more; repeated ones take < 1 s.
+    timeout_s: ClassVar[float] = 180.0
     allowed_hosts: ClassVar[frozenset[str]] = frozenset({"astroarchive.noirlab.edu"})
 
     def build_query(self, window: TimeWindow, region: SkyRegion) -> dict[str, Any]:
@@ -121,8 +125,12 @@ class NoirlabArchiveAdapter(ArchiveAdapter):
         # If an exposure starts in [start, end], its mid-time lies in
         # [start, end + exptime / 2]. Every timestamp ends in "Z", because
         # the archive reads a timestamp without a zone as UTC-7.
-        c0 = self.utc_isot(window.start_mjd) + "Z"
-        c1 = self.utc_isot(window.end_mjd + self.max_exptime_s / 2.0 / 86400.0) + "Z"
+        # The times are written to the millisecond. Widen each end by 1 ms so
+        # that the rounding can never make the search narrower.
+        pad = 0.001 / 86400.0
+        latest_mid = window.end_mjd + self.max_exptime_s / 2.0 / 86400.0
+        c0 = self.utc_isot(window.start_mjd - pad) + "Z"
+        c1 = self.utc_isot(latest_mid + pad) + "Z"
         box = radec_box(region, FOV_RADIUS_DEG)
         search: list[list[Any]] = [
             ["instrument", "decam"],

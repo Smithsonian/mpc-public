@@ -35,8 +35,23 @@ def test_persistent_5xx_raises_unavailable():
 
 def test_timeout_raises_unavailable():
     t = FakeTransport([requests.Timeout()], repeat_last=True)
-    with pytest.raises(SourceUnavailable):
+    with pytest.raises(SourceUnavailable, match="after 2 attempts"):
         make_client(t).request_json("GET", "https://x.example/a")
+    # A slow query is sent once more, not three more times (review of #122).
+    assert len(t.requests) == 2
+
+
+def test_a_timeout_then_an_answer_succeeds():
+    t = FakeTransport([requests.Timeout(), FakeResponse(200, {"ok": 1})])
+    assert make_client(t).request_json("GET", "https://x.example/a") == {"ok": 1}
+
+
+def test_each_adapter_sets_its_own_timeout():
+    from archcheck.adapters.cadc_ssois import CadcSsoisAdapter
+    from archcheck.adapters.noirlab_archive import NoirlabArchiveAdapter
+
+    assert NoirlabArchiveAdapter().http.timeout_s == 180.0
+    assert CadcSsoisAdapter().http.timeout_s == 60.0
 
 
 @pytest.mark.parametrize("code", [401, 403])
@@ -56,6 +71,15 @@ def test_other_4xx_and_bad_body_are_api_errors():
         make_client(FakeTransport([FakeResponse(200, raw_text="<html>")])).request_json(
             "GET", "https://x.example/a"
         )
+
+
+@pytest.mark.parametrize("name", ["Range", "range"])
+def test_206_is_accepted_for_a_range_request_in_any_case(name):
+    t = FakeTransport([FakeResponse(206, {"ok": 1})])
+    got = make_client(t).request_json(
+        "GET", "https://x.example/a", headers={name: "bytes=0-9"}
+    )
+    assert got == {"ok": 1}
 
 
 @pytest.mark.parametrize("code", [204, 206])
@@ -185,6 +209,16 @@ def test_token_is_never_sent_over_plain_http(header):
     client = make_client(transport)
     with pytest.raises(ArchiveAPIError):
         client.request_json("GET", "http://a.example/q", headers={header: "secret"})
+    assert transport.requests == []
+
+
+@pytest.mark.parametrize("param", ["token", "api_key"])
+def test_token_in_the_query_is_never_sent_over_plain_http(param):
+    transport = FakeTransport([FakeResponse(200, {})])
+    with pytest.raises(ArchiveAPIError):
+        make_client(transport).request_json(
+            "GET", "http://a.example/q", params={param: "secret"}
+        )
     assert transport.requests == []
 
 
