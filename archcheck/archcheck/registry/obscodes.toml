@@ -145,6 +145,8 @@ adapter            = "mast_tess"
 role               = "authoritative"
 priority           = 0
 status             = "testing"
+# C57 is TESS alone, so the archive holds every telescope under the code.
+covers_all_telescopes = true
 coverage_start     = "2018-07-25"
 coverage_end       = "open"
 docs_url           = "https://archive.stsci.edu/missions/tess/ffi/"
