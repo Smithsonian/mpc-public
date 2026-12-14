@@ -19,6 +19,7 @@ CASSETTES = Path(__file__).parent / "cassettes"
 ANSWER = (CASSETTES / "datalab_nsc" / "tap_fixture_227.525_-27.026.xml").read_text()
 BAD_COLUMN = (CASSETTES / "datalab_nsc" / "tap_bad_column.xml").read_text()
 DB_DOWN = (CASSETTES / "datalab_nsc" / "sia_nsc_dr2_db_error.xml").read_text()
+POOL_DOWN = (CASSETTES / "datalab_nsc" / "tap_pool_error.xml").read_text()
 SSOIS_EMPTY = (CASSETTES / "cadc_ssois" / "fixed_empty_10.0_85.0.tsv").read_text()
 RA, DEC = 227.5251615214173, -27.026013823449265
 # CCD 26 of c4d_140428_080931_ooi_VR_v1: DATE-OBS 2014-04-28T08:07:52.434684, 40 s
@@ -179,3 +180,28 @@ def test_wide_group_is_split_into_fallback_queries():
     res = c.check_tracklet(trk, now=NOW)
     assert len(t_fb.requests) == 3  # 2 degrees exceeds the 1-degree region limit
     assert res.observations[0].decision is Decision.PASS
+
+
+def test_live_connection_pool_outage_is_source_unavailable():
+    # Recorded live from Data Lab TAP on 2026-12-13: "Could not get JDBC
+    # Connection ... pool error Timeout waiting for idle object".
+    a, _ = nsc(FakeResponse(200, raw_text=POOL_DOWN))
+    with pytest.raises(SourceUnavailable, match="JDBC"):
+        a.find_exposures("W84", WINDOW, POINT)
+
+
+@pytest.mark.parametrize("prefix", ["k4m_", "ksb_"], ids=["Mosaic3", "90Prime"])
+def test_a_row_from_another_camera_is_refused(prefix):
+    # NSC DR2 also holds Mosaic3 and 90Prime images. They must not confirm W84.
+    body = ANSWER.replace("c4d_140428_080931", prefix + "140428_080931")
+    assert body != ANSWER
+    a, _ = nsc(FakeResponse(200, raw_text=body))
+    with pytest.raises(ArchiveAPIError, match="not a DECam image"):
+        a.find_exposures("W84", WINDOW, POINT)
+
+
+def test_ccd_footprints_have_detector_coverage():
+    a, _ = nsc(ok())
+    assert {e.coverage_level for e in a.find_exposures("W84", WINDOW, POINT)} == {
+        "detector"
+    }

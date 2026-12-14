@@ -58,6 +58,15 @@ def test_other_4xx_and_bad_body_are_api_errors():
         )
 
 
+@pytest.mark.parametrize("code", [204, 206])
+def test_a_2xx_answer_other_than_200_is_an_api_error(code):
+    # A partial answer looks complete, and missing rows would reject data.
+    with pytest.raises(ArchiveAPIError, match=f"HTTP {code}"):
+        make_client(FakeTransport([FakeResponse(code, {})])).request_json(
+            "GET", "https://x.example/a"
+        )
+
+
 def test_user_agent_and_timeout_sent():
     t = FakeTransport([FakeResponse(200, {})])
     make_client(t).request_json("GET", "https://x.example/a")

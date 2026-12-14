@@ -37,7 +37,13 @@ from archcheck.adapters.base import (
 Row = dict[str, Any]
 # Words in a failed query's message that mean the service's database is down
 # or full, not that the query was wrong. Both were seen live from Data Lab.
-UNAVAILABLE_MESSAGES = ("connect to database", "too many clients")
+# Messages that mean the service's database is down or overloaded for now.
+# "could not get jdbc connection": Data Lab, recorded 2026-12-13.
+UNAVAILABLE_MESSAGES = (
+    "connect to database",
+    "too many clients",
+    "could not get jdbc connection",
+)
 
 
 def tap_query(

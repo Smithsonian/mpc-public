@@ -28,6 +28,10 @@ Conventions (checked live on 2026-12-09, see the cassette README):
 * ``ra1, dec1 ... ra4, dec4`` are the CCD's corners in order. They are the
   footprint of each CCD.
 * ``access_url`` is a cutout URL for that CCD, kept for a later signal check.
+* NSC DR2 also holds images from other cameras: Mosaic3 on the KPNO Mayall
+  4-m and 90Prime on the Bok 2.3-m. Their file names start with ``k4m_`` and
+  ``ksb_``. DECam file names start with ``c4d_``. A row for another camera
+  could falsely confirm a W84 observation, so it is refused.
 * Errors come back as HTTP 200 with a VOTable whose QUERY_STATUS is ERROR,
   even when CSV was asked for.
 """
@@ -51,6 +55,8 @@ TAP_URL = "https://datalab.noirlab.edu/tap/sync"
 TABLE = "ivoa_nsc_dr2.siav1"
 # Distance from a CCD centre to its corners, with room to spare.
 CCD_REACH_DEG = 0.2  # > DECam CCD half-diagonal (0.167 deg)
+# DECam file names start with this (CTIO 4-m, DECam).
+DECAM_PREFIX = "c4d_"
 CORNERS = ("ra1", "dec1", "ra2", "dec2", "ra3", "dec3", "ra4", "dec4")
 COLUMNS = ("access_url", "s_ra", "s_dec", *CORNERS, "date_obs", "exptime", "prodtype")
 
@@ -115,11 +121,14 @@ class DatalabNscAdapter(ArchiveAdapter):
             ) from exc
         ref = url.split("siaRef=", 1)[-1].split("&", 1)[0]
         extn = url.split("extn=", 1)[1].split("&", 1)[0] if "extn=" in url else None
+        if not ref.startswith(DECAM_PREFIX):
+            raise ArchiveAPIError(f"NSC row is not a DECam image: {ref[:120]}")
         return self.exposure(
             exposure_id=ref.split(".fits", 1)[0],
             ccd=extn,
             time_native=row["date_obs"],
             exptime_s=exptime,
             footprint=corners_to_footprint(corners),
+            coverage_level="detector",
             extra={"cutout_url": url, "image_url": url.split("&POS=", 1)[0]},
         )

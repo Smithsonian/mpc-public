@@ -19,6 +19,10 @@ moved to pyvo. The rows did not change.
   outage that afternoon (QUERY_STATUS ERROR, "Cannot connect to database"). The
   tests use it for the same failure through TAP, because TAP uses the same
   error format.
+- `tap_pool_error.xml`: recorded from TAP on 2026-12-13, during another
+  outage. QUERY_STATUS ERROR, "CannotGetJdbcConnectionException: Could not
+  get JDBC Connection ... pool error Timeout waiting for idle object". The
+  query was a count of `instrument_name` and `telescope` for one night.
 
 What the live services showed (2026-12-09):
 

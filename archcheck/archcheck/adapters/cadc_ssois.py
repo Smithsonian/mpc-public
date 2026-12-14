@@ -22,8 +22,10 @@ Conventions (checked live on 2026-12-09, see the cassette README):
   COSMOS gives ~25,000 rows (6.8 MB).
 * ``Date/Time`` is the exposure MID-time in UTC, truncated to whole seconds.
   For example, a mid-time of 07:58:24.506 is given as 07:58:24. The adapter
-  declares MID / UTC. Because of the truncation, a confirmation can be lost at
-  the 1 s time tolerance. It can never cause a rejection.
+  declares MID / UTC, and ``time_resolution_s = 1``. So the core confirms only
+  if the reported time matches every true mid-time from 07:58:24.0 to
+  07:58:25.0. A confirmation can be lost. A wrong time can never be
+  confirmed, and SSOIS can never cause a rejection.
 * ``Exptime`` is in seconds. For DECam, ``Image`` is "<file name> <md5>" and
   ``Datalink`` points back to the NOIRLab archive.
 * SSOIS tests containment itself and gives no footprint. So each image is
@@ -34,6 +36,8 @@ Conventions (checked live on 2026-12-09, see the cassette README):
   can only confirm the position that SSOIS says it contains, and not a nearby
   position through the core's edge margin. This circle is a work-around: see
   TODO.md, "separate records for each kind of archive answer" (review D11).
+  The coverage level is ``field``: SSOIS gives no sign that it tests the
+  position against each CCD rather than the whole field.
 * An empty answer is only the header line. A malformed request gets an empty
   body.
 
@@ -158,6 +162,8 @@ class CadcSsoisAdapter(ArchiveAdapter):
             exposure_id=fname.split(".fits", 1)[0],
             time_native=row["Date/Time"].replace(" ", "T"),
             exptime_s=exptime,
+            time_resolution_s=1.0,
+            coverage_level="field",
             # A work-around for a footprint SSOIS does not give (module docstring).
             footprint=Footprint(
                 kind="circle", center=(region.ra_deg, region.dec_deg), radius_deg=0.0

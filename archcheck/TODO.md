@@ -10,7 +10,7 @@ This is the working list of loose ends. Keep it short and current:
 - Do not put secrets, personal details or private links here. The code is
   public.
 
-Last reviewed: 2026-12-12.
+Last reviewed: 2026-12-13.
 
 ## 1. Now: get the branches merged
 
@@ -85,6 +85,27 @@ the next changes to `main`.
 
 ## 2. Before each testing source becomes active
 
+DECam (W84), added by #122 (review, 2026-12-13):
+
+- [ ] Show that the 1.1-degree circle holds every CCD. For one or more
+      exposures, get the corners of all 62 CCDs from NSC TAP, and compare
+      them with NOIRLab's `ra_center` and `dec_center`. A corner outside
+      the circle (plus the 10 arcsec margin) would reject real data as
+      NO_EXPOSURE.
+- [ ] Check the NSC `instrument_name` and `telescope` values live, and add
+      a DECam condition to the NSC query. Today each row is checked by its
+      file name (`c4d_`). Data Lab was down when we tried on 2026-12-13.
+- [ ] Run the live tests (`-m live`) for all three sources.
+- [ ] Write the validation record: the number of known-good observations
+      tested; how many were wrongly rejected, and how many were
+      UNVERIFIED; the distribution of time offsets; positions near CCD
+      edges and in chip gaps; behaviour during outages; ingest delay; and
+      the load on each archive.
+- [ ] Run in shadow mode for a period: record the results, but do not act
+      on them.
+- [ ] Decide the two section 5 items that change how often W84 rejects:
+      recent data (ingest lag), and exposures in their proprietary period.
+
 CFHT MegaCam (568) is added by #118.
 
 Rubin DP2 and PPDB (X05) are added by #119.
@@ -110,11 +131,11 @@ NOIRLab Astro Data Archive and Data Lab:
 
 - [ ] **NOIRLab regions that cross RA 0/360 have no RA limit** in the query.
       They are still bounded by time, Dec and the row limit.
-- [ ] **NOIRLab's own row limit is not known.** archcheck sends
-      `limit=5000` and treats a full answer as cut off. If the service also
-      stops at a lower limit of its own, a cut-off answer would look
-      complete (`AGENTS.md` rule 7). Test it with one large live query
-      (review, 2026-12-12).
+- [ ] **NOIRLab's own row limit.** archcheck sends `limit=5000`, reads the
+      limit that the answer states (`PARAMETERS.limit`), and treats an
+      answer that reaches either one as cut off. Check with one large live
+      query that the service has no other, hidden limit (review,
+      2026-12-12).
 
 ## 5. Decisions for the MPC
 
@@ -226,6 +247,15 @@ NOIRLab Astro Data Archive and Data Lab:
 
 ## Done
 
+- 2026-12-13: reviews of #117 and #122. Rows for one exposure that
+  disagree are an API error. A failed fallback query loses only its own
+  positions. At most 200 fallback queries per batch. A fallback whose times
+  are cut (SSOIS: whole seconds) confirms only if every possible true time
+  matches. `coverage_level` (field or detector) in each result. Polygons
+  with a repeated corner are refused. Any 2xx answer other than 200 is an
+  API error. NOIRLab rows are checked strictly, and the answer must state
+  its row limit. NSC rows must be DECam images. The Data Lab "could not get
+  JDBC connection" error is SourceUnavailable.
 - 2026-12-12: third review of #117. An answer for one sub-region is
   evidence only for that sub-region's observations (N1). A time difference
   equal to the tolerance always passes, with a 10 microsecond guard (N2,

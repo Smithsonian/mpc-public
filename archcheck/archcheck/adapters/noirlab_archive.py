@@ -36,10 +36,23 @@ Two unusual server behaviours shape the query. Both were found live on
 The query asks for raw object exposures in that window. The pointing must lie
 within the region, made larger by the field radius. So the query returns
 every exposure whose field could touch the region.
+
+This is the authoritative source, so its answer can reject. So the adapter
+checks the answer strictly, and any doubt is an ArchiveAPIError:
+
+* The answer must state its row limit (``PARAMETERS.limit``). An answer that
+  reaches that limit, or our own, is cut off (``ResultTruncated``).
+* Each field comes twice, as ``name`` and ``file:name``. The two must agree.
+* Each row must be a raw DECam object exposure. The start must be a full UTC
+  timestamp: astropy reads a date alone as midnight, which would move the
+  exposure out of the window. The exposure time must be a number from 0 to
+  ``max_exptime_s``. RA and Dec must be in range.
 """
 
 from __future__ import annotations
 
+import math
+import re
 from pathlib import PurePosixPath
 from typing import Any, ClassVar
 
@@ -48,6 +61,7 @@ from archcheck.adapters.base import (
     ArchiveAPIError,
     Exposure,
     Footprint,
+    ResultTruncated,
     SkyRegion,
     TimeWindow,
     radec_box,
@@ -56,7 +70,20 @@ from archcheck.adapters.base import (
 BASE_URL = "https://astroarchive.noirlab.edu"
 FIND_PATH = "/api/adv_search/find/"
 FOV_RADIUS_DEG = 1.1
-NEEDED = ("dateobs_min", "exposure", "ra_center", "dec_center", "archive_filename")
+NEEDED = (
+    "dateobs_min",
+    "exposure",
+    "ra_center",
+    "dec_center",
+    "archive_filename",
+    "instrument",
+    "proc_type",
+    "obs_type",
+)
+# The values that the query asks for. A row with other values is refused.
+EXPECTED = {"instrument": "decam", "proc_type": "raw", "obs_type": "object"}
+# A full UTC timestamp, as the archive writes it: 2014-04-28T07:58:04.506088Z
+FULL_TIMESTAMP = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|\+00:00)")
 OUTFIELDS = [
     "md5sum",
     "archive_filename",
@@ -120,7 +147,11 @@ class NoirlabArchiveAdapter(ArchiveAdapter):
         data = self.http.request_json(
             "POST", BASE_URL + FIND_PATH, params=params, json_body=body
         )
-        return _rows(data)
+        rows, limit = _rows(data)
+        if len(rows) >= limit:
+            # The base class checks our own limit. The server may use a lower one.
+            raise ResultTruncated(f"NOIRLab answer reached its row limit of {limit}")
+        return rows
 
     def _exposure(
         self, row: dict[str, Any], obscode: str, region: SkyRegion
@@ -129,19 +160,36 @@ class NoirlabArchiveAdapter(ArchiveAdapter):
         exptime = row.get("exposure")
         ra, dec = row.get("ra_center"), row.get("dec_center")
         fname = row.get("archive_filename") or ""
+        md5 = row.get("md5sum")
         if start is None or exptime is None or ra is None or dec is None or not fname:
             # Never drop a row without telling anyone. A dropped exposure could
             # reject real data.
             raise ArchiveAPIError(
-                f"row missing time, exposure, pointing or filename: {row.get('md5sum')}"
+                f"row missing time, exposure, pointing or filename: {md5}"
             )
+        for field, value in EXPECTED.items():
+            if row.get(field) != value:
+                raise ArchiveAPIError(
+                    f"row {md5} has {field} {row.get(field)!r}, not {value!r}"
+                )
+        if not isinstance(start, str) or not FULL_TIMESTAMP.fullmatch(start):
+            raise ArchiveAPIError(
+                f"row {md5} has a start time that is not a full UTC timestamp: {start!r}"
+            )
+        if not _number(exptime) or not 0.0 <= exptime <= self.max_exptime_s:
+            raise ArchiveAPIError(f"row {md5} has a bad exposure time: {exptime!r}")
+        if not (
+            _number(ra) and _number(dec) and 0.0 <= ra < 360.0 and -90.0 <= dec <= 90.0
+        ):
+            raise ArchiveAPIError(f"row {md5} has a bad pointing: {ra!r}, {dec!r}")
         return self.exposure(
             exposure_id=PurePosixPath(str(fname)).name.split(".fits")[0],
-            time_native=str(start).removesuffix("Z").removesuffix("+00:00"),
+            time_native=start.removesuffix("Z").removesuffix("+00:00"),
             exptime_s=float(exptime),
             footprint=Footprint(
                 kind="circle", center=(float(ra), float(dec)), radius_deg=FOV_RADIUS_DEG
             ),
+            coverage_level="field",
             extra={
                 "md5sum": row.get("md5sum"),
                 "archive_filename": fname,
@@ -152,11 +200,20 @@ class NoirlabArchiveAdapter(ArchiveAdapter):
         )
 
 
-def _rows(data: Any) -> list[dict[str, Any]]:
-    """Check the response shape.
+def _number(value: Any) -> bool:
+    """True for a finite int or float. A bool is not a number here."""
+    return (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and math.isfinite(value)
+    )
 
-    The response must be a list. Its first item holds HEADER. Then there is one
-    dict per row.
+
+def _rows(data: Any) -> tuple[list[dict[str, Any]], int]:
+    """Check the response shape. Return the rows and the server's row limit.
+
+    The response must be a list. Its first item holds HEADER and PARAMETERS.
+    Then there is one dict per row.
     """
     if (
         not isinstance(data, list)
@@ -171,9 +228,23 @@ def _rows(data: Any) -> list[dict[str, Any]]:
         raise ArchiveAPIError(
             f"response lacks fields {missing}; schema may have changed"
         )
+    params = data[0].get("PARAMETERS")
+    limit = params.get("limit") if isinstance(params, dict) else None
+    if not isinstance(limit, int) or isinstance(limit, bool) or limit <= 0:
+        raise ArchiveAPIError(
+            "the answer does not state its row limit, so it may be incomplete"
+        )
     rows = []
     for raw in data[1:]:
         if not isinstance(raw, dict):
             raise ArchiveAPIError("row is not an object")
-        rows.append({k.split(":", 1)[-1]: v for k, v in raw.items()})
-    return rows
+        row: dict[str, Any] = {}
+        for k, v in raw.items():
+            name = k.split(":", 1)[-1]
+            if name in row and row[name] != v:
+                raise ArchiveAPIError(
+                    f"row {raw.get('md5sum')}: {name} and file:{name} disagree"
+                )
+            row[name] = v
+        rows.append(row)
+    return rows, limit

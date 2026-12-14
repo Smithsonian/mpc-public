@@ -20,7 +20,7 @@ from conftest import (
 )
 
 from archcheck import Checker, Decision, Reason, make_tracklet
-from archcheck.adapters.noirlab_archive import NoirlabArchiveAdapter
+from archcheck.adapters.noirlab_archive import NEEDED, NoirlabArchiveAdapter
 from archcheck.models import ObservationResult
 from archcheck.registry import Registry
 
@@ -212,11 +212,9 @@ def test_bulk_batch_costs_one_call(ok_two):
 
 def full_answer():
     """A NOIRLab answer that fills the 5,000-row limit."""
-    header = dict.fromkeys(
-        ("dateobs_min", "exposure", "ra_center", "dec_center", "archive_filename"),
-        "str",
-    )
-    return FakeResponse(200, [{"HEADER": header}] + [{}] * 5000)
+    header = dict.fromkeys(NEEDED, "str")
+    first = {"PARAMETERS": {"limit": 5000}, "HEADER": header}
+    return FakeResponse(200, [first] + [{}] * 5000)
 
 
 def test_empty_answer_is_not_reused_for_a_later_check(ok_empty, ok_two):
