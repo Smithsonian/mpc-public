@@ -286,7 +286,10 @@ def test_one_timeout_fails_only_its_own_group():
     # UNVERIFIED.
     everywhere = CHIP_EXPOSURE.model_copy(
         update={
-            "footprint": Footprint(kind="circle", center=(0.0, 0.0), radius_deg=180.0)
+            "coverage": Coverage(
+                kind="area",
+                footprint=Footprint(kind="circle", center=(0.0, 0.0), radius_deg=180.0),
+            )
         }
     )
     archive = OneTimeout("archive", [everywhere], obscodes=(CODE,))
