@@ -57,6 +57,7 @@ class Settings:
     retry_after_hours: float = 6.0
     night_gap_hours: float = 4.0
     max_split_depth: int = 6
+    max_fallback_calls: int = 200
 
     def __post_init__(self) -> None:
         """Refuse values that would make the checks wrong (for example a negative tolerance)."""
@@ -71,3 +72,5 @@ class Settings:
                 raise ValueError(f"Settings.{name} must be a number >= 0, not {value}")
         if self.max_split_depth < 0:
             raise ValueError("Settings.max_split_depth must be >= 0")
+        if self.max_fallback_calls < 0:
+            raise ValueError("Settings.max_fallback_calls must be >= 0")

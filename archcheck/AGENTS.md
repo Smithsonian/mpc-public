@@ -33,7 +33,10 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy archcheck
 1. Adapters report. The core decides. Never return verdicts or booleans that mean "found". Never import `archcheck.verdicts`.
 2. Never convert exposure times in an adapter. Declare `time_scale`, `time_convention` and `time_format`, and
    build each Exposure with `self.exposure(...)`, which copies them in. Return the native time value.
-   Adapters never import `astropy.time` or `archcheck.timing`.
+   Adapters never import `astropy.time` or `archcheck.timing`. If the archive cuts its times (for example
+   to whole seconds), set `time_resolution_s`. Only a fallback may do this. Set `coverage_level="detector"`
+   when the footprint is one CCD, or when the archive itself confirms that the image holds the position.
+   Leave the default `"field"` for a whole field of view.
 3. Return every row that meets the window and region: every exposure that starts in the window and whose
    footprint comes within `region.radius_deg` of the region's centre. Do not filter for a "best match". Do
    not apply tolerances. (The core has already padded the region by the edge margin.)
@@ -58,8 +61,10 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy archcheck
   registry change MPC policy, because they can change a decision. Keep these changes small, test them, and
   say so in the commit message.
 - A bug or an outage must never give REJECT. It gives UNVERIFIED.
-- An observation gets the same decision when it is checked alone, in a batch, and in any order. Tests:
-  `tests/unit/test_review_round2.py`.
+- A REJECT needs a successful, complete answer from the official archive, with usable rows and exact
+  times. Any doubt about the answer gives UNVERIFIED.
+- An observation gets the same decision when it is checked alone, in a batch, and in any order, and
+  whatever the order of the archive's rows. Tests: `tests/unit/test_checker.py`.
 - An archive's answer for one position is never used as evidence for another position, unless the answer
   gives a footprint that covers both.
 - Keep the MPC-internal runbook and any secrets out of this repository.

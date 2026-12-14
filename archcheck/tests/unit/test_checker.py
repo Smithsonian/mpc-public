@@ -14,7 +14,12 @@ import pytest
 from conftest import FakeArchive, RegionArchive, mid_exposure, no_http
 
 from archcheck import Checker, Decision, Reason, make_tracklet
-from archcheck.adapters.base import ArchiveAdapter, CredentialError, SourceUnavailable
+from archcheck.adapters.base import (
+    ArchiveAdapter,
+    ArchiveAPIError,
+    CredentialError,
+    SourceUnavailable,
+)
 from archcheck.config import Settings
 from archcheck.footprint import angular_separation_deg
 from archcheck.models import Exposure, Footprint
@@ -179,6 +184,35 @@ def test_recorded_match_does_not_depend_on_archive_row_order():
     assert len(recorded) == 1
 
 
+@pytest.mark.parametrize(
+    "field",
+    [
+        {"time_native": "2017-08-16T09:58:45.000"},
+        {"exptime_s": 60.0},
+        {"footprint": Footprint(kind="circle", center=(200.0, 10.0), radius_deg=1.0)},
+    ],
+    ids=["time", "exposure time", "footprint"],
+)
+@pytest.mark.parametrize("order", [1, -1], ids=["good row first", "bad row first"])
+def test_rows_for_one_exposure_that_disagree_are_an_api_error(field, order):
+    # Keeping the first row would make the decision depend on the row order:
+    # PASS one way round, REJECT the other.
+    good = mid_exposure("archive", MID, CENTER, eid="e1")
+    bad = good.model_copy(update=field)
+    res = one_archive([good, bad][::order]).check_observation(
+        CODE, MID, *INSIDE, now=NOW
+    )
+    assert (res.decision, res.reason) == (Decision.UNVERIFIED, Reason.API_ERROR)
+
+
+def test_identical_repeated_rows_are_merged():
+    row = mid_exposure("archive", MID, CENTER, eid="e1")
+    copy = row.model_copy(update={"extra": {"note": "extra fields may differ"}})
+    res = one_archive([row, copy]).check_observation(CODE, MID, *INSIDE, now=NOW)
+    assert (res.decision, res.reason) == (Decision.PASS, Reason.MID_MATCH)
+    assert res.attempts[0].n_exposures == 1
+
+
 # ---------------------------------------------------------------- outages and fallbacks
 
 
@@ -298,6 +332,112 @@ def test_point_evidence_is_used_only_for_its_own_position(
     assert [t.observations[0].decision for t in batch.tracklets] == expected
 
 
+class FlakyPointLookup(PointLookup):
+    """A PointLookup that raises ``error`` for the position ``bad``."""
+
+    def __init__(self, contained, bad, error):
+        super().__init__(contained)
+        self.bad = bad
+        self.error = error
+        self.calls = 0
+
+    def _query(self, obscode, window, region):
+        self.calls += 1
+        if angular_separation_deg(region.ra_deg, region.dec_deg, *self.bad) < 1e-7:
+            raise self.error
+        return super()._query(obscode, window, region)
+
+
+SECOND = (INSIDE[0], INSIDE[1] + 36.0 * ARCSEC)
+FAR = (100.0, 40.0)
+
+
+def check_positions(fallback, positions, settings=None):
+    down = failing("archive", SourceUnavailable("503"))
+    c = Checker(
+        registry=WITH_FALLBACK,
+        adapters={"archive": down, "fallback": fallback},
+        settings=settings,
+    )
+    tracklets = [
+        make_tracklet(CODE, [MID], [ra], [dec], tracklet_id=f"t{i}")
+        for i, (ra, dec) in enumerate(positions)
+    ]
+    return [t.observations[0] for t in c.check_batch(tracklets, now=NOW).tracklets]
+
+
+def test_a_failed_position_query_keeps_the_other_positions_answers():
+    fallback = FlakyPointLookup(
+        [INSIDE, SECOND], bad=SECOND, error=ArchiveAPIError("bad answer")
+    )
+    first, second = check_positions(fallback, [INSIDE, SECOND])
+    assert (first.decision, first.decided_by) == (Decision.PASS, "fallback")
+    assert (second.decision, second.reason) == (Decision.UNVERIFIED, Reason.SOURCE_DOWN)
+    attempt = first.attempts[1]
+    assert attempt.outcome == "answered"
+    assert "1 of 2 sub-region queries got no answer" in attempt.detail
+
+
+def test_a_fallback_that_goes_down_part_way_is_not_asked_again():
+    fallback = FlakyPointLookup(
+        [INSIDE, SECOND, FAR], bad=SECOND, error=SourceUnavailable("503")
+    )
+    results = check_positions(fallback, [INSIDE, SECOND, FAR])
+    assert results[1].decision is Decision.UNVERIFIED
+    assert results[2].decision is Decision.UNVERIFIED  # a later group: not asked
+    assert results[2].attempts[1].outcome == "unavailable"
+    assert fallback.calls <= 2
+
+
+def test_every_position_query_failing_fails_the_whole_answer():
+    fallback = FlakyPointLookup([INSIDE], bad=INSIDE, error=ArchiveAPIError("bad"))
+    (res,) = check_positions(fallback, [INSIDE])
+    assert res.decision is Decision.UNVERIFIED
+    assert res.attempts[1].outcome == "api_error"
+
+
+def test_fallback_queries_stop_at_the_batch_limit():
+    # Five groups, and the fallback could confirm each one. With a limit of
+    # 2 queries, only two are asked. The rest stay UNVERIFIED, with no query.
+    fallback = RegionArchive(
+        "fallback",
+        [
+            mid_exposure("fallback", MID, (ra, 10.0), eid=f"e{ra}")
+            for ra in (10.0, 80.0, 150.0, 220.0, 290.0)
+        ],
+        obscodes=(CODE,),
+    )
+    down = failing("archive", SourceUnavailable("503"))
+    c = Checker(
+        registry=WITH_FALLBACK,
+        adapters={"archive": down, "fallback": fallback},
+        settings=Settings(max_fallback_calls=2),
+    )
+    batch = c.check_batch(five_fields(), now=NOW)
+    results = [t.observations[0] for t in batch.tracklets]
+    assert fallback.calls == 2
+    assert [r.decision for r in results].count(Decision.PASS) == 2
+    skipped = [r for r in results if r.decision is Decision.UNVERIFIED]
+    assert len(skipped) == 3
+    for r in skipped:
+        assert r.reason is Reason.SOURCE_DOWN
+        assert r.attempts[1].outcome == "skipped"
+        assert "limit of queries" in r.attempts[1].detail
+
+
+def test_the_fallback_limit_does_not_apply_to_the_official_archive():
+    archive = FakeArchive(
+        "archive", [mid_exposure("archive", MID, CENTER)], obscodes=(CODE,)
+    )
+    c = Checker(
+        registry=REGISTRY,
+        adapters={"archive": archive},
+        settings=Settings(max_fallback_calls=0),
+    )
+    c.check_batch(five_fields(), now=NOW)
+    assert archive.calls == 5
+
+
 def test_unverified_wins_over_not_checkable_in_a_tracklet():
     # 2010 is before the coverage starts (NOT_CHECKABLE). 2017 is checked,
     # but the archive is down (UNVERIFIED). The tracklet must be retried.
@@ -354,6 +494,42 @@ def test_impossible_archive_time_is_an_api_error(time):
     assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.API_ERROR)
 
 
+@pytest.mark.parametrize(
+    ("reported", "expected"),
+    [
+        ("2017-08-16T09:58:42.300", Decision.PASS),
+        ("2017-08-16T09:58:41.100", Decision.UNVERIFIED),
+    ],
+    ids=["matches every possible true time", "matches only some true times"],
+)
+def test_a_fallback_time_cut_to_whole_seconds_confirms_only_when_certain(
+    reported, expected
+):
+    # The fallback says 09:58:42, so the true mid-time is from 09:58:42.0 to
+    # 09:58:43.0. 41.1 is 0.9 s before 42.0 but up to 1.9 s before the true
+    # mid-time, so it must not be confirmed. (Seen with SSOIS and the DECam
+    # exposure c4d_140428_080931_ori.)
+    cut = mid_exposure("fallback", MID, CENTER).model_copy(
+        update={"time_resolution_s": 1.0}
+    )
+    fallback = FakeArchive("fallback", [cut], obscodes=(CODE,))
+    down = failing("archive", SourceUnavailable("503"))
+    c = Checker(
+        registry=WITH_FALLBACK, adapters={"archive": down, "fallback": fallback}
+    )
+    res = c.check_observation(CODE, reported, *INSIDE, now=NOW)
+    assert res.decision is expected
+
+
+def test_an_official_archive_must_give_exact_times():
+    cut = mid_exposure("archive", MID, CENTER).model_copy(
+        update={"time_resolution_s": 1.0}
+    )
+    res = one_archive([cut]).check_observation(CODE, MID, *INSIDE, now=NOW)
+    assert (res.decision, res.reason) == (Decision.UNVERIFIED, Reason.API_ERROR)
+    assert "exact times" in res.attempts[0].detail
+
+
 # ---------------------------------------------------------------- results and errors
 
 
@@ -366,6 +542,16 @@ def test_result_records_position_tolerances_window_and_region():
     assert r.query_window.start_mjd < r.mjd_utc < r.query_window.end_mjd
     assert (r.query_region.ra_deg, r.query_region.dec_deg) == pytest.approx(INSIDE)
     assert r.query_region.radius_deg >= r.edge_margin_deg
+
+
+@pytest.mark.parametrize("level", ["field", "detector"])
+def test_result_records_the_coverage_level_of_the_match(level):
+    exposure = mid_exposure("archive", MID, CENTER).model_copy(
+        update={"coverage_level": level}
+    )
+    c = one_archive([exposure])
+    assert c.check_observation(CODE, MID, *INSIDE, now=NOW).coverage_level == level
+    assert c.check_observation(CODE, MID, 200.0, 10.0, now=NOW).coverage_level is None
 
 
 def test_obscode_the_adapter_does_not_serve_is_refused_at_start():

@@ -18,19 +18,27 @@ Questions 1 and 2 are Part A. Question 3 is Part B. This version answers
 Part A only. A PASS from Part A shows that a matching exposure exists. It
 does not show that the object was detected.
 
-### What is in scope in this phase
+### What is built, and what is only planned
 
-archcheck checks measurements made on one exposure, where the source can be
-seen in that exposure.
+| Capability | Status |
+| --- | --- |
+| Exposure exists at the reported mid-time (question 1) | Built |
+| Exposure covers the position: the whole field of view | Built |
+| Exposure covers the position: one CCD (detector) | Built in the core. Some adapters give CCD footprints |
+| Signal at the position (question 3) | Planned (Part B) |
+| Stacked and trailed observations | Planned |
 
-- **Stacked and trailed data are not checked yet.** The submitter must label
-  such data. An observation that is labelled as stacked or as trailed gets
-  NOT_CHECKABLE. Data without a label are checked like any other
-  observation, and can be rejected.
-- **A source that is too faint is rejected.** If the signal check finds no
-  source, by a criterion that is written in the code and listed here, the
-  result is REJECT. No criterion is defined yet, because no signal check is
-  in this version.
+The planned policy for the planned parts is below. None of it is in the code
+yet.
+
+- **Stacked and trailed data.** archcheck checks measurements made on one
+  exposure, where the source can be seen in that exposure. The submitter
+  will label stacked or trailed data, and a labelled observation will get
+  NOT_CHECKABLE. Today an `Observation` has no such label, so every
+  observation is checked like any other, and can be rejected.
+- **A source that is too faint.** If the signal check finds no source, by a
+  criterion that is written in the code and listed here, the result will be
+  REJECT. No criterion is defined yet.
 
 ### How the questions can be answered
 
@@ -95,15 +103,24 @@ code that applies them is `archcheck/verdicts.py`.
 2. **Only the official archive rejects.** The official (authoritative)
    archive is the primary archive that holds the data. If it answers and has
    no matching exposure, the result is REJECT. There is no allowance for
-   ingest lag (the delay before new data appear in the archive).
+   ingest lag (the delay before new data appear in the archive). A REJECT
+   needs an answer that is complete, has only usable rows, and gives exact
+   times. Any doubt about the answer gives UNVERIFIED instead (rule 3).
 3. **Outages never reject.** UNVERIFIED is used only when the official
-   archive cannot be asked, or the adapter fails in any way, including a bad
-   row in an answer. The result carries a retry-after time. A source that is
+   archive cannot be asked, or the adapter fails in any way. This includes a
+   bad row in an answer, and two rows for the same exposure and CCD that
+   disagree on its time, exposure time or footprint. The result carries a
+   retry-after time. A source that is
    down, or that refuses the credential, is not asked again in the same
    batch.
 4. **Fallbacks only confirm.** A fallback is a copy or an index made from the
    archive. It is asked only while the official archive cannot be asked. A
    MID match from it gives PASS. If it finds nothing, that proves nothing.
+   Some fallbacks cut their times, for example to whole seconds
+   (`Exposure.time_resolution_s`). Such a fallback confirms only if the
+   reported time matches every possible true mid-time. When a fallback is
+   asked once per position, a failed query loses only that position's
+   evidence.
 5. **NOT_CHECKABLE is never a rejection.** It means no active official
    archive covers the obscode and date.
 6. **Times are the UTC mid-time of the exposure.** All time conversion is in
@@ -114,13 +131,18 @@ code that applies them is `archcheck/verdicts.py`.
 7. **Edge margin.** A position within 10 arcsec of a footprint edge counts as
    covered (`Settings.edge_margin_deg`). The query region is padded by the
    same margin, so the archive also returns such exposures. Footprints that
-   cannot be used (for example with crossing edges, or wider than 10 degrees)
-   are refused, which gives UNVERIFIED.
+   cannot be used (for example with crossing edges, two corners less than 1
+   arcsec apart, or wider than 10 degrees) are refused, which gives
+   UNVERIFIED. Each result records `coverage_level`: `field` if the footprint
+   is the whole field of view (so a position in a gap between CCDs counts as
+   covered), or `detector` if it is one CCD.
 8. **Few, bounded queries.** Observations are grouped by obscode, night and
    field. Each query is bounded by time, sky region and a row limit. The
    padded time window fits within the adapter's `max_window_days`. A
    fallback with smaller limits is asked once per piece. A query whose
-   answer is cut off is split.
+   answer is cut off is split. All fallbacks together make at most 200
+   queries in one batch (`Settings.max_fallback_calls`). After that, no
+   fallback is asked, and the remaining observations stay UNVERIFIED.
 9. **Adapters report; the core decides.** See [AGENTS.md](AGENTS.md).
 10. **Secrets** come from `ARCHCHECK_<ADAPTER>_TOKEN` or from
     `~/.config/archcheck/credentials.toml`, never from the repository.
@@ -201,8 +223,11 @@ can be read without the submission.
   submission against a dense survey night is slow.
 - An answer from an archive that has not yet received all of a night's data
   can reject.
-- The defaults (1 s time tolerance, 10 arcsec margin, 6 h retry-after) are
-  starting values, set in `archcheck/config.py`.
+- The defaults (1 s time tolerance, 10 arcsec margin, 6 h retry-after, 200
+  fallback queries per batch) are starting values, set in
+  `archcheck/config.py`.
+- A `field` coverage level can pass a position that falls in a gap between
+  CCDs.
 
 ## Development
 

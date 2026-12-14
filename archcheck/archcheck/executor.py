@@ -12,9 +12,24 @@ The rules for what the answers mean are in :mod:`archcheck.verdicts`. Here:
   converted to UTC here, inside the error handling.) A failure can lead to
   UNVERIFIED, never to REJECT. An unexpected exception is logged with its
   traceback.
+* A fallback that is asked once per sub-region keeps the answers that
+  worked when another sub-region's query fails. The observations of the
+  failed sub-region get no confirmation. The authoritative source is
+  never split by region (the planner sizes groups for it), and any failure
+  in its answer fails the whole group.
 * A source that is down, or that refuses the credential, is not asked again
   in the same batch. Its later groups get the same failure. Fallbacks are
   still asked for every group.
+* Fallbacks may make at most ``Settings.max_fallback_calls`` queries in one
+  batch, all fallbacks together. After that, no fallback is asked, and the
+  observations stay UNVERIFIED. This keeps a long outage of the official
+  archive from sending thousands of queries to a fallback.
+* Within the answer for one region, two rows for the same exposure and CCD
+  must agree on time, exposure time and footprint. If they do not, the
+  answer is an API failure. Otherwise the decision could depend on the order
+  of the rows.
+* An authoritative source must give exact times (``time_resolution_s`` of
+  0). A time cut to whole seconds can only be used to confirm.
 * No answer is cached. An archive can add an exposure to a past window later,
   so an old empty answer could wrongly reject a resubmission.
 """
@@ -51,6 +66,35 @@ log = logging.getLogger(__name__)
 _TRIPS = ("unavailable", "credential_failed")
 
 
+class FallbackLimitReached(Exception):
+    """The fallbacks have made ``Settings.max_fallback_calls`` queries in this batch."""
+
+
+@dataclass
+class _Budget:
+    """How many more fallback queries this batch may make."""
+
+    left: int
+
+    def spend(self) -> None:
+        if self.left <= 0:
+            raise FallbackLimitReached(
+                "the fallbacks reached their limit of queries for this batch"
+                " (Settings.max_fallback_calls)"
+            )
+        self.left -= 1
+
+
+# The exceptions that an adapter or the limits raise on purpose.
+_KNOWN = (
+    CredentialError,
+    SourceUnavailable,
+    ArchiveAPIError,
+    ResultTruncated,
+    FallbackLimitReached,
+)
+
+
 @dataclass
 class SourceAnswer:
     """What one source said for one group. ``exposures`` is None if the call failed.
@@ -58,7 +102,10 @@ class SourceAnswer:
     ``times`` holds the UTC start and mid of each exposure, in the same order.
     ``evidence`` maps an obs_id to the indexes of the exposures from that
     observation's own query. It is None when one query covered the whole
-    group, so every exposure is evidence for every observation.
+    group, so every exposure is evidence for every observation. An
+    observation whose own query failed is not in ``evidence``.
+    ``trip`` is set when the source went down or refused the credential
+    part of the way through, so it is not asked again in this batch.
     """
 
     entry: SourceEntry
@@ -66,6 +113,7 @@ class SourceAnswer:
     exposures: list[Exposure] | None
     times: list[ExposureTimes] = field(default_factory=list)
     evidence: dict[str, list[int]] | None = None
+    trip: SourceAttempt | None = None
 
 
 @dataclass
@@ -106,15 +154,18 @@ def execute(
     calls_before = sum(a.http.n_requests for a in adapters.values())
     evidence = []
     tripped: dict[str, SourceAttempt] = {}
+    budget = _Budget(settings.max_fallback_calls)
     for group in plan.groups:
         ev = GroupEvidence(group)
         for entry in group.sources:
             if entry.adapter in tripped:
                 answer = _not_asked_again(entry, tripped[entry.adapter])
             else:
-                answer = _ask(entry, group, adapters, settings)
+                answer = _ask(entry, group, adapters, settings, budget)
                 if answer.attempt.outcome in _TRIPS:
                     tripped[entry.adapter] = answer.attempt
+                elif answer.trip is not None:
+                    tripped[entry.adapter] = answer.trip
             ev.answers.append(answer)
             if entry.role == "authoritative" and answer.exposures is not None:
                 break  # the official archive answered, so do not ask the fallbacks
@@ -128,6 +179,7 @@ def _ask(
     group: QueryGroup,
     adapters: Mapping[str, ArchiveAdapter],
     settings: Settings,
+    budget: _Budget,
 ) -> SourceAnswer:
     adapter = adapters.get(entry.adapter)
     if adapter is None:
@@ -138,15 +190,12 @@ def _ask(
             detail="adapter not loaded",
         )
         return SourceAnswer(entry, attempt, None)
+    fallback = entry.role == "fallback"
+    q = _Query(adapter, settings, budget if fallback else None, exact=not fallback)
     try:
-        exposures, evidence = _find_regions(adapter, group, settings)
-        times = _times(exposures)
-    except CredentialError as exc:
-        return _failed(entry, "credential_failed", exc)
-    except SourceUnavailable as exc:
-        return _failed(entry, "unavailable", exc)
-    except (ArchiveAPIError, ResultTruncated) as exc:
-        return _failed(entry, "api_error", exc)
+        exposures, times, evidence, partial = _find_regions(q, group, fallback)
+    except _KNOWN as exc:
+        return _failed(entry, _outcome(exc), exc)
     except Exception as exc:
         log.exception("%s raised an unexpected error", entry.adapter)
         return _failed(entry, "api_error", exc)
@@ -154,9 +203,44 @@ def _ask(
         source=entry.adapter,
         role=entry.role,
         outcome="answered",
-        n_exposures=len(_unique(exposures)),
+        n_exposures=len({(e.exposure_id, e.ccd) for e in exposures}),
+        detail=partial.detail if partial else "",
     )
-    return SourceAnswer(entry, attempt, exposures, times=times, evidence=evidence)
+    trip = None
+    if partial and partial.stop is not None:
+        trip = _failed(entry, _outcome(partial.stop), partial.stop).attempt
+    return SourceAnswer(
+        entry, attempt, exposures, times=times, evidence=evidence, trip=trip
+    )
+
+
+def _outcome(exc: Exception) -> str:
+    """The SourceAttempt outcome for an exception."""
+    if isinstance(exc, CredentialError):
+        return "credential_failed"
+    if isinstance(exc, SourceUnavailable):
+        return "unavailable"
+    if isinstance(exc, FallbackLimitReached):
+        return "skipped"
+    return "api_error"
+
+
+@dataclass
+class _Query:
+    """One adapter, with the settings and limits that apply to its queries."""
+
+    adapter: ArchiveAdapter
+    settings: Settings
+    budget: _Budget | None  # None for the authoritative source: it has no limit
+    exact: bool  # True for the authoritative source: times must be exact
+
+
+@dataclass
+class _Partial:
+    """Some sub-region queries of a fallback failed, and others worked."""
+
+    detail: str
+    stop: Exception | None  # set if the source went down or refused the credential
 
 
 def _times(exposures: list[Exposure]) -> list[ExposureTimes]:
@@ -174,23 +258,36 @@ def _times(exposures: list[Exposure]) -> list[ExposureTimes]:
 
 
 def _find_regions(
-    adapter: ArchiveAdapter, group: QueryGroup, settings: Settings
-) -> tuple[list[Exposure], dict[str, list[int]] | None]:
+    q: _Query, group: QueryGroup, partial: bool
+) -> tuple[
+    list[Exposure], list[ExposureTimes], dict[str, list[int]] | None, _Partial | None
+]:
     """Ask once for the group, or once per piece if the adapter's limits are smaller.
 
     The pieces are sub-regions (``max_region_deg``) and parts of the time
-    window (``max_window_days``). Return the exposures, and which of them
-    came from each observation's own sub-region (None if there was one).
+    window (``max_window_days``). Return the exposures, their times, which of
+    them came from each observation's own sub-region (None if there was one
+    region), and what failed. With ``partial`` (for a fallback), a failed
+    sub-region loses only its own observations' evidence.
     """
-    if 2.0 * group.region.radius_deg <= adapter.max_region_deg:
-        return _find_windows(adapter, group, settings), None
+    if 2.0 * group.region.radius_deg <= q.adapter.max_region_deg:
+        whole = _find_windows(q, group)
+        return whole, _times(whole), None, None
     # An answer for one sub-region says nothing about another one. This
     # matters for a position lookup with no footprint, such as SSOIS (review
     # N1). See TODO.md, "separate records for each kind of archive answer".
-    radius = cluster_radius(adapter.max_region_deg, settings.edge_margin_deg)
+    settings = q.settings
+    radius = cluster_radius(q.adapter.max_region_deg, settings.edge_margin_deg)
     exposures: list[Exposure] = []
+    times: list[ExposureTimes] = []
     evidence: dict[str, list[int]] = {}
-    for members in sky_clusters(group.observations, radius):
+    failures: list[Exception] = []
+    stop: Exception | None = None
+    n_ok = 0
+    clusters = sky_clusters(group.observations, radius)
+    for members in clusters:
+        if stop is not None:
+            break
         sub = QueryGroup(
             group.obscode,
             group.sources,
@@ -198,22 +295,59 @@ def _find_regions(
             region_of(members, settings.edge_margin_deg),
             members,
         )
-        found = _find_windows(adapter, sub, settings)
+        try:
+            found = _find_windows(q, sub)
+            found_times = _times(found)
+        except Exception as exc:
+            if not partial:
+                raise
+            failures.append(exc)
+            if isinstance(
+                exc, (SourceUnavailable, CredentialError, FallbackLimitReached)
+            ):
+                stop = exc
+            elif not isinstance(exc, _KNOWN):
+                log.exception("%s raised an unexpected error", q.adapter.name)
+            continue
+        n_ok += 1
         own = list(range(len(exposures), len(exposures) + len(found)))
         exposures += found
+        times += found_times
         for o in members:
             evidence[o.obs_id] = own
-    return exposures, evidence
+    # Rows from different sub-regions are not compared. Each observation uses
+    # only its own sub-region's rows, and a position lookup gives the same
+    # image a different footprint for each position.
+    if not failures:
+        return exposures, times, evidence, None
+    if not evidence:
+        raise stop if stop is not None else failures[0]
+    first = failures[0]
+    n_failed = len(clusters) - n_ok
+    detail = (
+        f"{n_failed} of {len(clusters)} sub-region queries got no answer;"
+        f" first problem: {type(first).__name__}: {first}"
+    )[:300]
+    # A source that tripped is not asked again. The budget is shared, so it
+    # is not a reason to stop asking this source in later groups by itself.
+    trip = stop if isinstance(stop, (SourceUnavailable, CredentialError)) else None
+    return exposures, times, evidence, _Partial(detail, trip)
 
 
-def _find_windows(
-    adapter: ArchiveAdapter, group: QueryGroup, settings: Settings
-) -> list[Exposure]:
+def _find_windows(q: _Query, group: QueryGroup) -> list[Exposure]:
     """Ask for one region, once per part of the time window."""
     found: list[Exposure] = []
-    for window in _pieces(group.window, adapter.max_window_days):
-        found += _find_split(adapter, group, window, settings.max_split_depth)
-    return _unique(found)
+    for window in _pieces(group.window, q.adapter.max_window_days):
+        found += _find_split(q, group, window, q.settings.max_split_depth)
+    found = _unique(found)
+    if q.exact:
+        for e in found:
+            if e.time_resolution_s > 0:
+                raise ArchiveAPIError(
+                    f"{e.archive} {e.exposure_id}: an authoritative source must give"
+                    f" exact times, but this one is cut to {e.time_resolution_s:g} s"
+                )
+    return found
 
 
 def _pieces(window: TimeWindow, max_days: float) -> list[TimeWindow]:
@@ -231,29 +365,49 @@ def _pieces(window: TimeWindow, max_days: float) -> list[TimeWindow]:
 
 
 def _find_split(
-    adapter: ArchiveAdapter, group: QueryGroup, window: TimeWindow, depth: int
+    q: _Query, group: QueryGroup, window: TimeWindow, depth: int
 ) -> list[Exposure]:
+    if q.budget is not None:
+        q.budget.spend()
     try:
-        return adapter.find_exposures(group.obscode, window, group.region)
+        return q.adapter.find_exposures(group.obscode, window, group.region)
     except ResultTruncated:
         if depth <= 0:
             raise
     mid = (window.start_mjd + window.end_mjd) / 2.0
     left = _find_split(
-        adapter, group, TimeWindow(start_mjd=window.start_mjd, end_mjd=mid), depth - 1
+        q, group, TimeWindow(start_mjd=window.start_mjd, end_mjd=mid), depth - 1
     )
     right = _find_split(
-        adapter, group, TimeWindow(start_mjd=mid, end_mjd=window.end_mjd), depth - 1
+        q, group, TimeWindow(start_mjd=mid, end_mjd=window.end_mjd), depth - 1
     )
     return _unique(left + right)
 
 
 def _unique(exposures: list[Exposure]) -> list[Exposure]:
-    """Drop repeats of the same (exposure_id, ccd), keeping the first."""
+    """Drop repeats of the same (exposure_id, ccd).
+
+    Repeats are expected, for example from overlapping time pieces. A repeat
+    must agree with the first row on everything that a decision uses: the
+    time, the exposure time and the footprint. If it does not, raise
+    ArchiveAPIError, because keeping either row would make the decision
+    depend on the order of the rows.
+    """
     seen: dict[tuple[str, str | None], Exposure] = {}
     for e in exposures:
-        seen.setdefault((e.exposure_id, e.ccd), e)
+        key = (e.exposure_id, e.ccd)
+        first = seen.setdefault(key, e)
+        if first is not e and _decides(first) != _decides(e):
+            raise ArchiveAPIError(
+                f"{e.archive} {e.exposure_id} (CCD {e.ccd}): two rows for the"
+                " same exposure disagree on its time, exposure time or footprint"
+            )
     return list(seen.values())
+
+
+def _decides(e: Exposure) -> dict[str, object]:
+    """The fields of an exposure that can change a decision."""
+    return e.model_dump(exclude={"extra"})
 
 
 def _not_asked_again(entry: SourceEntry, first: SourceAttempt) -> SourceAnswer:

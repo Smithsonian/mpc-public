@@ -179,7 +179,25 @@ class Exposure(_Frozen):
     time_scale: Literal["UTC", "TAI", "TT"]
     time_convention: Literal["START", "MID"]
     exptime_s: float = Field(ge=0.0, allow_inf_nan=False)
+    time_resolution_s: float = Field(
+        default=0.0,
+        ge=0.0,
+        allow_inf_nan=False,
+        description=(
+            "0 if time_native is exact. Otherwise the step to which the archive"
+            " cuts its times, for example 1.0 for whole seconds. The true time"
+            " is then up to this much later than time_native"
+        ),
+    )
     footprint: Footprint
+    coverage_level: Literal["field", "detector"] = Field(
+        default="field",
+        description=(
+            "'detector' if the footprint is one CCD, or the archive confirms the"
+            " position itself. 'field' if it is the whole field of view, so a"
+            " position in a gap between CCDs still counts as covered"
+        ),
+    )
     extra: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -228,6 +246,13 @@ class ObservationResult(_Frozen):
     reason: Reason
     decided_by: str | None = None
     match: ExposureMatch | None = None
+    coverage_level: Literal["field", "detector"] | None = Field(
+        default=None,
+        description=(
+            "How exactly the matched exposure's coverage was tested: the whole"
+            " field, or one detector. None if there is no match"
+        ),
+    )
     attempts: tuple[SourceAttempt, ...] = ()
     hint: str = ""
     retry_after: str | None = None

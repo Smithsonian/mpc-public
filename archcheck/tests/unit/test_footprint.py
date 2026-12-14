@@ -78,6 +78,8 @@ def test_polygon_edge_distance_at_high_dec():
         ((10.0, 10.0), (10.2, 10.0), (10.1, 95.0)),
         ((10.0, 10.0), (10.2, 10.2), (10.2, 10.0), (10.0, 10.2)),
         ((0.0, 0.0), (11.0, 0.0), (11.0, 1.0), (0.0, 1.0)),
+        ((10.0, 10.0), (10.2, 10.0), (10.2, 10.0), (10.0, 10.2)),
+        ((10.0, 10.0), (10.2, 10.0), (10.2, 10.0001), (10.0, 10.2)),
     ],
     ids=[
         "identical vertices",
@@ -85,6 +87,8 @@ def test_polygon_edge_distance_at_high_dec():
         "Dec above 90",
         "self-crossing",
         "wider than 10 deg",
+        "repeated corner",
+        "two corners 0.4 arcsec apart",
     ],
 )
 def test_unusable_polygons_are_refused(vertices):
@@ -102,6 +106,21 @@ def test_unusable_polygons_are_refused(vertices):
 def test_unusable_circles_are_refused(center, radius):
     with pytest.raises(ValueError):
         Footprint(kind="circle", center=center, radius_deg=radius)
+
+
+def test_a_repeated_corner_would_have_hidden_a_covered_position():
+    # With the repeated corner, the square would become a triangle, and this
+    # position near the missing corner would look uncovered.
+    square = Footprint(
+        kind="polygon",
+        vertices=((10.0, 10.0), (10.2, 10.0), (10.2, 10.2), (10.0, 10.2)),
+    )
+    assert contains(square, 10.19, 10.19, 0.0)[0]
+    with pytest.raises(ValueError, match="less than 1 arcsec apart"):
+        Footprint(
+            kind="polygon",
+            vertices=((10.0, 10.0), (10.2, 10.0), (10.2, 10.0), (10.0, 10.2)),
+        )
 
 
 def test_a_closed_ring_of_vertices_is_accepted():

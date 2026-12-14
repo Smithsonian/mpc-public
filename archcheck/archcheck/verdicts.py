@@ -17,6 +17,11 @@ this module.
   gives PASS. Anything else is UNVERIFIED (SOURCE_DOWN, API_ERROR or
   CREDENTIAL_FAILED). If a fallback finds nothing, this never counts against
   the observation.
+* A fallback whose times are cut (``time_resolution_s`` > 0) confirms only if
+  the reported time matches every possible true mid-time. For example, SSOIS
+  gives 08:08:12 for a true mid-time anywhere from 08:08:12.0 to 08:08:13.0.
+* Each result records ``coverage_level`` from the matched exposure: "field"
+  or "detector".
 
 A fallback can only be wrong by giving a false PASS. Each fallback's adapter
 must keep that risk small.
@@ -45,6 +50,7 @@ from archcheck.models import (
     TrackletResult,
 )
 from archcheck.timing import (
+    TOLERANCE_GUARD_S,
     ExposureTimes,
     classify,
     timescale_hint,
@@ -156,6 +162,7 @@ def decide_group(
                     attempts=attempts,
                     decided_by=auth.entry.adapter,
                     match=m,
+                    coverage_level=m.exposure.coverage_level if m else None,
                     hint=hint,
                 )
             )
@@ -175,6 +182,7 @@ def decide_group(
                     attempts=attempts,
                     decided_by=confirmed[0],
                     match=confirmed[1],
+                    coverage_level=confirmed[1].exposure.coverage_level,
                     hint="confirmed by a fallback while the authoritative archive was unavailable",
                 )
             )
@@ -198,12 +206,24 @@ def _confirm(
     fallbacks: Sequence[tuple[SourceAnswer, Timed]],
     settings: Settings,
 ) -> tuple[str, ExposureMatch] | None:
-    """Return the first fallback whose best match is a MID match, or None."""
+    """Return the first fallback whose best match is a certain MID match, or None."""
     for answer, timed in fallbacks:
         m = best_match(obs, evidence_for(obs, answer, timed), settings)
-        if m and m.time_match is TimeMatch.MID:
+        if m and m.time_match is TimeMatch.MID and _certain(m, settings):
             return answer.entry.adapter, m
     return None
+
+
+def _certain(m: ExposureMatch, settings: Settings) -> bool:
+    """True if the MID match holds for every possible true mid-time.
+
+    The archive time may be cut (``time_resolution_s``). Then the true
+    mid-time is up to that much later, and the true offset is up to that
+    much smaller than ``offset_from_mid_s``.
+    """
+    limit = settings.time_tolerance_s + TOLERANCE_GUARD_S
+    smallest = m.offset_from_mid_s - m.exposure.time_resolution_s
+    return abs(m.offset_from_mid_s) <= limit and abs(smallest) <= limit
 
 
 def _result(

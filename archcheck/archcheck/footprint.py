@@ -20,6 +20,7 @@ if TYPE_CHECKING:
 # enough up to this width: at 10 degrees, the edge distance is wrong by at most
 # about 0.11 arcsec.
 MAX_POLYGON_WIDTH_DEG = 10.0
+MIN_VERTEX_GAP_DEG = 1.0 / 3600.0
 
 
 def angular_separation_deg(ra1: float, dec1: float, ra2: float, dec2: float) -> float:
@@ -77,8 +78,18 @@ def polygon_problem(vertices: tuple[tuple[float, float], ...]) -> str:
     """
     if any(not -90.0 <= dec <= 90.0 for _, dec in vertices):
         return "a vertex has Dec outside -90 to 90 degrees"
-    if len(set(vertices)) < 3:
-        return "fewer than 3 different vertices"
+    ring = vertices
+    if (
+        len(ring) > 3
+        and angular_separation_deg(*ring[0], *ring[-1]) < MIN_VERTEX_GAP_DEG
+    ):
+        ring = ring[:-1]  # a closed ring repeats its first vertex at the end
+    for i, a in enumerate(ring):
+        for b in ring[i + 1 :]:
+            if angular_separation_deg(*a, *b) < MIN_VERTEX_GAP_DEG:
+                # A repeated corner makes a 4-corner CCD into a triangle, so
+                # a covered position could look uncovered.
+                return "two vertices are less than 1 arcsec apart"
     width = max(
         angular_separation_deg(*a, *b)
         for i, a in enumerate(vertices)
