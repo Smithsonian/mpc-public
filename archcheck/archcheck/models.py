@@ -42,7 +42,6 @@ class Reason(StrEnum):
     """The reason code that explains a decision."""
 
     MID_MATCH = "MID_MATCH"
-    INCONCLUSIVE = "INCONCLUSIVE"
     SUPERSEDED_TIME = "SUPERSEDED_TIME"
     NO_EXPOSURE = "NO_EXPOSURE"
     NO_DETECTION = "NO_DETECTION"
@@ -52,7 +51,8 @@ class Reason(StrEnum):
     SOURCE_DOWN = "SOURCE_DOWN"
     API_ERROR = "API_ERROR"
     CREDENTIAL_FAILED = "CREDENTIAL_FAILED"
-    # UNVERIFIED: the source can only confirm, and did not.
+    # UNVERIFIED: the source can only confirm, and did not, or the reported
+    # time falls in an image whose coverage is unknown (README rule 18).
     INCONCLUSIVE = "INCONCLUSIVE"
     # NOT_CHECKABLE: no adapter for the obscode; the date is outside the
     # archive's coverage; the adapter is not yet validated (status "testing").
