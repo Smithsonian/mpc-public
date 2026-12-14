@@ -95,9 +95,9 @@ def test_juno_at_midnight():
         0,
     )
     saved = ObservationResult.model_validate_json(r.model_dump_json())
-    assert image_pixel(saved.match.exposure.footprint, *JUNO[1:]) == pytest.approx(
-        (1017.116, 1462.893), abs=0.002
-    )
+    assert image_pixel(
+        saved.match.exposure.coverage.footprint, *JUNO[1:]
+    ) == pytest.approx((1017.116, 1462.893), abs=0.002)
     client = checker.adapters["mast_tess"].http
     assert client.n_requests == 13
     assert client.transport.requests[-1]["url"] == exp.extra["url"]
@@ -228,11 +228,11 @@ def without_wcs(response):
     return response
 
 
-def test_an_image_without_a_sky_wcs_has_an_unknown_footprint():
+def test_an_image_without_a_sky_wcs_has_unknown_coverage():
     # A real header (Sector 47, CCD 4-2, DQUALITY 32): no CTYPE or CRVAL.
     a = MastTessAdapter(make_client(FakeTransport([header("nowcs")])))
     exposure = a.read_ffi(NO_WCS)
-    assert exposure.footprint.kind == "unknown"
+    assert exposure.coverage.kind == "unknown"
     assert exposure.extra["sky_wcs"] is False
     assert exposure.exptime_s == pytest.approx(600, abs=1)
 

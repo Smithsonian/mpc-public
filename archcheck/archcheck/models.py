@@ -152,12 +152,9 @@ class Footprint(_Frozen):
     ``kind == "image"``: ``wcs_header`` maps the image to the sky. The edges of
     the science pixels are ``pixel_bounds`` (xmin, xmax, ymin, ymax). The
     centre of the first pixel in the file is (0, 0).
-    ``kind == "unknown"``: the archive holds the exposure, but where it points
-    cannot be known (for example a TESS image whose header has no sky WCS).
-    Such an exposure never confirms or excludes a position. README rule 18.
     """
 
-    kind: Literal["polygon", "circle", "image", "unknown"]
+    kind: Literal["polygon", "circle", "image"]
     vertices: tuple[tuple[float, float], ...] = ()
     center: tuple[float, float] | None = None
     radius_deg: float | None = None
@@ -181,15 +178,6 @@ class Footprint(_Frozen):
             # Validate the mapping here, while the caller can still report
             # the archive failure. Do this for stored results too.
             _ = self._wcs
-        elif self.kind == "unknown":
-            if (
-                self.vertices
-                or self.center is not None
-                or self.radius_deg is not None
-                or self.wcs_header is not None
-                or self.pixel_bounds is not None
-            ):
-                raise ValueError("an unknown footprint has no geometry")
         elif self.kind == "polygon":
             if len(self.vertices) < 3:
                 raise ValueError("a polygon footprint needs 3 or more vertices")
@@ -241,12 +229,16 @@ class Coverage(_Frozen):
     image (a position lookup), or that it measured a source there (a
     detection). It says nothing about any other position.
 
+    ``kind == "unknown"``: the archive holds the exposure, but where it points
+    cannot be known (for example a TESS image whose header has no sky WCS).
+    Such an exposure never confirms or excludes a position. README rule 18.
+
     ``level`` is "detector" if the area is one CCD, or the archive tested the
     position itself. It is "field" if the area is the whole field of view, so
     a position in a gap between CCDs still counts as covered.
     """
 
-    kind: Literal["area", "point"]
+    kind: Literal["area", "point", "unknown"]
     footprint: Footprint | None = None
     position: tuple[float, float] | None = None
     level: Literal["field", "detector"] = "field"
@@ -256,6 +248,9 @@ class Coverage(_Frozen):
         if self.kind == "area":
             if self.footprint is None or self.position is not None:
                 raise ValueError("area coverage needs a footprint and no position")
+        elif self.kind == "unknown":
+            if self.footprint is not None or self.position is not None:
+                raise ValueError("unknown coverage has no footprint and no position")
         else:
             if self.position is None or self.footprint is not None:
                 raise ValueError("point coverage needs a position and no footprint")
@@ -392,7 +387,9 @@ class Answers(_Frozen):
 
     Each answer is for its own question alone. A PASS needs one exposure
     that answers yes to every question its route answers. None means that
-    the route does not answer the question.
+    the question has no answer: the route does not answer it, or (for
+    ``coverage``) the reported time falls in an image whose coverage is
+    unknown (README rule 18).
 
     ``exposure``: an exposure (or the quoted detection) has a UTC mid-time
     that matches the reported time, wherever it points.
@@ -406,7 +403,7 @@ class Answers(_Frozen):
     source: str
     route: Route
     exposure: bool
-    coverage: bool
+    coverage: bool | None
     signal: bool | None = None
 
 

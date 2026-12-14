@@ -281,7 +281,8 @@ code that applies them is `archcheck/verdicts.py`.
     December 2026.) Sometimes the archive holds an image but its header
     does not say where it points: for TESS, some images next to a data gap
     have no sky WCS (validation A2, `docs/tess-validation.md`). The adapter
-    returns such an image with footprint `unknown`. It is not an error of
+    returns such an image with coverage `unknown`, and the result's
+    `answers.coverage` is empty (no answer). It is not an error of
     the archive, so it does not stop the check of other images.
 
     - It never confirms a position, and never shows that a position is
