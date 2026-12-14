@@ -73,6 +73,7 @@ def test_juno_at_midnight():
     r = checker.check_observation("C57", *JUNO)
     assert (r.decision, r.reason) == (Decision.PASS, Reason.MID_MATCH)
     assert r.attempts[0].n_exposures == 9
+    assert r.coverage_level == "detector"
     assert r.match.mid_utc == "2023-11-26T00:00:07.326"
     assert abs(r.match.offset_from_mid_s) < 0.001
     assert r.match.edge_distance_deg > 3
