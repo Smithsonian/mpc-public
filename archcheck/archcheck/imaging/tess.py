@@ -113,7 +113,8 @@ def measure_ffi(
             raise ArchiveAPIError("TESS product changed since the exposure check")
     else:
         exp = adapter.read_ffi(product, original=original)
-    if exp.footprint.kind == "unknown":
+    fp = exp.coverage.footprint
+    if fp is None or fp.kind != "image":
         raise ArchiveAPIError(
             "this TESS image has no sky WCS, so no position can be measured"
             " in it (README.md rule 18)"
@@ -122,7 +123,7 @@ def measure_ffi(
         (times,) = exposure_times_many([exp])
     except ValueError as exc:
         raise ArchiveAPIError("unusable TESS image clock") from exc
-    x, y = image_pixel(exp.footprint, ra_deg, dec_deg)
+    x, y = image_pixel(fp, ra_deg, dec_deg)
     col, row = round(x), round(y)
     # The edge margin for Part A cannot supply missing science pixels.
     if not (col - 3 >= 44 and col + 3 <= 2091 and row - 3 >= 0 and row + 3 <= 2047):
@@ -140,9 +141,7 @@ def measure_ffi(
         raise ArchiveAPIError("unusable science pixels or uncertainties")
     prf = load_prf(client, meta["sector"], meta["camera"], meta["ccd"], x, y)
     fit = fit_point_source(flux, error, x_offset=x - col, y_offset=y - row, prf=prf)
-    ra, dec = exp.footprint._wcs.all_pix2world(
-        [[col + fit.x_offset, row + fit.y_offset]], 0
-    )[0]
+    ra, dec = fp._wcs.all_pix2world([[col + fit.x_offset, row + fit.y_offset]], 0)[0]
     if not (math.isfinite(ra) and math.isfinite(dec)):
         raise ArchiveAPIError("unusable sky coordinates for fitted point source")
     return TessMeasurement(
