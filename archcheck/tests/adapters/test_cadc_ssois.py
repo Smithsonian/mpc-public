@@ -159,3 +159,19 @@ def test_cached_answer_expires_and_errors_are_not_kept():
     t.queue.append(FakeResponse(200, raw_text=EMPTY))
     assert a.find_exposures("W84", WINDOW, POINT) == []  # expired: asked again
     assert len(t.requests) == 3
+
+
+def test_times_are_cut_to_whole_seconds():
+    a, _ = ssois(FakeResponse(200, raw_text=TSV))
+    exps = a.find_exposures("W84", WINDOW, POINT)
+    assert {e.time_resolution_s for e in exps} == {1.0}
+    assert {e.coverage_level for e in exps} == {"field"}
+
+
+def test_a_time_off_by_more_than_the_tolerance_is_not_confirmed():
+    # The true mid-time is 08:08:12.434684, and SSOIS gives 08:08:12. A time
+    # of 08:08:11.100 is 1.33 s from the true mid-time, so it must not pass.
+    # It is only 0.9 s from the time SSOIS gives (found in review).
+    c, _ = checker([FakeResponse(200, raw_text=TSV)])
+    r = c.check_observation("W84", "2014-04-28T08:08:11.100", RA, DEC, now=NOW)
+    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.SOURCE_DOWN)

@@ -260,6 +260,12 @@ class HttpClient:
                 continue
             if code >= 400:
                 raise ArchiveAPIError(f"{url} answered HTTP {code}: {resp.text[:200]}")
+            if code < 300 and code != 200 and not (code == 206 and "Range" in headers):
+                # For example 206 (partial content) or 204 (no content). A
+                # partial answer looks complete, and missing rows reject data.
+                raise ArchiveAPIError(
+                    f"{url} answered HTTP {code}, not 200, so the answer may be incomplete"
+                )
             return resp
         raise SourceUnavailable(
             f"{url}: {last_problem} after {self.max_retries + 1} attempts"
