@@ -36,9 +36,7 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy archcheck
 1. Adapters report. The core decides. Never return verdicts or booleans that mean "found". Never import `archcheck.verdicts`.
 2. Never convert exposure times in an adapter. Declare `time_scale`, `time_convention` and `time_format`, and
    build each Exposure with `self.exposure(...)`, which copies them in. Return the native time value. To send a
-   query window in the archive's own scale or format, use `self.window_in_native_scale()` or `self.utc_isot()`.
-   The window is on exposure START, in UTC. If the archive can select only on mid-time, widen the end of the
-   window by `max_exptime_s / 2`, or set `server_applies_window = False` (rule 3).
+   query window to an archive that takes ISO times, use `self.utc_isot()`. See rule 3 for the window.
    Adapters never import `astropy.time` or `archcheck.timing`. If the archive cuts its times (for example
    to whole seconds), set `time_resolution_s`. Only a fallback may do this. Set `coverage_level="detector"`
    when the footprint is one CCD, or when the archive itself confirms that the image holds the position.

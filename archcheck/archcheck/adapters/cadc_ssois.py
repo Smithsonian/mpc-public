@@ -15,9 +15,8 @@ Conventions (checked live on 2026-12-09, see the cassette README):
 
 * The search takes ``pos=RA,Dec`` and ``telinst``. It returns every image from
   that instrument that contains the position, for all dates. It ignores
-  ``epoch1``/``epoch2``, so the base class applies the time window
-  (``server_applies_window = False``). This is the window limit, not
-  filtering of matches. The answer is bounded by
+  ``epoch1``/``epoch2``. The base class applies the time window, as it does
+  for every adapter. This is the window limit, not filtering of matches. The answer is bounded by
   position, instrument and ``max_rows_per_query``. A deep field such as
   COSMOS gives ~25,000 rows (6.8 MB).
 * ``Date/Time`` is the exposure MID-time in UTC, truncated to whole seconds.
@@ -97,7 +96,6 @@ class CadcSsoisAdapter(ArchiveAdapter):
     # One position per query: only positions within 1e-6 deg (3.6 mas) share one.
     max_region_deg: ClassVar[float] = 1e-6
     max_exptime_s: ClassVar[float] = 1200.0
-    server_applies_window: ClassVar[bool] = False
     # SSOIS truncates the mid-time to whole seconds, so allow 1 s more.
     window_slack_s: ClassVar[float] = 1.0
     allowed_hosts: ClassVar[frozenset[str]] = frozenset(

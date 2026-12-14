@@ -50,8 +50,6 @@ class TODOArchiveAdapter(ArchiveAdapter):
     max_window_days: ClassVar[float] = 1.0
     max_region_deg: ClassVar[float] = 3.0
     max_exptime_s: ClassVar[float] = 3600.0
-    # Set to False if the archive cannot select on exposure start time.
-    server_applies_window: ClassVar[bool] = True
 
     # --- access: the HTTP client refuses every other host ---------------------
     allowed_hosts: ClassVar[frozenset[str]] = frozenset({"TODO.example.org"})
@@ -66,8 +64,9 @@ class TODOArchiveAdapter(ArchiveAdapter):
         return [] on error. Never drop a row.
         """
         # TODO: build the query from window and region, for example with
-        # archcheck.adapters.base.radec_box(region, reach_deg) and
-        # self.window_in_native_scale(window).
+        # archcheck.adapters.base.radec_box(region, reach_deg). Compare
+        # window.start_mjd and window.end_mjd with the archive's own time
+        # column, as they are (AGENTS.md rule 3).
         # TODO: send the row limit (self.max_rows_per_query) to the archive.
         # If the archive can also cut off an answer at a limit of its own,
         # check its sign for that and raise ResultTruncated (AGENTS.md rule 7).

@@ -122,7 +122,13 @@ def fallback(exposures=(FB_EXPOSURE,)):
 
 def reg_with_fallback():
     base = all_active("W84").source[0].model_dump()
-    fb = dict(base, adapter="fake_fallback", role="fallback", priority=1)
+    fb = dict(
+        base,
+        adapter="fake_fallback",
+        role="fallback",
+        priority=1,
+        covers_all_telescopes=False,
+    )
     return Registry(registry_version="test", source=(base, fb))
 
 

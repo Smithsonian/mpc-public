@@ -95,6 +95,10 @@ DECam (W84), added by #122 (review, 2026-12-13):
 - [ ] Check the NSC `instrument_name` and `telescope` values live, and add
       a DECam condition to the NSC query. Today each row is checked by its
       file name (`c4d_`). Data Lab was down when we tried on 2026-12-13.
+- [ ] Check whether the NOIRLab archive lists exposures that are still in
+      their proprietary period. If it hides them, a team's own observations
+      would get REJECT / NO_EXPOSURE, so MPC processing must hold them back
+      (rule 12). Review of #117, 2026-12-14.
 - [ ] Run the live tests (`-m live`) for all three sources.
 - [ ] Write the validation record: the number of known-good observations
       tested; how many were wrongly rejected, and how many were
@@ -154,7 +158,11 @@ NOIRLab Astro Data Archive and Data Lab:
       error that gives UNVERIFIED), and whether the registry records each
       source's ingest lag, so that MPC processing can use it (review D1,
       2026-12-12). Today an empty answer from an archive that has not yet
-      received a night's data gives REJECT.
+      received a night's data gives REJECT. The review of #117 (2026-12-14)
+      suggested a `min_age_hours` per source, giving UNVERIFIED with a
+      retry time. Matt (2026-12-14): holding back recent data stays an MPC
+      decision in MPC processing (rule 12), for example through a private
+      table; a registry field is still possible.
 - [ ] Decide what to do when an archive's own data are broken (2026-12-12).
       One bad row makes its whole group UNVERIFIED / API_ERROR, with a 6 h
       `retry_after`. A retry will find the same row. Options: no

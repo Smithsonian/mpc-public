@@ -20,7 +20,7 @@ import requests
 
 from archcheck import config
 from archcheck.models import Exposure, Footprint, SkyRegion, TimeWindow
-from archcheck.timing import start_utc_mjd, utc_mjd_to_isot, utc_mjd_to_scale
+from archcheck.timing import start_utc_mjd, utc_mjd_to_isot
 
 __all__ = [
     "AdapterError",
@@ -428,13 +428,6 @@ class ArchiveAdapter(ABC):
             time_convention=self.time_convention,
             time_format=self.time_format,
             **fields,
-        )
-
-    def window_in_native_scale(self, window: TimeWindow) -> tuple[float, float]:
-        """Return the window's ends as MJDs in the archive's own time scale."""
-        return (
-            utc_mjd_to_scale(window.start_mjd, self.time_scale),
-            utc_mjd_to_scale(window.end_mjd, self.time_scale),
         )
 
     @staticmethod
