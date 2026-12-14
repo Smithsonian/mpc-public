@@ -138,5 +138,6 @@ class RubinDp2Adapter(ArchiveAdapter):
             time_native=repr(float(row["obsStartMJD"])),
             exptime_s=float(row["expTime"]),
             footprint=corners_to_footprint([row[c] for c in CORNERS]),
+            coverage_level="detector",
             extra={"visit": int(row["visitId"]), "detector": int(row["detector"])},
         )

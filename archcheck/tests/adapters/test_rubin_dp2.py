@@ -69,6 +69,7 @@ def test_parses_rows_and_keeps_native_tai_start():
     )
     assert e.exptime_s == 30.0
     assert e.footprint.kind == "polygon" and len(e.footprint.vertices) == 4
+    assert e.coverage_level == "detector"
     assert exposure_times(e).mid_utc == MID_UTC  # TAI to UTC happens in timing.py
 
 
