@@ -159,7 +159,9 @@ def best_match(
             )
             # A cut time (a fallback only) may not be a certain MID match.
             # Then another exposure may still be one.
-            if match is TimeMatch.MID and not _certain(candidate, settings):
+            if match is TimeMatch.MID and not _certain(
+                candidate, settings, obs.obscode
+            ):
                 continue
             return candidate
     return None
@@ -285,19 +287,19 @@ def _confirm(
     """Return the first fallback whose best match is a certain MID match, or None."""
     for answer, timed in fallbacks:
         m = best_match(obs, evidence_for(obs, answer, timed), settings)
-        if m and m.time_match is TimeMatch.MID and _certain(m, settings):
+        if m and m.time_match is TimeMatch.MID and _certain(m, settings, obs.obscode):
             return answer.entry.adapter, m
     return None
 
 
-def _certain(m: ExposureMatch, settings: Settings) -> bool:
+def _certain(m: ExposureMatch, settings: Settings, obscode: str) -> bool:
     """True if the MID match holds for every possible true mid-time.
 
     The archive time may be cut (``time_resolution_s``). Then the true
     mid-time is up to that much later, and the true offset is up to that
     much smaller than ``offset_from_mid_s``.
     """
-    limit = settings.time_tolerance_s + TOLERANCE_GUARD_S
+    limit = settings.time_tolerance_for(obscode) + TOLERANCE_GUARD_S
     smallest = m.offset_from_mid_s - m.exposure.time_resolution_s
     return abs(m.offset_from_mid_s) <= limit and abs(smallest) <= limit
 
