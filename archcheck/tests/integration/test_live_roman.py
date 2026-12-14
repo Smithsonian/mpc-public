@@ -41,7 +41,7 @@ def test_mast_returns_detector_rows_for_dataset_k():
         t = exposure_times(e)  # the start time can be read
         assert HOUR.start_mjd <= parse_utc(t.start_utc) <= HOUR.end_mjd
         assert 60.0 <= e.exptime_s <= 1200.0
-        assert len(e.footprint.vertices) >= 4
+        assert len(e.coverage.footprint.vertices) >= 4
 
 
 @pytest.mark.integration
