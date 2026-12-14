@@ -198,6 +198,17 @@ class MastTessAdapter(ArchiveAdapter):
     time_scale = "TDB"
     time_convention = "START"
 
+    @classmethod
+    def query_lead_days(cls) -> float:
+        """No later end for the query window.
+
+        The search selects images by the UTC start in their file names, with a
+        minute of margin on each side (``timing.tess_filename_bounds``), not
+        by a column in TDB. The base class then applies the planned window to
+        the header times, as for every adapter.
+        """
+        return 0.0
+
     def _query(
         self, obscode: str, window: TimeWindow, region: SkyRegion
     ) -> list[tuple[str, str | None]]:
