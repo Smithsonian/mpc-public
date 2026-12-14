@@ -31,6 +31,10 @@ class SourceEntry(BaseModel):
     status: Literal["active", "testing"]
     coverage_start: date
     coverage_end: date | Literal["open"]
+    # Authoritative only. True if the archive holds every telescope that
+    # reports under this obscode, so that "no exposure" means the observation
+    # is wrong. If False, the source can only confirm (README rule 2).
+    covers_all_telescopes: bool = False
     docs_url: str = ""
     contact: str = ""
 
@@ -40,6 +44,11 @@ class SourceEntry(BaseModel):
             raise ValueError(
                 f"{self.obscode}/{self.adapter}: the priority must be 0 for the"
                 " authoritative source and 1, 2, ... for fallbacks"
+            )
+        if self.covers_all_telescopes and self.role != "authoritative":
+            raise ValueError(
+                f"{self.obscode}/{self.adapter}: covers_all_telescopes is only"
+                " for the authoritative source"
             )
         if self.coverage_end != "open" and self.coverage_end < self.coverage_start:
             raise ValueError(

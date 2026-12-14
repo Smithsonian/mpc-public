@@ -33,7 +33,10 @@ def make_tracklet(
         if obs_ids is not None
         else [f"{submission_id}:{tracklet_id}:{i}" for i in range(len(times_utc))]
     )
-    values = [float(t) if isinstance(t, np.floating) else t for t in times_utc]
+    # numpy numbers become Python floats, so they are read as MJDs.
+    values = [
+        float(t) if isinstance(t, np.integer | np.floating) else t for t in times_utc
+    ]
     mjds = parse_utc_many(values)
     obs = tuple(
         Observation(

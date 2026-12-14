@@ -1,5 +1,7 @@
-ci:
-  autoupdate_schedule: monthly
+# Install from the repository root:
+#   pre-commit install -c archcheck/.pre-commit-config.yaml
+# The hooks check only files in archcheck/.
+files: ^archcheck/
 
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
@@ -28,3 +30,5 @@ repos:
     rev: v1.5.0
     hooks:
       - id: detect-secrets
+        args: ["--baseline", "archcheck/.secrets.baseline"]
+        exclude: ^archcheck/uv\.lock$

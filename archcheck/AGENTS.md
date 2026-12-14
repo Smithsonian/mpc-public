@@ -37,10 +37,12 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy archcheck
    to whole seconds), set `time_resolution_s`. Only a fallback may do this. Set `coverage_level="detector"`
    when the footprint is one CCD, or when the archive itself confirms that the image holds the position.
    Leave the default `"field"` for a whole field of view.
-3. Return every row that meets the window and region: every exposure that starts in the window and whose
+3. Return every row that meets the window and region: every exposure whose time lies in the window and whose
    footprint comes within `region.radius_deg` of the region's centre. Do not filter for a "best match". Do
    not apply tolerances. (The core has already padded the region by the edge margin.)
-   If the archive cannot select on start time, set `server_applies_window = False` and the base class applies it.
+   Send the window that `_query` receives to the archive as it is, compared with the archive's own time column.
+   It ends late enough for any time scale or convention. The base class then keeps only the exposures that start
+   in the planned window. If the archive cannot select on time at all, ignore the window.
 4. Raise an error on failure: `SourceUnavailable` (timeouts, 5xx, 429), `CredentialError` (401/403), `ArchiveAPIError` (bad body, schema change), `ResultTruncated` (row limit reached). An empty list means only "the archive answered and has nothing". This rejects data.
 5. Never drop a row without telling anyone. Raise an error instead.
 6. All HTTP goes through `self.http`. No `requests`, `httpx`, `urllib`, sockets, threads or sleeps in adapters.

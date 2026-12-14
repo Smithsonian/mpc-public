@@ -59,6 +59,7 @@ def source(adapter="archive", role="authoritative", priority=0):
         "status": "active",
         "coverage_start": "2012-09-01",
         "coverage_end": "open",
+        "covers_all_telescopes": role == "authoritative",
     }
 
 
@@ -150,12 +151,15 @@ class SmallAnswers(RegionArchive):
 
 
 def test_decisions_do_not_depend_on_splitting_a_full_answer():
-    times = [MID, "2017-08-16T09:59:42.000", "2017-08-16T10:00:42.000"]
+    # The query window ends ``query_window`` later than the planned one (here
+    # 120 s plus half of 100 s). A split cannot make a window shorter than
+    # that, so the exposures are 5 minutes apart.
+    times = [MID, "2017-08-16T10:03:42.000", "2017-08-16T10:08:42.000"]
     exposures = [
         mid_exposure("archive", t, CENTER, 1.1, 90.0, eid=e)
         for t, e in zip(times, "abc", strict=True)
     ]
-    reported = [MID, "2017-08-16T09:59:42.000", "2017-08-16T10:00:20.000"]
+    reported = [MID, "2017-08-16T10:03:42.000", "2017-08-16T10:08:20.000"]
     tracklets = [
         make_tracklet(CODE, [t], [INSIDE[0]], [INSIDE[1]], tracklet_id=f"t{i}")
         for i, t in enumerate(reported)
@@ -163,6 +167,7 @@ def test_decisions_do_not_depend_on_splitting_a_full_answer():
 
     def run(cls):
         archive = cls("archive", exposures, obscodes=(CODE,))
+        archive.max_exptime_s = 100.0
         c = Checker(registry=REGISTRY, adapters={"archive": archive})
         return decisions_by_id(c, tracklets), archive.calls
 
@@ -217,19 +222,21 @@ def test_identical_repeated_rows_are_merged():
 
 
 @pytest.mark.parametrize(
-    ("error", "reason"),
+    ("error", "reason", "calls"),
     [
-        (SourceUnavailable("HTTP 503"), Reason.SOURCE_DOWN),
-        (CredentialError("HTTP 403"), Reason.CREDENTIAL_FAILED),
+        (SourceUnavailable("HTTP 503"), Reason.SOURCE_DOWN, 2),
+        (CredentialError("HTTP 403"), Reason.CREDENTIAL_FAILED, 1),
     ],
     ids=["down", "credential refused"],
 )
-def test_a_failing_archive_is_asked_once_per_batch(error, reason):
+def test_a_failing_archive_stops_being_asked_in_the_batch(error, reason, calls):
+    # A refused credential stops the source at once. A source that is down
+    # is asked again once (Settings.max_source_failures = 2).
     archive = failing("archive", error)
     res = Checker(registry=REGISTRY, adapters={"archive": archive}).check_batch(
         five_fields(), now=NOW
     )
-    assert archive.calls == 1
+    assert archive.calls == calls
     assert {t.observations[0].reason for t in res.tracklets} == {reason}
     assert res.counts["UNVERIFIED"] == 5
 
@@ -247,8 +254,36 @@ def test_fallbacks_are_still_asked_for_every_group():
         registry=WITH_FALLBACK, adapters={"archive": down, "fallback": fallback}
     )
     res = c.check_batch(five_fields(), now=NOW)
-    assert down.calls == 1 and fallback.calls == 5
+    assert down.calls == 2 and fallback.calls == 5
     assert res.counts["PASS"] == 5
+
+
+class OneTimeout(FakeArchive):
+    """An archive whose first query times out. Later queries are answered."""
+
+    def _query(self, obscode, window, region):
+        if self.calls == 0:
+            self.calls += 1
+            raise SourceUnavailable("timeout")
+        return super()._query(obscode, window, region)
+
+
+def test_one_timeout_fails_only_its_own_group():
+    # Review of #117: one slow query must not make the rest of the batch
+    # UNVERIFIED.
+    everywhere = CHIP_EXPOSURE.model_copy(
+        update={
+            "footprint": Footprint(kind="circle", center=(0.0, 0.0), radius_deg=180.0)
+        }
+    )
+    archive = OneTimeout("archive", [everywhere], obscodes=(CODE,))
+    res = Checker(registry=REGISTRY, adapters={"archive": archive}).check_batch(
+        five_fields(), now=NOW
+    )
+    first, *rest = [t.observations[0] for t in res.tracklets]
+    assert (first.decision, first.reason) == (Decision.UNVERIFIED, Reason.SOURCE_DOWN)
+    assert {r.decision for r in rest} == {Decision.PASS}
+    assert archive.calls == 5
 
 
 class ShortWindow(FakeArchive):
@@ -378,11 +413,25 @@ def test_a_failed_position_query_keeps_the_other_positions_answers():
     assert "1 of 2 sub-region queries got no answer" in attempt.detail
 
 
-def test_a_fallback_that_goes_down_part_way_is_not_asked_again():
+def test_one_failed_position_query_does_not_stop_a_fallback():
     fallback = FlakyPointLookup(
         [INSIDE, SECOND, FAR], bad=SECOND, error=SourceUnavailable("503")
     )
     results = check_positions(fallback, [INSIDE, SECOND, FAR])
+    assert [r.decision for r in results] == [
+        Decision.PASS,
+        Decision.UNVERIFIED,
+        Decision.PASS,
+    ]
+
+
+def test_a_fallback_that_goes_down_part_way_is_not_asked_again():
+    fallback = FlakyPointLookup(
+        [INSIDE, SECOND, FAR], bad=SECOND, error=SourceUnavailable("503")
+    )
+    results = check_positions(
+        fallback, [INSIDE, SECOND, FAR], Settings(max_source_failures=1)
+    )
     assert results[1].decision is Decision.UNVERIFIED
     assert results[2].decision is Decision.UNVERIFIED  # a later group: not asked
     assert results[2].attempts[1].outcome == "unavailable"

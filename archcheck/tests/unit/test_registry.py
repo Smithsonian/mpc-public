@@ -107,3 +107,12 @@ def test_priority_must_match_role():
 def test_only_active_and_testing_statuses(status):
     with pytest.raises(ValidationError):
         reg(dict(ENTRY, status=status))
+
+
+def test_only_an_authoritative_source_covers_all_telescopes():
+    with pytest.raises(ValueError, match="only for the authoritative source"):
+        reg(ENTRY, dict(FALLBACK, covers_all_telescopes=True))
+
+
+def test_covers_all_telescopes_is_false_unless_stated():
+    assert reg(ENTRY).source[0].covers_all_telescopes is False

@@ -43,6 +43,7 @@ def source(adapter, role="authoritative", priority=0, status="active"):
         "status": status,
         "coverage_start": "2012-09-01",
         "coverage_end": "open",
+        "covers_all_telescopes": role == "authoritative",
     }
 
 
@@ -200,6 +201,47 @@ def test_fallback_not_consulted_when_authoritative_answers():
     c, _ = checker([], registry=WITH_FALLBACK, extra={"fake_fallback": fb})
     r = one(c, MID)
     assert r.reason is Reason.NO_EXPOSURE and fb.calls == 0
+
+
+@pytest.mark.parametrize("mjd", [np.int64(57981), np.float32(57981.0), 57981])
+def test_numpy_and_python_numbers_are_read_as_mjd(mjd):
+    trk = make_tracklet(CODE, [mjd], [351.3], [-1.4], tracklet_id="a")
+    assert trk.observations[0].mjd_utc == 57981.0
+
+
+@pytest.mark.parametrize("value", [True, np.bool_(False)])
+def test_a_boolean_time_is_refused(value):
+    with pytest.raises(ValueError, match="True or False"):
+        make_tracklet(CODE, [value], [351.3], [-1.4], tracklet_id="a")
+
+
+SHARED_SITE = Registry(
+    registry_version="test",
+    source=(dict(source("archive"), covers_all_telescopes=False),),
+)
+
+
+@pytest.mark.parametrize(
+    ("time", "decision", "reason"),
+    [
+        (MID, Decision.PASS, Reason.MID_MATCH),
+        (START, Decision.UNVERIFIED, Reason.INCONCLUSIVE),
+        ("2017-08-16T12:00:00.000", Decision.UNVERIFIED, Reason.INCONCLUSIVE),
+    ],
+    ids=["match", "start time", "no exposure"],
+)
+def test_an_archive_that_may_not_hold_every_telescope_only_confirms(
+    time, decision, reason
+):
+    # Review of #117: at a shared site such as 568, another telescope may
+    # have taken the observation, so "no exposure" proves nothing.
+    archive = FakeArchive("archive", [EXPOSURE], obscodes=(CODE,))
+    c = Checker(registry=SHARED_SITE, adapters={"archive": archive})
+    r = c.check_observation(CODE, time, 351.3, -1.4, now=NOW)
+    assert (r.decision, r.reason) == (decision, reason)
+    if decision is Decision.UNVERIFIED:
+        assert "can only confirm" in r.hint
+        assert r.retry_after is None  # asking again would not help
 
 
 # ---------------------------------------------------------------- batching and roll-ups

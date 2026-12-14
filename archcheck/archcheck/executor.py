@@ -17,9 +17,12 @@ The rules for what the answers mean are in :mod:`archcheck.verdicts`. Here:
   failed sub-region get no confirmation. The authoritative source is
   never split by region (the planner sizes groups for it), and any failure
   in its answer fails the whole group.
-* A source that is down, or that refuses the credential, is not asked again
-  in the same batch. Its later groups get the same failure. Fallbacks are
-  still asked for every group.
+* A source that refuses the credential is not asked again in the same
+  batch. Nor is a source that is down (``SourceUnavailable``, for example a
+  timeout) for the ``Settings.max_source_failures``-th time in the batch.
+  Before that, a failure fails only its own query. The source's later groups
+  get the same failure. Fallbacks are still asked for every group while
+  the authoritative source is down.
 * Fallbacks may make at most ``Settings.max_fallback_calls`` queries in one
   batch, all fallbacks together. After that, no fallback is asked, and the
   observations stay UNVERIFIED. This keeps a long outage of the official
@@ -62,8 +65,26 @@ from archcheck.timing import ExposureTimes, exposure_times_many
 
 log = logging.getLogger(__name__)
 
-# After these outcomes, a source is not asked again in the same batch.
-_TRIPS = ("unavailable", "credential_failed")
+
+class SourceDown(SourceUnavailable):
+    """The source was unavailable ``Settings.max_source_failures`` times in this batch."""
+
+
+@dataclass
+class _Health:
+    """How often each source has been unavailable in this batch."""
+
+    limit: int
+    failures: dict[str, int] = field(default_factory=dict)
+
+    def failed(self, source: str, exc: SourceUnavailable) -> SourceUnavailable:
+        """Count one failure. Return ``exc``, or SourceDown at the limit."""
+        if isinstance(exc, SourceDown):
+            return exc
+        n = self.failures[source] = self.failures.get(source, 0) + 1
+        if n < self.limit:
+            return exc
+        return SourceDown(f"unavailable {n} times in this batch; last: {exc}")
 
 
 class FallbackLimitReached(Exception):
@@ -155,16 +176,15 @@ def execute(
     evidence = []
     tripped: dict[str, SourceAttempt] = {}
     budget = _Budget(settings.max_fallback_calls)
+    health = _Health(settings.max_source_failures)
     for group in plan.groups:
         ev = GroupEvidence(group)
         for entry in group.sources:
             if entry.adapter in tripped:
                 answer = _not_asked_again(entry, tripped[entry.adapter])
             else:
-                answer = _ask(entry, group, adapters, settings, budget)
-                if answer.attempt.outcome in _TRIPS:
-                    tripped[entry.adapter] = answer.attempt
-                elif answer.trip is not None:
+                answer = _ask(entry, group, adapters, settings, budget, health)
+                if answer.trip is not None:
                     tripped[entry.adapter] = answer.trip
             ev.answers.append(answer)
             if entry.role == "authoritative" and answer.exposures is not None:
@@ -180,6 +200,7 @@ def _ask(
     adapters: Mapping[str, ArchiveAdapter],
     settings: Settings,
     budget: _Budget,
+    health: _Health,
 ) -> SourceAnswer:
     adapter = adapters.get(entry.adapter)
     if adapter is None:
@@ -191,11 +212,16 @@ def _ask(
         )
         return SourceAnswer(entry, attempt, None)
     fallback = entry.role == "fallback"
-    q = _Query(adapter, settings, budget if fallback else None, exact=not fallback)
+    q = _Query(
+        adapter, settings, budget if fallback else None, health, exact=not fallback
+    )
     try:
         exposures, times, evidence, partial = _find_regions(q, group, fallback)
     except _KNOWN as exc:
-        return _failed(entry, _outcome(exc), exc)
+        failed = _failed(entry, _outcome(exc), exc)
+        if isinstance(exc, (SourceDown, CredentialError)):
+            failed.trip = failed.attempt
+        return failed
     except Exception as exc:
         log.exception("%s raised an unexpected error", entry.adapter)
         return _failed(entry, "api_error", exc)
@@ -232,6 +258,7 @@ class _Query:
     adapter: ArchiveAdapter
     settings: Settings
     budget: _Budget | None  # None for the authoritative source: it has no limit
+    health: _Health
     exact: bool  # True for the authoritative source: times must be exact
 
 
@@ -302,9 +329,7 @@ def _find_regions(
             if not partial:
                 raise
             failures.append(exc)
-            if isinstance(
-                exc, (SourceUnavailable, CredentialError, FallbackLimitReached)
-            ):
+            if isinstance(exc, (SourceDown, CredentialError, FallbackLimitReached)):
                 stop = exc
             elif not isinstance(exc, _KNOWN):
                 log.exception("%s raised an unexpected error", q.adapter.name)
@@ -330,7 +355,7 @@ def _find_regions(
     )[:300]
     # A source that tripped is not asked again. The budget is shared, so it
     # is not a reason to stop asking this source in later groups by itself.
-    trip = stop if isinstance(stop, (SourceUnavailable, CredentialError)) else None
+    trip = stop if isinstance(stop, (SourceDown, CredentialError)) else None
     return exposures, times, evidence, _Partial(detail, trip)
 
 
@@ -371,6 +396,8 @@ def _find_split(
         q.budget.spend()
     try:
         return q.adapter.find_exposures(group.obscode, window, group.region)
+    except SourceUnavailable as exc:
+        raise q.health.failed(q.adapter.name, exc) from exc
     except ResultTruncated:
         if depth <= 0:
             raise

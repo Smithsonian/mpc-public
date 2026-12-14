@@ -7,9 +7,11 @@ executor's sub-region path. Every adapter relies on these steps.
 from datetime import UTC, datetime
 
 import pytest
+from astropy import units as u
+from astropy.time import Time
 from conftest import FakeArchive, mid_exposure, no_http
 
-from archcheck import Checker, Decision, make_tracklet
+from archcheck import Checker, Decision, Reason, make_tracklet
 from archcheck.adapters.base import (
     ArchiveAdapter,
     ArchiveAPIError,
@@ -51,10 +53,6 @@ class Rows(ArchiveAdapter):
         )
 
 
-class ClientSideWindow(Rows):
-    server_applies_window = False
-
-
 def test_exposure_copies_the_adapter_name_and_time_conventions():
     (e,) = Rows([57981.41]).find_exposures(CODE, WINDOW, REGION)
     assert (e.archive, e.time_scale, e.time_convention, e.time_format) == (
@@ -77,36 +75,91 @@ def test_full_answer_is_truncated_before_any_row_is_read():
     assert adapter.parsed == 0
 
 
-def test_server_side_window_keeps_every_row():
-    assert len(Rows([57000.0, 57981.41]).find_exposures(CODE, WINDOW, REGION)) == 2
-
-
-def test_client_side_window_keeps_only_exposures_that_start_in_it():
-    found = ClientSideWindow([57000.0, 57981.41]).find_exposures(CODE, WINDOW, REGION)
+def test_only_exposures_that_start_in_the_window_are_kept():
+    found = Rows([57000.0, 57981.41]).find_exposures(CODE, WINDOW, REGION)
     assert [e.exposure_id for e in found] == ["57981.41"]
 
 
-def test_client_side_window_is_applied_in_utc():
+def test_the_window_is_applied_in_utc():
     # 57981.42 TAI is 37 s before 57981.42 UTC, so it starts inside the window.
     # 57981.4204 TAI is 34.56 s after the window's end in TAI, so 2.44 s before
     # the end in UTC: also inside. 57981.4205 TAI is 6.2 s after the end in UTC.
-    found = ClientSideWindow([57981.4204, 57981.4205]).find_exposures(
-        CODE, WINDOW, REGION
-    )
+    found = Rows([57981.4204, 57981.4205]).find_exposures(CODE, WINDOW, REGION)
     assert [e.exposure_id for e in found] == ["57981.4204"]
 
 
-def test_client_side_window_slack_widens_the_window():
-    class Slack(ClientSideWindow):
+def test_window_slack_widens_the_window():
+    class Slack(Rows):
         window_slack_s = 10.0
 
     found = Slack([57981.4205]).find_exposures(CODE, WINDOW, REGION)
     assert len(found) == 1
 
 
-def test_unreadable_time_is_an_api_error_when_the_window_is_applied_here():
+def test_unreadable_time_is_an_api_error():
     with pytest.raises(ArchiveAPIError, match="unreadable"):
-        ClientSideWindow(["not a time"]).find_exposures(CODE, WINDOW, REGION)
+        Rows(["not a time"]).find_exposures(CODE, WINDOW, REGION)
+
+
+class NativeColumn(Rows):
+    """An archive that applies the window it receives to its own time column.
+
+    It compares the numbers it receives with its native MJD values, with no
+    conversion, as a TAP service with a WHERE clause on its time column does.
+    """
+
+    max_rows_per_query = 100
+
+    def _query(self, obscode, window, region):
+        self.asked = window
+        return [r for r in self.rows if window.start_mjd <= r <= window.end_mjd]
+
+
+@pytest.mark.parametrize(
+    ("scale", "convention", "exptime_s", "report", "expected"),
+    [
+        ("TAI", "START", 45.0, "mid", Decision.PASS),
+        ("TT", "START", 45.0, "mid", Decision.PASS),
+        ("UTC", "MID", 300.0, "start", Reason.START_TIME),
+        ("TAI", "MID", 3000.0, "start", Reason.START_TIME),
+    ],
+)
+def test_an_archive_that_applies_the_window_to_its_own_column_finds_the_exposure(
+    scale, convention, exptime_s, report, expected
+):
+    # Review of #117: a TAI column read 37 s later than UTC, so the window
+    # that ended 1 s after the reported mid-time missed a 45 s exposure.
+    start_utc = Time("2017-08-16T09:58:00", scale="utc")
+    native = (
+        start_utc.tai
+        if scale == "TAI"
+        else start_utc.tt
+        if scale == "TT"
+        else start_utc
+    )
+    if convention == "MID":
+        native = native + exptime_s / 2 * u.s
+    reported = start_utc + (exptime_s / 2 if report == "mid" else 0.0) * u.s
+
+    class Archive(NativeColumn):
+        time_scale = scale
+        time_convention = convention
+
+        def _exposure(self, row, obscode, region):
+            return self.exposure(
+                exposure_id="e",
+                time_native=repr(row),
+                exptime_s=exptime_s,
+                footprint=FIELD,
+            )
+
+    archive = Archive([float(native.mjd)])
+    registry = Registry(
+        registry_version="test", source=(entry("rows", "authoritative", 0),)
+    )
+    c = Checker(registry=registry, adapters={"rows": archive})
+    res = c.check_observation(CODE, reported.utc.isot, 351.0, -1.5, now=NOW)
+    assert expected in (res.decision, res.reason)
 
 
 # ---------------------------------------------------------------- sub-regions
@@ -121,6 +174,7 @@ def entry(adapter, role, priority):
         "status": "active",
         "coverage_start": "2012-09-01",
         "coverage_end": "open",
+        "covers_all_telescopes": role == "authoritative",
     }
 
 

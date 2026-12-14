@@ -84,6 +84,7 @@ The dashed box is the MPC's own processing, not this package.
 | REJECT | TIME_MISMATCH | An exposure covers the position and was open at the reported time, but not at mid-time |
 | REJECT | NO_EXPOSURE | The official archive answered and has no covering exposure at that time |
 | UNVERIFIED | SOURCE_DOWN, API_ERROR, CREDENTIAL_FAILED | The official archive could not be asked, and no fallback confirmed |
+| UNVERIFIED | INCONCLUSIVE | The official archive does not hold every telescope at the site, and did not confirm (rule 2) |
 | NOT_CHECKABLE | NO_ADAPTER | archcheck has no adapter for this obscode's archive yet. See [Contributing](#contributing). |
 | NOT_CHECKABLE | OUT_OF_COVERAGE | The observation date is outside the dates the archive covers |
 | NOT_CHECKABLE | NOT_VALIDATED | The adapter is built but not yet validated (status `testing`) |
@@ -106,13 +107,18 @@ code that applies them is `archcheck/verdicts.py`.
    ingest lag (the delay before new data appear in the archive). A REJECT
    needs an answer that is complete, has only usable rows, and gives exact
    times. Any doubt about the answer gives UNVERIFIED instead (rule 3).
+   An archive rejects only if its registry entry says that it holds every
+   telescope that reports under the obscode (`covers_all_telescopes`). At a
+   shared site, such as 568 (Maunakea), it does not. Then a result that would
+   be REJECT is UNVERIFIED / INCONCLUSIVE, with the same hint.
 3. **Outages never reject.** UNVERIFIED is used only when the official
    archive cannot be asked, or the adapter fails in any way. This includes a
    bad row in an answer, and two rows for the same exposure and CCD that
    disagree on its time, exposure time or footprint. The result carries a
-   retry-after time. A source that is
-   down, or that refuses the credential, is not asked again in the same
-   batch.
+   retry-after time. A source that refuses the credential is not asked
+   again in the same batch. Nor is a source that is down
+   (`SourceUnavailable`, for example a timeout) for the second time in the
+   batch. A single timeout fails only its own group.
 4. **Fallbacks only confirm.** A fallback is a copy or an index made from the
    archive. It is asked only while the official archive cannot be asked. A
    MID match from it gives PASS. If it finds nothing, that proves nothing.
@@ -152,6 +158,8 @@ code that applies them is `archcheck/verdicts.py`.
     every observation that it can. Whether an observation *should* be checked
     (for example a survey's own live data, which cannot be in its archive
     yet) is MPC policy. MPC processing decides it before it calls archcheck.
+    This includes waiting until the archive has ingested the night (ingest
+    lag), and data that an archive hides during a proprietary period.
     archcheck does not use the program code.
 13. **No cache in the core.** An archive can add an exposure later, so an old
     empty answer could wrongly reject a resubmission.
@@ -237,6 +245,7 @@ uv sync --all-groups --locked
 uv run pytest -m "not integration and not credentialed"   # offline
 uv run pytest -m integration                               # live archives
 uv run ruff check . && uv run ruff format --check . && uv run mypy archcheck
+cd .. && uv run --project archcheck pre-commit install -c archcheck/.pre-commit-config.yaml
 ```
 
 ## Contributing

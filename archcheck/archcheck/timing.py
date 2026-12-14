@@ -71,6 +71,8 @@ def parse_utc_many(values: Sequence[str | float]) -> list[float]:
     Each time is an ISO 8601 string (an ADES ``obsTime`` ending in "Z" is
     fine) or an MJD float. Each kind is converted in one call.
     """
+    if any(isinstance(v, bool | np.bool_) for v in values):
+        raise ValueError("a time cannot be True or False")
     mjd: list[float] = [0.0] * len(values)
     is_mjd = [isinstance(v, float | int) for v in values]
     for want_mjd in (True, False):

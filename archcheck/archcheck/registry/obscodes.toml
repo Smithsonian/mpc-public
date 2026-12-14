@@ -8,6 +8,12 @@
 #   status          "active": trusted, and used. "testing": built, but not yet
 #                   validated, and never asked. Contributors add "testing"
 #                   entries; only MPC staff set "active".
+#   covers_all_telescopes
+#                   authoritative only; default false. Set it to true only if
+#                   the archive holds every telescope that reports under the
+#                   obscode (for example, not a shared site such as 568). If
+#                   false, the source never rejects: an observation that it
+#                   does not confirm is UNVERIFIED / INCONCLUSIVE.
 #   coverage_start, coverage_end
 #                   the observation dates the archive can hold ("open" for no
 #                   end). Outside them, an observation is NOT_CHECKABLE, never
@@ -23,6 +29,7 @@
 #   role           = "authoritative"
 #   priority       = 0
 #   status         = "testing"
+#   covers_all_telescopes = true
 #   coverage_start = "2015-06-01"
 #   coverage_end   = "open"
 #   docs_url       = "https://..."

@@ -13,6 +13,10 @@ this module.
     - a covering exposure was open at the reported time: REJECT / TIME_MISMATCH;
     - in every other case: REJECT / NO_EXPOSURE. There is no allowance for
       ingest lag (the delay before new data appear in the archive).
+* An authoritative source whose registry entry does not say
+  ``covers_all_telescopes`` can only confirm. Instead of REJECT, its result
+  is UNVERIFIED / INCONCLUSIVE, with the same match and hint. At a shared
+  site, another telescope may have taken the observation.
 * If the authoritative archive could not be asked, a MID match from a fallback
   gives PASS. Anything else is UNVERIFIED (SOURCE_DOWN, API_ERROR or
   CREDENTIAL_FAILED). If a fallback finds nothing, this never counts against
@@ -153,6 +157,13 @@ def decide_group(
                 hint = timescale_hint(
                     m.offset_from_mid_s, obs.mjd_utc, settings.time_tolerance_s
                 )
+            if decision is Decision.REJECT and not auth.entry.covers_all_telescopes:
+                decision, reason = Decision.UNVERIFIED, Reason.INCONCLUSIVE
+                limited = (
+                    f"{auth.entry.adapter} may not hold every telescope that"
+                    f" reports under {obs.obscode}, so it can only confirm."
+                )
+                hint = f"{limited} {hint}" if hint else limited
             out.append(
                 _result(
                     obs,

@@ -36,6 +36,7 @@ def test_no_credential(monkeypatch, tmp_path):
         {"night_gap_hours": -1.0},
         {"max_split_depth": -1},
         {"max_fallback_calls": -1},
+        {"max_source_failures": 0},
     ],
     ids=lambda c: "{}={}".format(*next(iter(c.items()))),
 )

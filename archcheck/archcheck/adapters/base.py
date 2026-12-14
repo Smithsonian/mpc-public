@@ -30,6 +30,11 @@ __all__ = [
 ]
 
 
+# More than TT - UTC (69.184 s since 2017), the largest difference between the
+# time scales an archive may use and UTC, with room for future leap seconds.
+NATIVE_TIME_LEAD_S = 120.0
+
+
 class AdapterError(Exception):
     """Base class for all adapter failures."""
 
@@ -73,14 +78,15 @@ class ArchiveAdapter(ABC):
     ``find_exposures`` does the steps that every adapter shares:
 
     1. It refuses an obscode that the adapter does not serve.
-    2. It calls ``_query``.
+    2. It calls ``_query`` with a window that ends later than the planned one
+       (see ``query_window``). The adapter sends this window to the archive
+       as it is, in the archive's own time column, and never converts it.
     3. It raises ``ResultTruncated`` if the answer reached the row limit. This
        comes before any row is read, so a full answer is always split.
     4. It calls ``_exposure`` for every row.
-    5. If the archive cannot apply the time window itself
-       (``server_applies_window = False``), it keeps only the exposures that
-       start in the window. This applies the window. It is not a filter for
-       the best match.
+    5. It keeps only the exposures whose UTC start lies in the planned window.
+       This applies the window exactly, after the core has converted the
+       times. It is not a filter for the best match.
     """
 
     name: ClassVar[str]
@@ -98,8 +104,7 @@ class ArchiveAdapter(ABC):
     max_region_deg: ClassVar[float] = 3.0
     max_exptime_s: ClassVar[float] = 3600.0
 
-    server_applies_window: ClassVar[bool] = True
-    # Extra time allowed on each side of the window when the adapter applies it.
+    # Extra time allowed on each side of the planned window in step 5.
     window_slack_s: ClassVar[float] = 0.0
 
     # Hosts the adapter may contact. The HTTP client refuses every other host.
@@ -140,7 +145,7 @@ class ArchiveAdapter(ABC):
         """
         if obscode not in self.obscodes:
             raise ValueError(f"{self.name} does not serve {obscode}")
-        rows = self._query(obscode, window, region)
+        rows = self._query(obscode, self.query_window(window), region)
         if len(rows) >= self.max_rows_per_query:
             raise ResultTruncated(
                 f"{len(rows)} rows reached the limit of {self.max_rows_per_query}"
@@ -149,9 +154,25 @@ class ArchiveAdapter(ABC):
             exposures = [self._exposure(row, obscode, region) for row in rows]
         except ValueError as exc:  # for example a footprint that is refused
             raise ArchiveAPIError(f"{self.name}: a row cannot be used: {exc}") from exc
-        if self.server_applies_window:
-            return exposures
         return self._starting_in(exposures, window)
+
+    def query_window(self, window: TimeWindow) -> TimeWindow:
+        """The window to send to the archive: the planned UTC window, ended later.
+
+        The planned window is in MJD(UTC) and is on exposure start. The archive
+        may compare it with a column in another time scale, or with mid-times.
+        Such a value is never earlier than the UTC start, and is at most
+        ``NATIVE_TIME_LEAD_S`` (more than TT - UTC) plus half the longest
+        exposure (for mid-times) later. So the archive is asked for every
+        exposure that starts in the planned window. Step 5 of
+        ``find_exposures`` then removes the extra rows.
+        """
+        lead_s = NATIVE_TIME_LEAD_S
+        if self.time_convention == "MID":
+            lead_s += self.max_exptime_s / 2.0
+        return TimeWindow(
+            start_mjd=window.start_mjd, end_mjd=window.end_mjd + lead_s / 86400.0
+        )
 
     @abstractmethod
     def _query(self, obscode: str, window: TimeWindow, region: SkyRegion) -> list[Any]:

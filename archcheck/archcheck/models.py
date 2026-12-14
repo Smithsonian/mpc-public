@@ -36,6 +36,8 @@ class Reason(StrEnum):
     SOURCE_DOWN = "SOURCE_DOWN"
     API_ERROR = "API_ERROR"
     CREDENTIAL_FAILED = "CREDENTIAL_FAILED"
+    # UNVERIFIED: the source can only confirm, and did not.
+    INCONCLUSIVE = "INCONCLUSIVE"
     # NOT_CHECKABLE: no adapter for the obscode; the date is outside the
     # archive's coverage; the adapter is not yet validated (status "testing").
     NO_ADAPTER = "NO_ADAPTER"
@@ -245,12 +247,20 @@ class ObservationResult(_Frozen):
     decision: Decision
     reason: Reason
     decided_by: str | None = None
-    match: ExposureMatch | None = None
+    match: ExposureMatch | None = Field(
+        default=None,
+        description=(
+            "The covering exposure that best explains the reported time. For"
+            " NO_EXPOSURE it is the nearest covering exposure in the query"
+            " window, if there is one (the hint may use it). None if no"
+            " exposure covers the position"
+        ),
+    )
     coverage_level: Literal["field", "detector"] | None = Field(
         default=None,
         description=(
-            "How exactly the matched exposure's coverage was tested: the whole"
-            " field, or one detector. None if there is no match"
+            "How exactly the coverage of ``match`` was tested: the whole field,"
+            " or one detector. None if ``match`` is None"
         ),
     )
     attempts: tuple[SourceAttempt, ...] = ()
