@@ -3,12 +3,6 @@
 The Minor Planet Center assigns program codes to identify different observers using the same telescope. These codes distinguish between multiple observation programs at individual facilities.
 
 
-## Format Differences
-
-
-
-
-
 ## Downloadable table
 Information on assigned program codes is accessible in two formats:
 
