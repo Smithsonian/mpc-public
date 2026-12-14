@@ -109,8 +109,9 @@ def build_plan(
             if s.adapter in adapter_classes
         )
         pad_before, pad_after = window_padding(max_exptime, settings.time_tolerance_s)
-        # The padded window must fit in max_window_days.
-        max_span = max(auth.max_window_days - pad_before - pad_after, 0.0)
+        # The padded window, with the later end the adapter adds
+        # (query_window), must fit in max_window_days.
+        max_span = max(auth.planned_window_days() - pad_before - pad_after, 0.0)
         margin = settings.edge_margin_deg
         for run in _time_runs(obs_list, settings.night_gap_hours / 24.0, max_span):
             for cluster in sky_clusters(

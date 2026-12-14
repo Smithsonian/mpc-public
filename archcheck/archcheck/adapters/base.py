@@ -100,6 +100,8 @@ class ArchiveAdapter(ABC):
 
     rate_limit_per_s: ClassVar[float] = 1.0
     max_rows_per_query: ClassVar[int] = 10_000
+    # The longest window sent to the archive, including the later end that
+    # ``query_window`` adds.
     max_window_days: ClassVar[float] = 1.0
     max_region_deg: ClassVar[float] = 3.0
     max_exptime_s: ClassVar[float] = 3600.0
@@ -118,6 +120,11 @@ class ArchiveAdapter(ABC):
         """
         if http is None:
             raise ValueError(f"{self.name}: give the adapter an HTTP client")
+        if self.planned_window_days() <= 0:
+            raise ValueError(
+                f"{self.name}: max_window_days must be longer than the time"
+                " added to the end of each query window (query_lead_days)"
+            )
         self.http = http
         if self.http.allowed_hosts not in (None, self.allowed_hosts):
             # The client checks one set of hosts. Two adapters with different
@@ -167,12 +174,22 @@ class ArchiveAdapter(ABC):
         exposure that starts in the planned window. Step 5 of
         ``find_exposures`` then removes the extra rows.
         """
-        lead_s = NATIVE_TIME_LEAD_S
-        if self.time_convention == "MID":
-            lead_s += self.max_exptime_s / 2.0
         return TimeWindow(
-            start_mjd=window.start_mjd, end_mjd=window.end_mjd + lead_s / 86400.0
+            start_mjd=window.start_mjd, end_mjd=window.end_mjd + self.query_lead_days()
         )
+
+    @classmethod
+    def query_lead_days(cls) -> float:
+        """How much later the window sent to the archive ends (``query_window``)."""
+        lead_s = NATIVE_TIME_LEAD_S
+        if cls.time_convention == "MID":
+            lead_s += cls.max_exptime_s / 2.0
+        return lead_s / 86400.0
+
+    @classmethod
+    def planned_window_days(cls) -> float:
+        """The longest planned window, so that the window sent fits ``max_window_days``."""
+        return cls.max_window_days - cls.query_lead_days()
 
     @abstractmethod
     def _query(self, obscode: str, window: TimeWindow, region: SkyRegion) -> list[Any]:

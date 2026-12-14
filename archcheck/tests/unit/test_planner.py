@@ -100,6 +100,9 @@ def test_padded_window_stays_within_the_adapter_limit():
     )
     plan = build_plan(obs, REG, ADAPTERS)
     for g in plan.groups:
-        assert g.window.end_mjd - g.window.start_mjd <= Limits.max_window_days + 1e-9
+        # The window sent to the archive ends later (query_window), and must
+        # still fit in max_window_days.
+        sent = g.window.end_mjd + Limits.query_lead_days() - g.window.start_mjd
+        assert sent <= Limits.max_window_days + 1e-9
     planned = sorted(o.obs_id for g in plan.groups for o in g.observations)
     assert planned == sorted(o.obs_id for o in obs)

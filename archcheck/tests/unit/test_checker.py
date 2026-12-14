@@ -146,7 +146,11 @@ def test_decisions_do_not_depend_on_batch_order():
     assert forward == backward == alone
 
 
-class SmallAnswers(RegionArchive):
+class ShortExposures(RegionArchive):
+    max_exptime_s = 100.0
+
+
+class SmallAnswers(ShortExposures):
     max_rows_per_query = 2  # any answer of 2 rows is split
 
 
@@ -167,11 +171,10 @@ def test_decisions_do_not_depend_on_splitting_a_full_answer():
 
     def run(cls):
         archive = cls("archive", exposures, obscodes=(CODE,))
-        archive.max_exptime_s = 100.0
         c = Checker(registry=REGISTRY, adapters={"archive": archive})
         return decisions_by_id(c, tracklets), archive.calls
 
-    whole, whole_calls = run(RegionArchive)
+    whole, whole_calls = run(ShortExposures)
     split, split_calls = run(SmallAnswers)
     assert split_calls > whole_calls == 1
     assert whole == split
@@ -288,6 +291,9 @@ def test_one_timeout_fails_only_its_own_group():
 
 class ShortWindow(FakeArchive):
     max_window_days = 0.03
+    # START, so each query window ends 120 s later than planned
+    # (query_window). Each planned part is then at most 0.0286 d.
+    time_convention = "START"
 
 
 def test_fallback_with_a_shorter_window_is_asked_once_per_part():

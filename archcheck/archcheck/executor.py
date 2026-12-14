@@ -362,7 +362,7 @@ def _find_regions(
 def _find_windows(q: _Query, group: QueryGroup) -> list[Exposure]:
     """Ask for one region, once per part of the time window."""
     found: list[Exposure] = []
-    for window in _pieces(group.window, q.adapter.max_window_days):
+    for window in _pieces(group.window, q.adapter.planned_window_days()):
         found += _find_split(q, group, window, q.settings.max_split_depth)
     found = _unique(found)
     if q.exact:
