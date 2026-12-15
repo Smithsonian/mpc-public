@@ -281,6 +281,13 @@ NOIRLab Astro Data Archive and Data Lab:
 
 ## Done
 
+- 2026-12-14: reviews of #120. The reader is ADES only (PSV and XML); the
+  80-column reader was removed. A file that is not ADES, a missing column,
+  an incomplete obsTime, an RA or Dec out of range and a repeated obsID are
+  errors, not skipped records. Occultation records are skipped with a
+  reason. trkSub keeps tracklets apart. A byte-order mark is allowed. The
+  command `archcheck` exits with code 2 and a one-line error for a file it
+  cannot read.
 - 2026-12-14: reviews of #122. NOIRLab allows 180 s for an answer and
   exposures up to 1800 s, and its search is widened by 1 ms at each end, so
   rounding cannot narrow it. A timeout is retried once, not three times. A

@@ -82,7 +82,7 @@ class Observation(_Frozen):
     )
     obs_sub_id: str = Field(
         default="",
-        description="The archive's ID for this detection, as submitted (ADES obsSubID)",
+        description="ID of this detection given by the observer or survey (ADES obsSubID). Some archives use the same ID",
     )
 
 

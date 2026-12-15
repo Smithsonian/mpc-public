@@ -244,11 +244,15 @@ store. Each result records what was checked and how: the reported time and
 position, the tolerances, and the query window and region. So a stored result
 can be read without the submission.
 
-To check a submission file (ADES PSV, ADES XML or MPC 80-column):
+To check an ADES submission file (PSV or XML) from the command line:
 
 ```bash
-python -m archcheck SUBMISSION [--submission-id ID] [--json] [--registry FILE]
+archcheck SUBMISSION [--submission-id ID] [--json] [--registry FILE]
 ```
+
+The reader is for the command line and for tests. archcheck reads only ADES,
+not the MPC 80-column format. In production, MPC software reads submissions
+itself and passes tracklets to `Checker`.
 
 ## Known limitations
 
