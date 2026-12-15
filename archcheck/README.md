@@ -119,15 +119,15 @@ code that applies them is `archcheck/verdicts.py`.
    shared site, such as 568 (Maunakea), it does not. Then a result that would
    be REJECT is UNVERIFIED / INCONCLUSIVE, with the same hint.
 3. **Outages never reject.** UNVERIFIED is used when the official archive
-   cannot be asked, or the adapter fails in any way. (It is also used, with
-   reason INCONCLUSIVE and no retry-after time, when an archive at a shared
-   site does not confirm: rule 2.) This includes a
+   cannot be asked, or the adapter fails in any way. This includes a
    bad row in an answer, and two rows for the same exposure and CCD that
    disagree on its time, exposure time or footprint. The result carries a
    retry-after time. A source that refuses the credential is not asked
    again in the same batch. Nor is a source that is down
    (`SourceUnavailable`, for example a timeout) for the second time in the
-   batch. A single timeout fails only its own group.
+   batch. A single timeout fails only its own group. (UNVERIFIED /
+   INCONCLUSIVE at a shared site, rule 2, is not an outage: it has no
+   retry-after time.)
 4. **Fallbacks only confirm.** A fallback is a copy or an index made from the
    archive. It is asked only while the official archive cannot be asked. A
    MID match from it gives PASS. If it finds nothing, that proves nothing.

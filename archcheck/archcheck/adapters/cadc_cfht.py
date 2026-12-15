@@ -27,7 +27,6 @@ What the live service showed (2026-12-09; see the cassette README):
   'calibration'`` (standard-star fields, for example). They are real images
   of the sky, so the query does not filter on ``intent``. Flats and biases
   have other types and are left out.
-* Each raw exposure (calibration level 1) is one Observation with one Plane.
 * ``dataRelease`` is the date when the images become public. It is kept in
   ``extra``.
 * Raw exposures last up to at least 1984 s (2582316o), so ``max_exptime_s``
@@ -124,9 +123,17 @@ class CadcCfhtAdapter(ArchiveAdapter):
             raise ArchiveAPIError(
                 f"CADC row {obs_id} has a missing or bad time"
             ) from exc
+        if not 0.0 <= exptime <= self.max_exptime_s:
+            # A longer exposure would fall outside the planned window.
+            raise ArchiveAPIError(
+                f"CADC row {obs_id} has exposure time {exptime} s, outside"
+                f" 0 to {self.max_exptime_s} s"
+            )
+        if not row["productID"]:
+            raise ArchiveAPIError(f"CADC row {obs_id} has no productID")
         return self.exposure(
-            exposure_id=row["productID"] or obs_id,
-            time_native=repr(start),  # MJD, written exactly as received
+            exposure_id=row["productID"],
+            time_native=repr(start),  # the MJD as a float, unconverted
             exptime_s=exptime,
             footprint=_polygon(obs_id, row["position_bounds"] or ""),
             extra={
