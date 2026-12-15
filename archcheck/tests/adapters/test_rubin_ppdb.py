@@ -30,7 +30,7 @@ from archcheck.adapters.base import ArchiveAPIError, CredentialError
 from archcheck.adapters.rubin_ppdb import TAP_URL, RubinPpdbAdapter, dia_source_id
 from archcheck.models import Observation, SkyRegion, TimeWindow, Tracklet
 from archcheck.registry import load_registry
-from archcheck.submissions import read_submission
+from archcheck.submissions import parse_submission
 from archcheck.timing import parse_utc
 
 DIR = Path(__file__).parent / "cassettes" / "rubin_ppdb"
@@ -255,13 +255,13 @@ def test_shipped_registry_keeps_ppdb_in_testing():
     assert (r.decision, r.reason) == (Decision.NOT_CHECKABLE, Reason.NOT_VALIDATED)
 
 
-def test_reader_keeps_obs_sub_id(tmp_path):
+def test_reader_keeps_obs_sub_id():
     psv = (
         "# version=2022\n"
         "permID|stn|obsTime|ra|dec|mode|astCat|obsSubID\n"
         f"1|X05|{MID_UTC}Z|180.0|-30.0|CCD|Gaia3|{ID1}\n"
     )
-    read = read_submission(psv)
+    read = parse_submission(psv)
     (o,) = read.tracklets[0].observations
     assert o.obs_sub_id == ID1
 
