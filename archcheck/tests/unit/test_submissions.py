@@ -318,8 +318,8 @@ def test_bad_xml_is_a_value_error():
 
 
 def test_xml_after_a_blank_line_is_read():
-    text = '\n  <?xml version="1.0"?><ades version="2022"><obsData></obsData></ades>'
-    assert parse_submission(text).tracklets == []
+    text = '\n  <?xml version="1.0"?>' + xml_doc(xml_optical(permID="433"))
+    assert parse_submission(text).n_observations == 1
 
 
 def test_byte_order_mark_in_text_is_removed():
@@ -335,3 +335,185 @@ def test_cli_reports_bad_xml_without_a_traceback(tmp_path, capsys):
     assert cli.main([str(path)]) == 2
     err = capsys.readouterr().err
     assert err.startswith("error: not valid ADES XML") and "Traceback" not in err
+
+
+# ---------------------------------------------------------------- review of #120 by PerezHz
+
+
+def xml_optical(**fields: str) -> str:
+    body = {"stn": "W84", "obsTime": f"{MID}Z", "ra": str(RA), "dec": str(DEC)}
+    body.update(fields)
+    return (
+        "<optical>" + "".join(f"<{k}>{v}</{k}>" for k, v in body.items()) + "</optical>"
+    )
+
+
+def xml_doc(*records: str) -> str:
+    return (
+        '<ades version="2022"><obsBlock><obsData>'
+        + "".join(records)
+        + "</obsData></obsBlock></ades>"
+    )
+
+
+def test_art_sat_identifies_the_object():
+    rows = (
+        "# version=2022\nartSat|stn|obsTime|ra|dec\n"
+        f"1998-067A|W84|{MID}Z|{RA}|{DEC}\n"
+        f"1998-067B|W84|{START}Z|{RA}|{DEC}\n"
+    )
+    r = parse_submission(rows)
+    assert len(r.tracklets) == 2
+
+
+def test_record_without_object_or_tracklet_id_is_refused():
+    text = f"# version=2022\nstn|obsTime|ra|dec\nW84|{MID}Z|{RA}|{DEC}\n"
+    with pytest.raises(ValueError, match="line 3: no object"):
+        parse_submission(text)
+
+
+def test_trksub_alone_is_enough():
+    text = f"# version=2022\ntrkSub|stn|obsTime|ra|dec\nx1|W84|{MID}Z|{RA}|{DEC}\n"
+    assert parse_submission(text).tracklets[0].tracklet_id == "W84:x1"
+
+
+def test_repeated_psv_field_is_refused():
+    text = (
+        "# version=2022\npermID|stn|obsTime|ra|ra|dec\n"
+        f"433|W84|{MID}Z|{RA}|{RA + 5}|{DEC}\n"
+    )
+    with pytest.raises(ValueError, match=r"line 2: field named twice.*'ra'"):
+        parse_submission(text)
+
+
+def test_repeated_xml_field_is_refused():
+    rec = xml_optical(permID="433").replace(
+        "</optical>", f"<ra>{RA + 5}</ra></optical>"
+    )
+    with pytest.raises(ValueError, match=r"record 1: field named twice.*'ra'"):
+        parse_submission(xml_doc(rec))
+
+
+def test_unknown_xml_record_type_is_refused():
+    rec = xml_optical(permID="433").replace("optical>", "optcial>")
+    with pytest.raises(ValueError, match="record 1: unknown record type <optcial>"):
+        parse_submission(xml_doc(rec))
+
+
+@pytest.mark.parametrize(
+    ("cols", "values", "reason"),
+    [
+        ("deltaRA|deltaDec", "1.0|2.0", "offset observation (deltaRA/deltaDec)"),
+        ("dist|pa", "1.0|45.0", "offset observation (dist/pa)"),
+    ],
+)
+def test_both_offset_forms_are_skipped_in_psv(cols, values, reason):
+    text = f"# version=2022\npermID|stn|obsTime|{cols}\n433|W84|{MID}Z|{values}\n"
+    r = parse_submission(text)
+    assert r.tracklets == [] and r.skipped == [("line 3", reason)]
+
+
+@pytest.mark.parametrize("values", ["1.0|", "|2.0"])
+def test_offset_with_one_component_is_refused(values):
+    text = f"# version=2022\npermID|stn|obsTime|ra|dec|deltaRA|deltaDec\n433|W84|{MID}Z|||{values}\n"
+    with pytest.raises(ValueError, match="line 3: no ra"):
+        parse_submission(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "permID|stn|obsTime|ra|dec\n",
+        '<ades version="2022"><obsBlock><obsDta>'
+        + xml_optical(permID="433")
+        + "</obsDta></obsBlock></ades>",
+    ],
+)
+def test_file_with_no_records_is_refused(text):
+    with pytest.raises(ValueError, match="no observation records"):
+        parse_submission(text)
+
+
+def test_file_with_only_skipped_records_is_read():
+    text = f"# version=2022\npermID|mode|stn|obsTime|ra|dec\n433|OCC|W84|{MID}Z|{RA}|{DEC}\n"
+    r = parse_submission(text)
+    assert r.tracklets == [] and len(r.skipped) == 1
+
+
+def test_psv_and_xml_give_the_same_result():
+    rows = [
+        # (object field, value, trkSub, obsSubID, time, ra offset)
+        ("permID", "433", "", "a", MID, 0.0),
+        ("permID", "433", "", "b", START, 0.001),
+        ("provID", "2014 HA1", "", "c", MID, 0.002),
+        ("artSat", "1998-067A", "", "d", MID, 0.003),
+        ("", "", "t9", "e", MID, 0.004),
+    ]
+    cols = [
+        "permID",
+        "provID",
+        "artSat",
+        "trkSub",
+        "obsSubID",
+        "stn",
+        "obsTime",
+        "ra",
+        "dec",
+        "deltaRA",
+        "deltaDec",
+    ]
+    psv_lines = ["# version=2022", "|".join(cols)]
+    xml_records = []
+    for field, value, trk, sub, time, dra in rows:
+        f = {c: "" for c in cols}
+        if field:
+            f[field] = value
+        f.update(
+            trkSub=trk,
+            obsSubID=sub,
+            stn="W84",
+            obsTime=f"{time}Z",
+            ra=str(RA + dra),
+            dec=str(DEC),
+        )
+        psv_lines.append("|".join(f[c] for c in cols))
+        xml_records.append(
+            "<optical>"
+            + "".join(f"<{k}>{v}</{k}>" for k, v in f.items() if v)
+            + "</optical>"
+        )
+    # An offset record: skipped by both readers.
+    psv_lines.append(f"433|||||W84|{MID}Z|||1.0|2.0")
+    xml_records.append(
+        f"<optical><permID>433</permID><stn>W84</stn><obsTime>{MID}Z</obsTime>"
+        "<deltaRA>1.0</deltaRA><deltaDec>2.0</deltaDec></optical>"
+    )
+    psv_text = "\n".join(psv_lines) + "\n"
+    xml_text = xml_doc(*xml_records)
+
+    def summary(r):
+        return sorted(
+            (t.tracklet_id, o.obs_sub_id, round(o.mjd_utc, 9), o.ra_deg, o.dec_deg)
+            for t in r.tracklets
+            for o in t.observations
+        )
+
+    a, b = parse_submission(psv_text), parse_submission(xml_text)
+    assert summary(a) == summary(b)
+    assert len(a.tracklets) == 4  # 433 (2 observations), 2014 HA1, the satellite, t9
+    assert [reason for _, reason in a.skipped] == [reason for _, reason in b.skipped]
+    assert [reason for _, reason in a.skipped] == [
+        "offset observation (deltaRA/deltaDec)"
+    ]
+
+
+def test_obs_sub_id_stays_with_its_observation_after_sorting():
+    # Written out of time order, without trkSub, so the gap rule sorts them.
+    text = (
+        "# version=2022\npermID|obsSubID|stn|obsTime|ra|dec\n"
+        f"433|late|W84|2014-04-28T09:00:00Z|{RA + 0.1}|{DEC}\n"
+        f"433|early|W84|2014-04-28T08:00:00Z|{RA}|{DEC}\n"
+    )
+    (t,) = parse_submission(text).tracklets
+    got = [(o.obs_sub_id, o.ra_deg) for o in t.observations]
+    assert got == [("early", pytest.approx(RA)), ("late", pytest.approx(RA + 0.1))]

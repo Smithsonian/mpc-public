@@ -291,6 +291,10 @@ NOIRLab Astro Data Archive and Data Lab:
 - 2026-12-15: review of #120 by Ben. Bad XML is a ValueError (exit code 2).
   Tracklet ids are unique when one trkSub has several objects. A default
   observation id that clashes with a given obsID is an error.
+- 2026-12-15: review of #120 by PerezHz. `artSat` names the object. A record
+  with no object and no trkID or trkSub, a field named twice, an unknown XML
+  record type, half an offset and a file with no records are errors.
+  Offsets given as dist/pa are skipped in PSV as in XML.
 - 2026-12-14: reviews of #122. NOIRLab allows 180 s for an answer and
   exposures up to 1800 s, and its search is widened by 1 ms at each end, so
   rounding cannot narrow it. A timeout is retried once, not three times. A

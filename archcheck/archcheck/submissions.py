@@ -4,13 +4,14 @@ This reader is for the command line and for tests. In production, MPC
 software reads submissions itself and passes tracklets to ``Checker``.
 Only ADES is read: archcheck does not read the MPC 80-column format.
 
-Only the fields that archcheck needs are read: the object designation, the
-station (``stn``), ``obsTime``, ``ra`` and ``dec``, ``prog``, and ``obsID``,
-``trkID``, ``trkSub`` and ``obsSubID`` when they are present.
+Only the fields that archcheck needs are read: the object (``permID``,
+``provID`` or ``artSat``), the station (``stn``), ``obsTime``, ``ra`` and
+``dec``, ``prog``, and ``obsID``, ``trkID``, ``trkSub`` and ``obsSubID`` when
+they are present.
 
 Some records have no position that can be checked. These are radar records,
-offset records (``deltaRA``/``deltaDec``) and occultation records (``mode``
-``OCC``). They are not dropped without a word: they are returned in
+offset records (``deltaRA``/``deltaDec``, or ``dist``/``pa``) and occultation
+records (``mode`` ``OCC``). They are not dropped without a word: they are returned in
 ``ReadResult.skipped`` with a reason.
 
 Anything else that cannot be read stops the whole read with a ``ValueError``
@@ -18,8 +19,15 @@ that names the line (PSV) or record (XML). A file with such a record is not a
 valid submission, and a wrong value must never reach a decision. These are
 errors:
 
-- an optical record without ``ra``/``dec`` and without ``deltaRA``/``deltaDec``,
-  or a PSV header that names neither pair;
+- an optical record without ``ra``/``dec`` and without a complete offset
+  (``deltaRA`` and ``deltaDec``, or ``dist`` and ``pa``), or a PSV header that
+  names none of these pairs;
+- a record with no object (``permID``, ``provID``, ``artSat``) and no
+  ``trkID`` or ``trkSub``;
+- a field named twice in a PSV header or in one XML record;
+- an XML record type other than ``optical``, ``offset``, ``occultation`` and
+  ``radar``;
+- a file with no observation records at all;
 - a missing ``stn`` or ``obsTime``;
 - an ``obsTime`` that is not a full date and time (``YYYY-MM-DDTHH:MM:SS``,
   with optional fractional seconds and ``Z``), or a time that does not exist;
@@ -54,6 +62,10 @@ GAP_DAYS = 0.5
 OBS_TIME = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z?")
 # PSV header fields that mark a block of records with no position to check.
 RADAR_FIELDS = {"delay", "doppler"}
+# ADES record types (XML) that have no position to check.
+SKIPPED_XML_RECORDS = {"offset", "occultation", "radar"}
+# The pairs of fields that give a position, or an offset from one.
+POSITION_PAIRS = (("ra", "dec"), ("deltaRA", "deltaDec"), ("dist", "pa"))
 
 
 @dataclass(frozen=True)
@@ -114,6 +126,8 @@ def parse_submission(text: str, *, submission_id: str = "") -> ReadResult:
         fmt, (records, skipped) = "ades-xml", _read_xml(text)
     else:
         fmt, (records, skipped) = "ades-psv", _read_psv(text)
+    if not records and not skipped:
+        raise ValueError("no observation records found in the submission")
     _check_unique_obs_ids(records, submission_id)
     return ReadResult(fmt, _group(records, submission_id), skipped)
 
@@ -147,10 +161,13 @@ def _read_psv(text: str) -> tuple[list[Record], list[tuple[str, str]]]:
 
 def _check_psv_header(cells: list[str], n: int, *, first: bool) -> None:
     names = set(cells)
+    if len(names) != len(cells):
+        repeated = sorted({c for c in cells if cells.count(c) > 1})
+        raise ValueError(f"line {n}: field named twice in the PSV header: {repeated}")
     if RADAR_FIELDS & names:
         return  # a radar block: its records are skipped with a reason
     missing = {"stn", "obsTime"} - names
-    has_position = {"ra", "dec"} <= names or {"deltaRA", "deltaDec"} <= names
+    has_position = any(set(pair) <= names for pair in POSITION_PAIRS)
     if missing or not has_position:
         what = "not ADES PSV or XML" if first else "not a valid ADES PSV header"
         need = sorted(missing) + ([] if has_position else ["ra and dec"])
@@ -179,9 +196,15 @@ def _read_xml(text: str) -> tuple[list[Record], list[tuple[str, str]]]:
             n += 1
             ref = f"record {n}"
             kind = _local(rec.tag)
-            if kind != "optical":
+            if kind in SKIPPED_XML_RECORDS:
                 skipped.append((ref, f"<{kind}> record, not optical"))
                 continue
+            if kind != "optical":
+                raise ValueError(f"{ref}: unknown record type <{kind}>")
+            names = [_local(c.tag) for c in rec]
+            if len(set(names)) != len(names):
+                repeated = sorted({x for x in names if names.count(x) > 1})
+                raise ValueError(f"{ref}: field named twice: {repeated}")
             fields = {_local(c.tag): (c.text or "").strip() for c in rec}
             _add(fields, ref, n, records, skipped)
     return records, skipped
@@ -207,12 +230,19 @@ def _add(
     if f.get("mode") == "OCC":
         skipped.append((ref, "occultation observation"))
         return
-    if not f.get("ra") and not f.get("dec") and f.get("deltaRA"):
-        skipped.append((ref, "offset observation (deltaRA/deltaDec)"))
-        return
+    if not f.get("ra") and not f.get("dec"):
+        for a, b in POSITION_PAIRS[1:]:
+            if f.get(a) and f.get(b):
+                skipped.append((ref, f"offset observation ({a}/{b})"))
+                return
     for name in ("stn", "obsTime", "ra", "dec"):
         if not f.get(name):
             raise ValueError(f"{ref}: no {name}")
+    obj = f.get("permID") or f.get("provID") or f.get("artSat") or ""
+    if not (obj or f.get("trkID") or f.get("trkSub")):
+        raise ValueError(
+            f"{ref}: no object (permID, provID or artSat) and no trkID or trkSub"
+        )
     if not OBS_TIME.fullmatch(f["obsTime"]):
         raise ValueError(
             f"{ref}: obsTime {f['obsTime']!r} is not a full date and time"
@@ -228,7 +258,7 @@ def _add(
         Record(
             ref=ref,
             num=num,
-            obj=f.get("permID") or f.get("provID") or "",
+            obj=obj,
             stn=f["stn"],
             time=f["obsTime"].removesuffix("Z"),
             ra_deg=ra,
