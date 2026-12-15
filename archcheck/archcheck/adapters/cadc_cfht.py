@@ -9,25 +9,37 @@ CADC (the Canadian Astronomy Data Centre) is CFHT's archive. So it is the
 official source for MegaCam (on the MegaPrime instrument). Each raw exposure
 (calibration level 1) is one Observation with one Plane.
 
-What the live service showed on 2026-12-09 (see the cassette README):
+What the live service showed (2026-12-09; see the cassette README):
 
 * ``time_bounds_lower`` and ``time_bounds_upper`` are MJDs. Their difference
   equals ``time_exposure``, in seconds. The adapter declares START, UTC and MJD
-  format. This is NOT YET CHECKED against the raw image headers, because
-  CADC's file service was down. See TODO.md. Until it is checked, the
-  source is registered as ``testing``.
-* ``time_bounds_lower`` is sometimes given to only five decimals of a day,
-  that is 0.86 s.
+  format. This was checked on 2026-12-14 against the raw headers of
+  1605920o, 1605921o and 1605958o: ``TIMESYS = 'UTC'``, ``time_bounds_lower``
+  equals ``MJD-OBS`` ("at start of observation") and ``time_exposure`` equals
+  ``EXPTIME``. TAP writes ``MJD-OBS = 56309.5486600`` as ``56309.54866``: the
+  missing digits are trailing zeros, not lost precision.
 * ``position_bounds`` is the outline of the whole mosaic, written
-  ``polygon ra1 dec1 ra2 dec2 ...``. It is the footprint of the whole
-  exposure. The gaps between chips are not included.
-* Science exposures have ``intent = 'science'`` and ``type = 'OBJECT'``.
+  ``polygon ra1 dec1 ra2 dec2 ...``. The outline includes the gaps between
+  chips, so a position in a gap counts as covered. That is a field-level
+  check (``coverage_level = "field"``). Any other kind of outline is an API
+  error, so the result is UNVERIFIED.
+* Sky images have ``type = 'OBJECT'``. Many are marked ``intent =
+  'calibration'`` (standard-star fields, for example). They are real images
+  of the sky, so the query does not filter on ``intent``. Flats and biases
+  have other types and are left out.
+* Each raw exposure (calibration level 1) is one Observation with one Plane.
 * ``dataRelease`` is the date when the images become public. It is kept in
   ``extra``.
+* Raw exposures last up to at least 1984 s (2582316o), so ``max_exptime_s``
+  is 3600 s.
 
-The query asks for raw science exposures that start in the window and whose
+The query asks for raw sky exposures that start in the window and whose
 outline meets a circle around the region. So every exposure whose field
 touches the region is returned.
+
+568 is a shared site, so this source only confirms (README rule 2). There is
+no fallback: SSOIS mid-times for MegaCam are up to 2 s earlier than the
+header mid-times, so it could confirm a wrong time (TODO.md).
 """
 
 from __future__ import annotations
@@ -59,7 +71,7 @@ MIN_RADIUS_DEG = 1.0 / 3600.0  # INTERSECTS needs a circle of non-zero size
 
 
 class CadcCfhtAdapter(ArchiveAdapter):
-    """Raw CFHT MegaCam exposures from CADC's CAOM tables through TAP."""
+    """Raw CFHT MegaCam sky exposures from CADC's CAOM tables through TAP."""
 
     name: ClassVar[str] = "cadc_cfht"
     obscodes: ClassVar[frozenset[str]] = frozenset({"568"})
@@ -69,7 +81,7 @@ class CadcCfhtAdapter(ArchiveAdapter):
 
     max_rows_per_query: ClassVar[int] = 5_000
     max_region_deg: ClassVar[float] = 6.0
-    max_exptime_s: ClassVar[float] = 1800.0
+    max_exptime_s: ClassVar[float] = 3600.0  # 2582316o lasted 1984 s
     allowed_hosts: ClassVar[frozenset[str]] = frozenset(
         {"ws.cadc-ccda.hia-iha.nrc-cnrc.gc.ca"}
     )
@@ -82,7 +94,7 @@ class CadcCfhtAdapter(ArchiveAdapter):
             "p.position_bounds, p.dataRelease, o.proposal_id "
             "FROM caom2.Observation o JOIN caom2.Plane p ON p.obsID = o.obsID "
             "WHERE o.collection = 'CFHT' AND o.instrument_name = 'MegaPrime' "
-            "AND o.intent = 'science' AND o.type = 'OBJECT' AND p.calibrationLevel = 1 "
+            "AND o.type = 'OBJECT' AND p.calibrationLevel = 1 "
             f"AND p.time_bounds_lower BETWEEN {window.start_mjd!r} AND {window.end_mjd!r} "
             f"AND INTERSECTS(CIRCLE('ICRS', {region.ra_deg!r}, {region.dec_deg!r}, "
             f"{radius!r}), p.position_bounds) = 1"
