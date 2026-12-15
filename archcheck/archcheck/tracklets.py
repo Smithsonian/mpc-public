@@ -28,8 +28,8 @@ def make_tracklet(
 ) -> Tracklet:
     """Build a Tracklet from arrays. Times are ISO UTC strings or MJD(UTC) floats.
 
-    ``obs_sub_ids`` are the archive's IDs for the detections (ADES obsSubID),
-    if the submission gives them.
+    ``obs_sub_ids`` are the IDs that the observer or survey gave the detections
+    (ADES obsSubID), if the submission gives them.
     """
     if not len(times_utc) == len(ra_deg) == len(dec_deg):
         raise ValueError("times, ra and dec must have the same length")

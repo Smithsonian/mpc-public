@@ -1,13 +1,17 @@
 """Check a submission file from the command line.
 
-    python -m archcheck SUBMISSION [--submission-id ID] [--json] [--registry FILE]
+    archcheck SUBMISSION [--submission-id ID] [--json] [--registry FILE]
+    python -m archcheck SUBMISSION ...
 
 The packaged registry ships every source as "testing", which is never asked.
 To try a source, pass your own copy of the registry with that source set to
 "active".
 
-Reads ADES PSV, ADES XML or MPC 80-column, runs Part A, and prints one line per
-observation (or the full results as JSON), then the counts.
+Reads ADES PSV or ADES XML, runs Part A, and prints one line per observation
+(or the full results as JSON), then the counts.
+
+Exit codes: 0 when the file was checked (the results are in the output, not
+the exit code); 2 when the file or the registry cannot be read.
 """
 
 from __future__ import annotations
@@ -23,11 +27,11 @@ from archcheck.submissions import read_submission
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Run the check; return 0 (results are in the output, not the exit code)."""
+    """Run the check. Return 0 when it ran, 2 when an input cannot be read."""
     p = argparse.ArgumentParser(
-        prog="python -m archcheck", description=(__doc__ or "").split("\n")[0]
+        prog="archcheck", description=(__doc__ or "").split("\n")[0]
     )
-    p.add_argument("submission", type=Path, help="ADES PSV/XML or MPC 80-column file")
+    p.add_argument("submission", type=Path, help="ADES PSV or XML file")
     p.add_argument("--submission-id", default="", help="prefix for observation ids")
     p.add_argument("--json", action="store_true", help="print full results as JSON")
     p.add_argument(
@@ -37,10 +41,16 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = p.parse_args(argv)
 
-    read = read_submission(args.submission, submission_id=args.submission_id)
-    checker = (
-        Checker(registry=load_registry(args.registry)) if args.registry else Checker()
-    )
+    try:
+        read = read_submission(args.submission, submission_id=args.submission_id)
+        checker = (
+            Checker(registry=load_registry(args.registry))
+            if args.registry
+            else Checker()
+        )
+    except (OSError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     batch = checker.check_batch(read.tracklets)
 
     if args.json:
