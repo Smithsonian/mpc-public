@@ -67,8 +67,12 @@ flowchart TD
     R -- yes --> AUTH[Ask the official archive]
     AUTH -- answered --> DEC{Exposure covering the position<br/>at the reported time?}
     DEC -- yes, at mid-time --> PASS([PASS: MID_MATCH])
-    DEC -- yes, but the time is the<br/>start, the end, or another instant --> REJ1([REJECT: START_TIME / END_TIME /<br/>TIME_MISMATCH])
-    DEC -- no --> REJ2([REJECT: NO_EXPOSURE])
+    DEC -- yes, but the time is the<br/>start, the end, or another instant --> ALL1{Archive holds every<br/>telescope at this obscode?}
+    DEC -- no --> ALL2{Archive holds every<br/>telescope at this obscode?}
+    ALL1 -- yes --> REJ1([REJECT: START_TIME / END_TIME /<br/>TIME_MISMATCH])
+    ALL2 -- yes --> REJ2([REJECT: NO_EXPOSURE])
+    ALL1 -- no --> INC([UNVERIFIED: INCONCLUSIVE])
+    ALL2 -- no --> INC
     AUTH -- unreachable, API error<br/>or credential failure --> FB[Ask every fallback, in priority order]
     FB --> FBD{Any fallback shows an exposure<br/>covering the position at mid-time?}
     FBD -- yes --> PASS2([PASS: MID_MATCH<br/>decided_by = first such fallback])
@@ -114,8 +118,10 @@ code that applies them is `archcheck/verdicts.py`.
    telescope that reports under the obscode (`covers_all_telescopes`). At a
    shared site, such as 568 (Maunakea), it does not. Then a result that would
    be REJECT is UNVERIFIED / INCONCLUSIVE, with the same hint.
-3. **Outages never reject.** UNVERIFIED is used only when the official
-   archive cannot be asked, or the adapter fails in any way. This includes a
+3. **Outages never reject.** UNVERIFIED is used when the official archive
+   cannot be asked, or the adapter fails in any way. (It is also used, with
+   reason INCONCLUSIVE and no retry-after time, when an archive at a shared
+   site does not confirm: rule 2.) This includes a
    bad row in an answer, and two rows for the same exposure and CCD that
    disagree on its time, exposure time or footprint. The result carries a
    retry-after time. A source that refuses the credential is not asked
@@ -203,12 +209,11 @@ and its cassette README say how the service behaves):
 | W84 (DECam) | Data Lab NSC DR2 image table (not its detection catalogue), through TAP (`datalab_nsc`) | fallback 1 | each CCD's four corners | testing |
 | W84 (DECam) | CADC SSOIS (`cadc_ssois`) | fallback 2 | none: SSOIS tests containment itself | testing |
 | 568 (CFHT MegaCam) | CADC TAP, CAOM tables (`cadc_cfht`) | authoritative | mosaic outline polygon | testing |
-| 568 (CFHT MegaCam) | CADC SSOIS (`cadc_ssois`) | fallback 1 | none | testing |
 
 Every source stays `testing` until there is a reviewed validation record and
-a period in shadow mode (see `TODO.md`). For 568, CADC's start times must
-also be checked against raw MegaCam headers first. 568 is a shared site, so
-CFHT can confirm a 568 observation but never reject one (rule 2).
+a period in shadow mode (see `TODO.md`). 568 is a shared site, so CFHT can
+confirm a 568 observation but never reject one (rule 2). 568 has no
+fallback, because SSOIS's MegaCam times are not reliable enough.
 
 ## Use
 

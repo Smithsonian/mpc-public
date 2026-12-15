@@ -132,21 +132,24 @@ DECam (W84), added by #122 (review, 2026-12-13):
       mid-time and on coverage. Look first at cases where NOIRLab would
       reject an observation that NSC places on a CCD (review of #122,
       2026-12-14).
+- [ ] Check SSOIS's DECam mid-times against NOIRLab on a large sample, not
+      just a few exposures: its MegaCam times break the whole-second rule
+      (review of #118, 2026-12-14). The comparison above can do this.
 - [ ] Decide the two section 5 items that change how often W84 rejects:
       recent data (ingest lag), and exposures in their proprietary period.
 
-CFHT MegaCam (568), `cadc_cfht` and `cadc_ssois`:
+CFHT MegaCam (568), `cadc_cfht` (no fallback):
 
-- [ ] Check `time_bounds_lower` against raw MegaCam headers (DATE-OBS,
-      UTC-OBS, MJD-OBS, shutter keywords) for 1605920o, 1605921o and 1605958o:
-      `https://www.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/data/pub/CFHT/<id>?fhead=true`.
-      Blocked: on 2026-12-11 the header service sent these requests to
-      `/data/auth/` and answered HTTP 401. It needs a CADC account.
-- [ ] Explain the 0.3 to 2.0 s differences between SSOIS mid-times and CADC
-      start + exptime/2 for those exposures.
-- [ ] Decide the time tolerance for 568. Some CADC start times have only five
-      decimals of a day (0.86 s). Tolerances that depend on the obscode
-      come with #119.
+- [x] Check `time_bounds_lower` against raw MegaCam headers for 1605920o,
+      1605921o and 1605958o (2026-12-14; see the cassette README).
+- [ ] Check the times on more exposures, across the years 2003 to now, and
+      that `time_exposure` equals `EXPTIME` for long exposures.
+- [ ] Run the live test (`-m integration`), write the validation record and
+      run in shadow mode, as for W84.
+- [ ] Before SSOIS is ever a fallback for 568: find out how SSOIS makes its
+      MegaCam mid-times. A review of #118 found 38 of 96 science exposures
+      outside SSOIS's whole-second interval, by up to 2.0 s. SSOIS also lists
+      flats and other non-sky frames, which `cadc_cfht` leaves out.
 
 Rubin DP2 and PPDB (X05) are added by #119.
 
@@ -156,7 +159,8 @@ Rubin: the questions are added by #119.
 
 CADC:
 
-- [ ] How can the MPC read raw CFHT headers (needed for section 2)?
+- [ ] How does SSOIS make its MegaCam mid-times (up to 2 s earlier than
+      the raw headers)?
 - [ ] The missing `userephem` search format. It would let SSOIS queries carry
       a time window.
 - [ ] Agree a usage pattern for SSOIS before heavy use (answers of up to
@@ -265,6 +269,10 @@ NOIRLab Astro Data Archive and Data Lab:
 - [ ] A writer for annotated ADES, so that MPC processing can use the results.
       Wait for `iau-ades` to write ADES from memory (step 5 of
       IAU-ADES/ADES-Master#103), rather than write one here.
+- [ ] CFHT detector-level coverage: the raw headers of all 36 MegaCam CCDs
+      (about 1.2 MB, with `?fhead=true`) give each CCD's WCS and data
+      section. They would show whether a position falls in a chip gap, and
+      are a first step towards Part B for CFHT (review of #118).
 - [ ] Logs and counts (by obscode and reason) before archcheck runs in the
       pipeline. Unexpected adapter errors are logged with their traceback
       (since 2026-12-12). Retries, redirects and splits still leave no trace.
@@ -315,6 +323,12 @@ NOIRLab Astro Data Archive and Data Lab:
 
 ## Done
 
+- 2026-12-14: reviews of #118. CADC's CFHT times were checked against raw
+  headers, which are public with the full `.fits.fz` file name. SSOIS is no
+  longer a fallback for 568, because its MegaCam mid-times can be 2 s early.
+  The CADC query no longer asks for `intent = 'science'`, so sky frames
+  marked as calibration count. `max_exptime_s` is 3600 s for CFHT. The README
+  flowchart shows the shared-site branch.
 - 2026-12-14: reviews of #120. The reader is ADES only (PSV and XML); the
   80-column reader was removed. A file that is not ADES, a missing column,
   an incomplete obsTime, an RA or Dec out of range and a repeated obsID are
