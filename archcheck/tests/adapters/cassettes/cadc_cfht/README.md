@@ -1,11 +1,12 @@
 # cadc_cfht cassettes
 
 Recorded live from CADC's TAP service
-(`https://ws.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/argus/sync`) on 2026-12-09 with
-the adapter's own `build_query`. They were recorded again as VOTable on
-2026-12-11, when the TAP code moved to pyvo; the row did not change.
+(`https://ws.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/argus/sync`) with the adapter's
+own `build_query`: first on 2026-12-09, as VOTable on 2026-12-11, and again
+on 2026-12-15, when the query stopped asking for `intent = 'science'`. The
+row did not change.
 
-- `tap_1605920_150.121_2.206.xml`: raw MegaCam science exposures starting in a
+- `tap_1605920_150.121_2.206.xml`: raw MegaCam sky exposures starting in a
   window round 2013-01-17 13:10 UTC at RA 150.1208, Dec 2.2057 (COSMOS). One
   row: exposure `1605920o`, 120.115 s, proposal 13AD99.
 - `tap_empty.xml`: the same position in Hawaiian daytime; no rows.
@@ -15,8 +16,9 @@ What the live service showed (2026-12-09):
 
 - `caom2.Observation` joined to `caom2.Plane` answers a time-and-position query
   in about 0.5 s (`ivoa.ObsCore` is as fast with a time window, but a query
-  without one took 34 s). Science exposures have `intent = 'science'` and
-  `type = 'OBJECT'`; raw ones are `calibrationLevel = 1`.
+  without one took 34 s). Sky exposures have `type = 'OBJECT'`, with
+  `intent = 'science'` or `'calibration'`; raw ones are
+  `calibrationLevel = 1`.
 - `time_bounds_lower` and `time_bounds_upper` are MJDs whose difference equals
   `time_exposure` (seconds). TAP writes a value without its trailing zeros,
   so some have five decimals and some seven.

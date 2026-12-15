@@ -146,10 +146,12 @@ CFHT MegaCam (568), `cadc_cfht` (no fallback):
       that `time_exposure` equals `EXPTIME` for long exposures.
 - [ ] Run the live test (`-m integration`), write the validation record and
       run in shadow mode, as for W84.
-- [ ] Before SSOIS is ever a fallback for 568: find out how SSOIS makes its
-      MegaCam mid-times. A review of #118 found 38 of 96 science exposures
-      outside SSOIS's whole-second interval, by up to 2.0 s. SSOIS also lists
-      flats and other non-sky frames, which `cadc_cfht` leaves out.
+- [ ] Before SSOIS is ever a fallback for 568: ask CADC how SSOIS makes its
+      MegaCam mid-times (up to 2 s earlier than the raw headers). A review of
+      #118 found 38 of 96 science exposures outside SSOIS's whole-second
+      interval. SSOIS also lists flats and other non-sky frames, which
+      `cadc_cfht` leaves out. (This is the only open item on it; section 3
+      points here.)
 
 Rubin DP2 and PPDB (X05) are added by #119.
 
@@ -159,8 +161,7 @@ Rubin: the questions are added by #119.
 
 CADC:
 
-- [ ] How does SSOIS make its MegaCam mid-times (up to 2 s earlier than
-      the raw headers)?
+- How SSOIS makes its MegaCam mid-times: see the CFHT item in section 2.
 - [ ] The missing `userephem` search format. It would let SSOIS queries carry
       a time window.
 - [ ] Agree a usage pattern for SSOIS before heavy use (answers of up to
@@ -329,6 +330,9 @@ NOIRLab Astro Data Archive and Data Lab:
   The CADC query no longer asks for `intent = 'science'`, so sky frames
   marked as calibration count. `max_exptime_s` is 3600 s for CFHT. The README
   flowchart shows the shared-site branch.
+- 2026-12-15: review of #118 by Ben. The CFHT cassettes were recorded again
+  with the current query. An exposure time outside 0 to 3600 s, or a
+  missing productID, is an API error.
 - 2026-12-14: reviews of #120. The reader is ADES only (PSV and XML); the
   80-column reader was removed. A file that is not ADES, a missing column,
   an incomplete obsTime, an RA or Dec out of range and a repeated obsID are

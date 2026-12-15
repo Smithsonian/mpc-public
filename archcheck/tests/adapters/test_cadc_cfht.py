@@ -96,7 +96,8 @@ def test_missing_time_raises_rather_than_dropping():
 
 
 def test_packaged_registry_keeps_568_in_testing():
-    # Not checkable until the times are checked against raw headers.
+    # Not checkable until more header checks, the validation record and
+    # shadow mode (TODO.md).
     c = Checker(registry=registry_for("568"), adapters={})
     r = c.check_observation("568", MID, RA, DEC, now=NOW)
     assert (r.decision, r.reason) == (Decision.NOT_CHECKABLE, Reason.NOT_VALIDATED)
@@ -161,3 +162,25 @@ def test_query_reaches_back_for_long_exposures():
     start = float(q.split("time_bounds_lower BETWEEN ")[1].split(" AND ")[0])
     reported = START_MJD + 60.0575 / 86400  # MID as an MJD
     assert (reported - start) * 86400 >= 1984.339
+
+
+@pytest.mark.parametrize("exptime", ["-1.0", "3600.5"])
+def test_exposure_time_out_of_range_raises(exptime):
+    a, _ = cfht(
+        FakeResponse(
+            200,
+            raw_text=ANSWER.replace(
+                "<TD>120.11499999999988</TD>", f"<TD>{exptime}</TD>", 1
+            ),
+        )
+    )
+    with pytest.raises(ArchiveAPIError, match="exposure time"):
+        a.find_exposures("568", WINDOW, POINT)
+
+
+def test_missing_product_id_raises():
+    a, _ = cfht(
+        FakeResponse(200, raw_text=ANSWER.replace("<TD>1605920o</TD>", "<TD/>", 1))
+    )
+    with pytest.raises(ArchiveAPIError, match="productID"):
+        a.find_exposures("568", WINDOW, POINT)
