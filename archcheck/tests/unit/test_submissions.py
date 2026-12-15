@@ -229,7 +229,7 @@ def test_repeated_obs_id_is_refused():
         f"K14H00A|t1|o1|CCD|W84|1|{START}Z|{RA}|{DEC}|Gaia3",
     ]
     with pytest.raises(
-        ValueError, match="line 6: obsID 'o1' is already used at line 5"
+        ValueError, match="line 6: observation id 'o1' is already used at line 5"
     ):
         parse_submission(psv(rows))
 
@@ -288,3 +288,50 @@ def test_cli_reports_an_unreadable_file_without_a_traceback(tmp_path, capsys):
     assert cli.main([str(tmp_path / "missing.psv")]) == 2
     err = capsys.readouterr().err
     assert err.count("error: ") == 2 and "Traceback" not in err
+
+
+def test_default_id_that_clashes_with_a_given_obs_id_is_refused():
+    rows = [
+        f"K14H00A|t1||CCD|W84|1|{MID}Z|{RA}|{DEC}|Gaia3",
+        f"K14H00A|t1|sub:5|CCD|W84|1|{START}Z|{RA}|{DEC}|Gaia3",
+    ]
+    with pytest.raises(ValueError, match="line 6: observation id 'sub:5'"):
+        parse_submission(psv(rows))
+
+
+def test_tracklet_ids_are_unique_when_a_trksub_has_several_objects():
+    # The MPC sample has four objects under trkSub "aa".
+    r = read_submission(DATA / "mpc_goodsubmit.psv")
+    ids = [t.tracklet_id for t in r.tracklets]
+    assert len(set(ids)) == len(ids) == 4
+    assert ids[0] == "F51:aa:1234456:-"
+
+
+def test_one_object_per_trksub_keeps_the_short_id():
+    rows = [f"K14H00A|t1|o1|CCD|W84|1|{MID}Z|{RA}|{DEC}|Gaia3"]
+    assert parse_submission(psv(rows)).tracklets[0].tracklet_id == "t1"
+
+
+def test_bad_xml_is_a_value_error():
+    with pytest.raises(ValueError, match="not valid ADES XML"):
+        parse_submission('<ades version="2022"><obsBlock><obsData><optical>')
+
+
+def test_xml_after_a_blank_line_is_read():
+    text = '\n  <?xml version="1.0"?><ades version="2022"><obsData></obsData></ades>'
+    assert parse_submission(text).tracklets == []
+
+
+def test_byte_order_mark_in_text_is_removed():
+    text = "\ufeff" + (DATA / "mpc_goodsubmit.psv").read_text()
+    assert parse_submission(text).n_observations == 4
+
+
+def test_cli_reports_bad_xml_without_a_traceback(tmp_path, capsys):
+    import archcheck.__main__ as cli
+
+    path = tmp_path / "sub.xml"
+    path.write_text('<ades version="2022"><obsData><optical>')
+    assert cli.main([str(path)]) == 2
+    err = capsys.readouterr().err
+    assert err.startswith("error: not valid ADES XML") and "Traceback" not in err
