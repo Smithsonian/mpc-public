@@ -24,7 +24,8 @@ errors:
 - an ``obsTime`` that is not a full date and time (``YYYY-MM-DDTHH:MM:SS``,
   with optional fractional seconds and ``Z``), or a time that does not exist;
 - an RA outside [0, 360) degrees or a Dec outside [-90, 90] degrees;
-- an ``obsID`` that appears twice.
+- an observation id that appears twice: an ``obsID``, or the default id
+  (``<submission_id or sub>:<line or record>``) of a record without one.
 
 Observations are grouped into tracklets by station, object, program code,
 ``trkID`` and ``trkSub``. When a record has neither ``trkID`` nor ``trkSub``,
@@ -106,14 +107,14 @@ def parse_submission(text: str, *, submission_id: str = "") -> ReadResult:
     Raises:
         ValueError: if the text is neither, or has a record that cannot be read.
     """
-    text = text.removeprefix("﻿")
+    text = text.removeprefix("\ufeff")
     stripped = text.lstrip()
     fmt: Literal["ades-psv", "ades-xml"]
     if stripped.startswith("<"):
         fmt, (records, skipped) = "ades-xml", _read_xml(text)
     else:
         fmt, (records, skipped) = "ades-psv", _read_psv(text)
-    _check_unique_obs_ids(records)
+    _check_unique_obs_ids(records, submission_id)
     return ReadResult(fmt, _group(records, submission_id), skipped)
 
 
@@ -162,7 +163,10 @@ def _check_psv_header(cells: list[str], n: int, *, first: bool) -> None:
 def _read_xml(text: str) -> tuple[list[Record], list[tuple[str, str]]]:
     if re.search(r"<!(DOCTYPE|ENTITY)", text, re.IGNORECASE):
         raise ValueError("ADES XML with DOCTYPE or ENTITY declarations is refused")
-    root = ET.fromstring(text)
+    try:
+        root = ET.fromstring(text.lstrip())
+    except ET.ParseError as exc:  # a SyntaxError, not a ValueError
+        raise ValueError(f"not valid ADES XML: {exc}") from exc
     if _local(root.tag) != "ades":
         raise ValueError(f"root element is <{_local(root.tag)}>, not <ades>")
     records: list[Record] = []
@@ -238,16 +242,21 @@ def _add(
     )
 
 
-def _check_unique_obs_ids(records: list[Record]) -> None:
+def _obs_id(r: Record, submission_id: str) -> str:
+    """The record's obsID, or a default made from the line or record number."""
+    return r.obs_id or f"{submission_id or 'sub'}:{r.num}"
+
+
+def _check_unique_obs_ids(records: list[Record], submission_id: str) -> None:
+    """Refuse two records with the same final id, given or default."""
     first: dict[str, str] = {}
     for r in records:
-        if not r.obs_id:
-            continue
-        if r.obs_id in first:
+        oid = _obs_id(r, submission_id)
+        if oid in first:
             raise ValueError(
-                f"{r.ref}: obsID {r.obs_id!r} is already used at {first[r.obs_id]}"
+                f"{r.ref}: observation id {oid!r} is already used at {first[oid]}"
             )
-        first[r.obs_id] = r.ref
+        first[oid] = r.ref
 
 
 # ---------------------------------------------------------------- grouping
@@ -255,34 +264,44 @@ def _check_unique_obs_ids(records: list[Record]) -> None:
 
 def _group(records: Iterable[Record], submission_id: str) -> list[Tracklet]:
     records = list(records)
-    prefix = submission_id or "sub"
     by_key: dict[tuple[str, str, str, str, str], list[tuple[float, Record]]] = {}
     for mjd, r in zip(_mjds(records), records, strict=True):
         key = (r.stn, r.obj, r.prog, r.trk_id, r.trk_sub)
         by_key.setdefault(key, []).append((mjd, r))
-    tracklets: list[Tracklet] = []
+    runs: list[tuple[str, str, str, str, list[tuple[float, Record]]]] = []
     for (stn, obj, prog, trk_id, trk_sub), timed in by_key.items():
-        runs = [timed] if trk_id or trk_sub else _split_on_gaps(timed)
-        for i, run in enumerate(runs):
-            if trk_id:
-                tid = trk_id
-            elif trk_sub:
-                tid = f"{stn}:{trk_sub}"
-            else:
-                tid = f"{stn}:{obj or '?'}:{prog or '-'}:{i}"
-            tracklets.append(
-                make_tracklet(
-                    stn,
-                    [mjd for mjd, _ in run],  # MJD floats: the times are parsed once
-                    [r.ra_deg for _, r in run],
-                    [r.dec_deg for _, r in run],
-                    tracklet_id=tid,
-                    submission_id=submission_id,
-                    obs_ids=[r.obs_id or f"{prefix}:{r.num}" for _, r in run],
-                    obs_sub_ids=[r.obs_sub_id for _, r in run],
-                    program_code=prog,
-                )
+        if trk_id or trk_sub:
+            runs.append((trk_id or f"{stn}:{trk_sub}", stn, obj, prog, timed))
+        else:
+            for i, run in enumerate(_split_on_gaps(timed)):
+                base = f"{stn}:{obj or '?'}:{prog or '-'}:{i}"
+                runs.append((base, stn, obj, prog, run))
+    # One trkID or trkSub can be used for several objects or program codes
+    # (the MPC's own sample does this). They stay separate tracklets, so their
+    # ids are made unique with the object and program code.
+    n_base: dict[str, int] = {}
+    for base, *_ in runs:
+        n_base[base] = n_base.get(base, 0) + 1
+    tracklets: list[Tracklet] = []
+    seen: set[str] = set()
+    for base, stn, obj, prog, run in runs:
+        tid = base if n_base[base] == 1 else f"{base}:{obj or '?'}:{prog or '-'}"
+        if tid in seen:
+            raise ValueError(f"two tracklets would have the id {tid!r}")
+        seen.add(tid)
+        tracklets.append(
+            make_tracklet(
+                stn,
+                [mjd for mjd, _ in run],  # MJD floats: the times are parsed once
+                [r.ra_deg for _, r in run],
+                [r.dec_deg for _, r in run],
+                tracklet_id=tid,
+                submission_id=submission_id,
+                obs_ids=[_obs_id(r, submission_id) for _, r in run],
+                obs_sub_ids=[r.obs_sub_id for _, r in run],
+                program_code=prog,
             )
+        )
     return tracklets
 
 
