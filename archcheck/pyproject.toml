@@ -21,6 +21,9 @@ dependencies = [
     "requests>=2.32",
 ]
 
+[project.scripts]
+archcheck = "archcheck.__main__:main"
+
 [tool.setuptools.packages.find]
 include = ["archcheck*"]
 
