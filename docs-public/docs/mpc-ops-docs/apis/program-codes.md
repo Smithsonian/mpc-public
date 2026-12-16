@@ -1,13 +1,12 @@
 # Program Codes API
 
-The Program Codes API can provide the complete set of "program codes" for a given 
-[observatory code](../observatory-and-program-codes/observatory-codes.md) ("obscode"). 
-A program code is a unique identifier for a specific observing program at an observatory.
+The Program Codes API can provide the complete set of 
+["program codes"](../observatory-and-program-codes/program-codes.md) for a given 
+[observatory code](../observatory-and-program-codes/observatory-codes.md) ("obscode").
 The API can also provide a list of all program codes recognized by the MPC. 
 
 These codes are also available in the 
-[Explorer](https://data.minorplanetcenter.net/explorer/?tab=Lists&list=Program+Codes)
-and in [this documentation](../observatory-and-program-codes/program-codes.md).
+[Explorer](https://data.minorplanetcenter.net/explorer/?tab=Lists&list=Program+Codes).
 
 ## Endpoint
 
