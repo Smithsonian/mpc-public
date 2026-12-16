@@ -4,16 +4,14 @@ The Minor Planet Center assigns program codes to identify different observers us
 
 
 ## Downloadable table
-Information on assigned program codes is accessible in two formats:
+Lists of assigned program codes are accessible in multiple formats:
 
 <!-- Note: this file is on mpcweb1 here /base/public/static/downloadable-files which is the one in /var/www/django/program_codes.json -->
-1. [Plain text format](https://minorplanetcenter.net/iau/lists/ProgramCodes.txt)
-2. [JSON format](https://minorplanetcenter.net/static/downloadable-files/program_codes.json){ #program-codes-source }
+1. The [Program Codes API](../apis/program-codes.md), which returns program codes in JSON format.
+2. The [table below](#assigned-program-codes), which is a snapshot of the API's response. It also includes a link to a JSON representation of the table.
+3. A [plain text](https://minorplanetcenter.net/iau/lists/ProgramCodes.txt) format.
 
-## API
-Work in progress.
-
-## How can you obtain a program code? 
+## How to obtain a program code 
 
 ### New observatory codes
 The MPC assigns a program code to each new observatory code by default.
@@ -30,14 +28,13 @@ Please [follow these instructions](../archival-submissions/how-to-submit-archiva
 The table contains:
 
 - **Observatory Code**: The MPC's designation for each observatory
-- **Single character program code**: Single-character identifier assigned by the MPC to each observer. The single character is used in the MPC-1992 legacy format
-- **Program Code Progressive Number**: Sequential number assigned to the program code
-- **Double character program code**: Base-62 conversion of the progressive number and program code used in the [ADES](https://github.com/IAU-ADES/ADES-Master) format and in the PostgreSQL obs_sbn table under the `prog` field. 
-- **Contact Name**: Primary observer's name
-- **Additional Coinvestigators**: Collaborating researchers (same code applies to all)
+- **Double character program code**: Base-62 conversion of the progressive number and program code used in the [ADES](https://github.com/IAU-ADES/ADES-Master) format and in the PostgreSQL `obs_sbn` table under the `prog` field. 
+- **Single character program code**: Single-character identifier assigned by the MPC to each observer. The single character is used in the MPC-1992 legacy format.
+- **Contact Name**: The primary observer's name.
+- **Additional Coinvestigators**: Collaborating researchers share the same program code.
 
 !!! note
     The MPC1992 80-column format and ADES format differ in their program code representation. In [ADES](https://github.com/IAU-ADES/ADES-Master) and the `obs_sbn` table, the `prog` field uses base-62 encoding of the progressive number assigned to each program code. Single-character representations exist for codes up to progressive number 93. Beyond that threshold, no single-character representation exists, so the program code field remains blank in the 80-column format.
 
-<div id="program-codes-table"></div>
+--8<-- "docs/mpc-ops-docs/observatory-and-program-codes/static/program-codes.md"
 
