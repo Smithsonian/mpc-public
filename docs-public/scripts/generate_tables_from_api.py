@@ -44,8 +44,7 @@ def make_static_files(
 ):
     response = requests.request(
         method=method,
-        # url=f"https://data.minorplanetcenter.net/api/{basename}",
-        url=f"http://localhost:8004/api/{basename}",
+        url=f"https://data.minorplanetcenter.net/api/{basename}",
         json=payload
     )
     response.raise_for_status()
