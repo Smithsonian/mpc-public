@@ -46,10 +46,10 @@ A program code is represented as a JSON object with the following fields:
 | Field     | Type| Description|
 |-----------|---|---|
 | `obscode` | string  | The program code's observatory code. E.g., '310'. |
-| `program_code` | string | The program code's MPC1992 code. E.g., `00`. |
-| `program_code_base62` | string | The program code's ADES code. E.g., `0`. |
-| `contact_name` | string | Whether the program code is deprecated. |
-| `coinvestigators` | string | Whether the program code is deprecated. |
+| `program_code` | string | The program code's MPC1992 single-character code. E.g., `0`. |
+| `program_code_base62` | string | The program code's ADES two-character base-62 code. E.g., `00`. |
+| `contact_name` | string | The primary contact's name. |
+| `coinvestigators` | string | Additional investigators sharing this program code. |
 
 ## Examples
 
