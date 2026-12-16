@@ -3,9 +3,21 @@
 !!! info "Work in progress"
     This page describes the validation chain that the Minor Planet Center (MPC)
     is building for archival submissions. Most of it is not built yet. None of
-    it is used to accept or reject observations yet. The
-    [status table](#what-is-built-today) says which parts exist. The plan may
-    change as the work goes on.
+    it is used to accept or reject observations yet. The plan may change as
+    the work goes on.
+
+**This page describes the validation conceptually.** It explains what is
+checked, and why. It does not describe the code.
+
+**The code that performs the validation is here.** The code's own
+documentation says what is built, what is being tested, and what is still to
+do.
+
+<!-- TODO: replace each placeholder below with a link to the code. -->
+
+- Stage 1 (are the detections real, and of moving objects?): `archcheck`,
+  in the mpc-public repository. **[LINK TO BE ADDED]**
+- Stage 2 (attribution) and Stage 3 (linkage): **[LINK TO BE ADDED]**
 
 An archival submission reports detections that someone measured in images
 from a public archive. Many of these submissions are now made with AI tools,
@@ -220,23 +232,3 @@ archive can show that a detection is not real. Copies and indexes made from it
 can only confirm a detection, while the official archive cannot be asked. If
 the official archive cannot be asked at all, the result waits, and the check
 is tried again later. An archive outage never rejects a detection.
-
-## What is built today
-
-| Part | Status |
-| --- | --- |
-| Stage 1, Path A: lookup in a detection catalogue | Built for Rubin (lookup by `obsSubID`). In testing. |
-| Stage 1, Path B, step 1: exposure at the reported mid-time | Built for some archives. In testing. |
-| Stage 1, Path B, step 2: footprint contains the position | Built for some archives. In testing. |
-| Stage 1, Path B, step 3: signal at the position | Planned. Some early experiments. |
-| Stage 1, Path B, step 4: source absent at another time | Planned. |
-| Stage 2: attribution to known objects | Planned. |
-| Stage 3: linkage of unknown objects | Planned. |
-
-"In testing" means that the code exists and is being checked against the live
-archives. It is not yet used to accept or reject observations.
-
-The Stage 1 code is a Python package called `archcheck`, in the
-[mpc-public repository](https://github.com/Smithsonian/mpc-public). It is
-public, so that submitters can see how their data are checked, and can
-contribute code for more archives.
