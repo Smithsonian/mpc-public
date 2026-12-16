@@ -3,8 +3,8 @@
 !!! info "Work in progress"
     This page describes the validation chain that the Minor Planet Center (MPC)
     is building for archival submissions. Most of it is not built yet. None of
-    it is used to accept or reject observations yet. The plan may change as
-    the work goes on.
+    it is used to accept or reject observations yet. The plan may evolve as
+    the work progresses.
 
 **This page describes the validation conceptually.** It explains what is
 checked, and why. It does not describe the code.
