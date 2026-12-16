@@ -9,9 +9,9 @@
 **This page describes the validation conceptually.** It explains what is
 checked, and why. It does not describe the code.
 
-**The code that performs the validation is here.** The code's own
-documentation says what is built, what is being tested, and what is still to
-do.
+The code that performs the validation is documented in the following links,
+including information on what has been built, what is being tested, and what
+is still to do.
 
 <!-- TODO: replace each placeholder below with a link to the code. -->
 
