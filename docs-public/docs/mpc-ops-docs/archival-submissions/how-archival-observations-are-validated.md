@@ -41,12 +41,11 @@ flowchart TD
 
     subgraph S3 ["Stage 3: Linkage. Do the detections of an unknown object belong together?"]
         S3a["Are there enough detections, on enough nights,<br/>in a good enough pattern?"]
-        S3b["Is there a high probability that the<br/>detections are of one single object?"]
-        S3a --> S3b
     end
 
-    S3 -- "yes" --> N(["Accepted as a new object"])
-    S3 -- "no" --> R3(["Not accepted as a new object"])
+    S3 -- "enough for an orbit" --> IOD(["IOD: initial orbit determination.<br/>A new object, if an orbit fits all the detections"])
+    S3 -- "not enough for an orbit,<br/>but worth keeping" --> ITF(["ITF: kept in the Isolated Tracklet File,<br/>to be linked with other detections later"])
+    S3 -- "too few detections" --> R3(["REJECT"])
 ```
 
 ### Stage 1: Are the detections real, and are they of moving objects?
@@ -86,17 +85,28 @@ Some detections do not belong to any known object. They may be a new
 discovery. Or they may be detections of several different objects, or noise,
 that were wrongly grouped together.
 
-In this stage the MPC asks two questions:
+In this stage the MPC asks whether there are enough detections, in a good
+enough pattern. For example: how many detections there are, how many nights
+they cover, and how long the time between the first and the last detection is
+(the arc length). The answer sends the detections to one of three outcomes.
 
-- **Are there enough detections, in a good enough pattern?** For example: how
-  many detections there are on each night, how many nights there are, and how
-  long the time between the first and the last detection is (the arc length).
-  The MPC's [identification acceptance criteria](../identifications/acceptance-criteria.md)
-  give the present rules for linking tracklets.
-- **Do the detections belong together?** An orbit must fit all the detections
-  well. The MPC accepts the linkage only if there is a high probability that
-  all the detections are of the same object, and a low probability that they
-  were grouped together by chance.
+- **IOD (initial orbit determination).** There are enough detections, on
+  enough nights, to try to compute an orbit. The MPC accepts the detections as
+  a new object only if an orbit fits all of them well. That is, there must be
+  a high probability that all the detections are of the same object, and a
+  low probability that they were grouped together by chance.
+- **ITF (Isolated Tracklet File).** There are not enough detections for an
+  orbit yet, but they are worth keeping. They go to the ITF. The MPC checks the
+  ITF regularly against new orbits and new detections, so the detections can
+  be linked to an object later.
+- **REJECT.** There are too few detections to be useful, for example a
+  tracklet of only one or two detections that cannot be linked to any others.
+  The detections are not accepted.
+
+The MPC's [identification acceptance criteria](../identifications/acceptance-criteria.md)
+give the present rules for linking tracklets. The rules that choose between
+the three outcomes may change. For example, a statistical test may replace a
+simple count of detections.
 
 A large archive holds a very large number of detections. So by chance, some
 detections of different objects will seem to fit one orbit. The more
