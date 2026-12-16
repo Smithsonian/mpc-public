@@ -38,7 +38,12 @@ markdown_extensions:
   - pymdownx.inlinehilite
   # Used to include Markdown in other Markdown files.
   - pymdownx.snippets
-  - pymdownx.superfences
+  # Mermaid diagrams in ```mermaid code blocks (rendered by the Material theme)
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
 
 
 extra_css:

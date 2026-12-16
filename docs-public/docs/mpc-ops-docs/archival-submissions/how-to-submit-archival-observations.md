@@ -7,7 +7,7 @@
 
 The growing use of AI tools to search archival images for minor planets has increased the volume of submissions requiring review. The MPC is developing tools to automate validation. Until then, each submission from an unverified submitter still requires careful review. **The MPC is not able to automatically and/or manually review very large submissions at the moment, but we can process single submissions of scientifically interesting objects**.
 
-We will update these instructions as our tools become available. We do not yet have a release date. If you have developed a tool that checks archival detections or astrometry and produces reproducible results, we would welcome the opportunity to test it with you and share it with the community.
+[How archival observations are validated](how-archival-observations-are-validated.md) describes the checks these tools will make, and which of them are built so far. We will update these instructions as our tools become available. We do not yet have a release date. If you have developed a tool that checks archival detections or astrometry and produces reproducible results, we would welcome the opportunity to test it with you and share it with the community.
 
 If you have questions, please [contact the MPC Helpdesk](https://mpc-service.atlassian.net/servicedesk/customer/portals).
 
