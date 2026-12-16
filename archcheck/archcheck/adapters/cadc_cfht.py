@@ -135,7 +135,7 @@ class CadcCfhtAdapter(ArchiveAdapter):
             exposure_id=row["productID"],
             time_native=repr(start),  # the MJD as a float, unconverted
             exptime_s=exptime,
-            footprint=_polygon(obs_id, row["position_bounds"] or ""),
+            coverage=self.area(_polygon(obs_id, row["position_bounds"] or "")),
             extra={
                 "observation_id": obs_id,
                 "data_release": row["dataRelease"],

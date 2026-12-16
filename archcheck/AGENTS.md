@@ -38,9 +38,13 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy archcheck
    build each Exposure with `self.exposure(...)`, which copies them in. Return the native time value. To send a
    query window to an archive that takes ISO times, use `self.utc_isot()`. See rule 3 for the window.
    Adapters never import `astropy.time` or `archcheck.timing`. If the archive cuts its times (for example
-   to whole seconds), set `time_resolution_s`. Only a fallback may do this. Set `coverage_level="detector"`
-   when the footprint is one CCD, or when the archive itself confirms that the image holds the position.
-   Leave the default `"field"` for a whole field of view.
+   to whole seconds), set `time_resolution_s`. Only a fallback may do this.
+   Declare the adapter's `route` (`models.Route`), and give each Exposure the records of that route:
+   `coverage=self.area(footprint, level=...)` for an exposure search, `coverage=self.point(ra, dec,
+   level=...)` for a position lookup, and also `detection=Detection(...)` for a detection source. The base
+   class refuses an answer whose records do not fit the route. Set `level="detector"` when the footprint
+   is one CCD, or when the archive itself tests the position. Leave the default `"field"` for a whole
+   field of view.
 3. Return every row that meets the window and region: every exposure whose time lies in the window and whose
    footprint comes within `region.radius_deg` of the region's centre. Do not filter for a "best match". Do
    not apply tolerances. (The core has already padded the region by the edge margin.)
@@ -51,7 +55,7 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy archcheck
 5. Never drop a row without telling anyone. Raise an error instead.
 6. All HTTP goes through `self.http`. No `requests`, `httpx`, `urllib`, sockets, threads or sleeps in adapters.
 7. Every query is bounded by a time window, a sky region and a row limit. A detection source
-   (`lookup = "id"`) is bounded instead by its list of IDs and a row limit. Send the row limit to the
+   (`route = "detection_id"`) is bounded instead by its list of IDs and a row limit. Send the row limit to the
    archive explicitly (for TAP, `MAXREC`). Many services also stop at a lower limit of their own, and
    their answer then looks complete. So detect every sign of a cut-off answer (for TAP, `QUERY_STATUS`
    `OVERFLOW`) and raise `ResultTruncated`. Missing rows reject real data.

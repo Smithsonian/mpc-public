@@ -1,7 +1,7 @@
 import pytest
 from astropy.time import Time
 
-from archcheck.models import Exposure, Footprint, TimeMatch
+from archcheck.models import Coverage, Exposure, Footprint, TimeMatch
 from archcheck.timing import (
     classify,
     exposure_times_many,
@@ -21,7 +21,7 @@ def exp(time_native, scale="UTC", convention="START", exptime=90.0):
         time_scale=scale,
         time_convention=convention,
         exptime_s=exptime,
-        footprint=FP,
+        coverage=Coverage(kind="area", footprint=FP),
     )
 
 

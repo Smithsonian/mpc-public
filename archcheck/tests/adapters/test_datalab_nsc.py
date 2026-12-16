@@ -57,7 +57,8 @@ def test_parses_live_answer_with_ccd_corners_and_cutout_url():
         "START",
     )
     assert e.extra["cutout_url"].startswith("https://datalab.noirlab.edu/svc/cutout?")
-    assert e.footprint.kind == "polygon" and len(e.footprint.vertices) == 4
+    fp = e.coverage.footprint
+    assert fp.kind == "polygon" and len(fp.vertices) == 4
 
 
 def test_only_ccds_whose_corners_contain_the_position_cover_it():
@@ -65,7 +66,7 @@ def test_only_ccds_whose_corners_contain_the_position_cover_it():
     covering = [
         (e.exposure_id, e.ccd)
         for e in a.find_exposures("W84", WINDOW, POINT)
-        if contains(e.footprint, RA, DEC, 0.0)[0]
+        if contains(e.coverage.footprint, RA, DEC, 0.0)[0]
     ]
     # One CCD per exposure in the window covers the point.
     assert ("c4d_140428_080931_ooi_VR_v1", "26") in covering
@@ -214,6 +215,6 @@ def test_a_row_from_another_camera_is_refused(prefix):
 
 def test_ccd_footprints_have_detector_coverage():
     a, _ = nsc(ok())
-    assert {e.coverage_level for e in a.find_exposures("W84", WINDOW, POINT)} == {
+    assert {e.coverage.level for e in a.find_exposures("W84", WINDOW, POINT)} == {
         "detector"
     }
