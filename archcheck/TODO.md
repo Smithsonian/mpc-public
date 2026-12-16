@@ -230,7 +230,29 @@ NOIRLab Astro Data Archive and Data Lab:
 
 ## 6. Later work
 
+- [ ] Hand the reading of ADES to `iau-ades` (we plan to return to this
+      in early January 2027). The reader in `submissions.py` re-implements
+      part of what the ADES schema already defines. Issue
+      IAU-ADES/ADES-Master#103
+      (https://github.com/IAU-ADES/ADES-Master/issues/103) proposes an
+      in-memory reader and validator in `iau-ades`. When it exists, replace
+      format detection, PSV and XML reading and the field checks with it, and
+      keep the rest (skipped record types, default observation ids, MJD,
+      grouping). Keep `read_submission`, `parse_submission` and `ReadResult`
+      as they are: the command line and the tests use them. Expect these
+      changes in what is accepted (decide each one at the switch):
+      - the test files `mpc_goodsubmit.psv` and `.xml` are ADES v2017, and
+        fail v2022 validation (the `version` attribute, `+` signs on `ra` and
+        `dec`): upgrade them, or keep the v2017 schema;
+      - the submit schema requires `astCat` on optical records, and an
+        `obsTime` that ends in `Z`; the reader accepts both missing;
+      - the error messages will change: tests in `test_submissions.py` should
+        then check the line or record, and whether a record is an error or
+        skipped, not the wording.
+      Until then, add no new ADES reading features here (2026-12-16).
 - [ ] A writer for annotated ADES, so that MPC processing can use the results.
+      Wait for `iau-ades` to write ADES from memory (step 5 of
+      IAU-ADES/ADES-Master#103), rather than write one here.
 - [ ] Logs and counts (by obscode and reason) before archcheck runs in the
       pipeline. Unexpected adapter errors are logged with their traceback
       (since 2026-12-12). Retries, redirects and splits still leave no trace.
