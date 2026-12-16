@@ -65,33 +65,31 @@ flowchart TD
 ### Stage 1: Are the detections real, and are they of moving objects?
 
 This stage looks at each detection by itself. It asks whether the archive
-really holds what the submitter says they measured. It does not use an orbit.
-A new object has no orbit, so this stage must work in the same way for known
-objects and for new ones. It uses only what was reported (the time, the
-position and the obscode) and the archive.
+really holds what the submitter says they measured. It uses only what was
+reported (the time, the position and the obscode) and the archive.
 
 Stage 1 has two parts:
 
 - **Is the detection real?** There must be a source at the reported position,
   in an exposure that the archive holds, at the reported time. The reported
-  time must be the UTC mid-time of the exposure.
+  time must be the UTC mid-time of the exposure. The source must also have a
+  high enough signal-to-noise ratio (SNR). The minimum SNR has not been set
+  yet. A source below it is considered spurious.
 - **Is it a moving object?** The source must not be a star, a galaxy or
-  another object that stays in the same place on the sky.
+  any other stationary object.
 
 How these questions are answered depends on what the archive offers. See
 [Stage 1 in detail](#stage-1-in-detail) below.
 
 ### Stage 2: Attribution. Are the detections of known objects?
 
-Detections in archival submissions may be of objects that the MPC already
-knows. In this stage, the MPC compares the detections with the positions that
-the orbits of known objects predict for the same times. If the detections
-agree with the prediction for one object, within its uncertainty, they are
-attributed to that object.
+Detections in archival submissions may be of known objects. In this stage,
+the MPC compares the detections with the ephemerides of known objects at the
+times of the detections. If the detections agree with the prediction for one
+object, within its uncertainty, they are attributed to that object.
 
-An attributed detection adds to the observations of that object. So it must
-also fit the object's orbit well, when the orbit is computed again with the new
-detections included.
+The MPC then tests the attribution with an orbit fit. If the fit converges and
+the new detections are not rejected, the attribution is accepted.
 
 ### Stage 3: Linkage. Do the detections of an unknown object belong together?
 
@@ -110,16 +108,17 @@ they cover, and how long the time between the first and the last detection is
   a high probability that all the detections are of the same object, and a
   low probability that they were grouped together by chance.
 - **ITF (Isolated Tracklet File).** There are not enough detections for an
-  orbit yet, but they are worth keeping. They go to the ITF. The MPC checks the
-  ITF regularly against new orbits and new detections, so the detections can
+  orbit yet, but they are worth keeping. They go to the ITF. The MPC and its users
+  check the ITF regularly against new orbits and new detections, so the detections can
   be linked to an object later.
 - **REJECT.** There are too few detections to be useful, for example a
-  tracklet of only one or two detections that cannot be linked to any others.
+  tracklet of only two detections that cannot be linked to any others.
   The detections are not accepted.
 
 The MPC's [identification acceptance criteria](../identifications/acceptance-criteria.md)
-give the present rules for linking tracklets. The rules that choose between
-the three outcomes may change. For example, a statistical test may replace a
+give the present rules for linking tracklets. The numbers of detections and
+nights that count as "enough" have not been decided yet, and the rules that
+choose between the three outcomes may change. For example, a statistical test may replace a
 simple count of detections.
 
 A large archive holds a very large number of detections. So by chance, some
@@ -175,8 +174,8 @@ One lookup is enough, because the survey has already done the hard work. Its
 software checked that the exposure exists and that the position is in it. It
 measured the source and kept it only if its signal was strong enough. Rubin
 also subtracts an image of the static sky before it searches for sources. So a
-source in its detection catalogue is already known to be something that
-changed, and not a star or a galaxy.
+source in its detection catalogue has a high probability of being something
+that changed, and not a star or a galaxy.
 
 A catalogue of every source in single images, without that subtraction, is
 different. It answers the question "is the detection real?", but not the
