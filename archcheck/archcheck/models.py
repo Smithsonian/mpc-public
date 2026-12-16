@@ -30,6 +30,7 @@ class Reason(StrEnum):
 
     MID_MATCH = "MID_MATCH"
     NO_EXPOSURE = "NO_EXPOSURE"
+    NO_DETECTION = "NO_DETECTION"
     START_TIME = "START_TIME"
     END_TIME = "END_TIME"
     TIME_MISMATCH = "TIME_MISMATCH"
@@ -43,6 +44,7 @@ class Reason(StrEnum):
     NO_ADAPTER = "NO_ADAPTER"
     OUT_OF_COVERAGE = "OUT_OF_COVERAGE"
     NOT_VALIDATED = "NOT_VALIDATED"
+    UNSUPPORTED_ID = "UNSUPPORTED_ID"
 
 
 class TimeMatch(StrEnum):
@@ -203,6 +205,17 @@ class Exposure(_Frozen):
             " position itself. 'field' if it is the whole field of view, so a"
             " position in a gap between CCDs still counts as covered"
         ),
+    )
+    source_id: str | None = Field(
+        default=None,
+        description=(
+            "Detection sources only: the ID a submitter quotes for this detection"
+            " (ADES obsSubID). Then the footprint is the detection's position."
+        ),
+    )
+    withdrawn: bool = Field(
+        default=False,
+        description="The archive has withdrawn this exposure or detection",
     )
     extra: dict[str, Any] = Field(default_factory=dict)
 

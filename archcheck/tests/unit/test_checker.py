@@ -20,7 +20,7 @@ from archcheck.adapters.base import (
     CredentialError,
     SourceUnavailable,
 )
-from archcheck.config import Settings
+from archcheck.config import Settings, Tolerances
 from archcheck.footprint import angular_separation_deg
 from archcheck.models import Exposure, Footprint
 from archcheck.registry import Registry
@@ -595,6 +595,26 @@ def test_a_nearer_uncertain_time_does_not_hide_a_certain_one(order):
     res = c.check_observation(CODE, "2017-08-16T09:58:42.800", *INSIDE, now=NOW)
     assert (res.decision, res.decided_by) == (Decision.PASS, "fallback")
     assert res.match.exposure.time_native == "2017-08-16T09:58:42.000"
+
+
+def test_a_cut_time_is_certain_only_within_the_obscodes_own_tolerance():
+    # The obscode's tolerance is 0.3 s. The fallback says 09:58:42 (cut), so
+    # the true mid-time is 42.0 to 43.0 s. A report at 42.2 s is within
+    # 0.3 s of 42.0 but may be 0.8 s from the true time: not certain.
+    cut = mid_exposure("fallback", MID, CENTER).model_copy(
+        update={"time_resolution_s": 1.0}
+    )
+    fallback = FakeArchive("fallback", [cut], obscodes=(CODE,))
+    down = failing("archive", SourceUnavailable("503"))
+    c = Checker(
+        registry=WITH_FALLBACK,
+        adapters={"archive": down, "fallback": fallback},
+        settings=Settings(
+            station_tolerances={CODE: Tolerances(time_s=0.3, detection_deg=0.0)}
+        ),
+    )
+    res = c.check_observation(CODE, "2017-08-16T09:58:42.200", *INSIDE, now=NOW)
+    assert res.decision is Decision.UNVERIFIED
 
 
 @pytest.mark.parametrize("native", ["2017-08-16", "2017-08-16T09:58"])

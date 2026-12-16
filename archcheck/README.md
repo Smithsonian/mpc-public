@@ -53,9 +53,15 @@ A catalogue lookup is cheaper than a cutout.
 | --- | --- | --- |
 | Exposure search. The archive returns exposures with footprints. | 1, 2 | In the core. First adapter: DECam (#122). |
 | Position lookup. The archive lists the images that contain a position. | 1, 2 | First adapter: SSOIS (#122), fallback only. |
-| Detection catalogue, asked by the ID that the submitter quotes. | 1, 2, 3 | Planned. |
+| Detection catalogue, asked by the ID that the submitter quotes. | 1, 2, 3 | First adapter: Rubin PPDB (#119). |
 | Detection catalogue, asked by position and time. | 3 | Planned. |
 | Cutout of the image, then a measured peak. | 3 | Planned. |
+
+Some sources answer both parts at once. A detection source looks up the
+detection that the submitter quotes by ID (ADES `obsSubID`). If the
+detection is there, at the reported position and mid-time, then both the
+exposure and the measured source exist. The Rubin PPDB adapter
+(`rubin_ppdb`) works this way.
 
 ## How one observation is checked
 
@@ -63,7 +69,7 @@ A catalogue lookup is cheaper than a cutout.
 flowchart TD
     M[MPC processing, outside archcheck:<br/>decides whether to check the observation] -.-> A
     A[Observation:<br/>obscode, UTC mid-time, RA/Dec] --> R{Registry: an active official archive<br/>for this obscode and date?}
-    R -- no --> NC([NOT_CHECKABLE: NO_ADAPTER /<br/>OUT_OF_COVERAGE / NOT_VALIDATED])
+    R -- no --> NC([NOT_CHECKABLE: NO_ADAPTER / OUT_OF_COVERAGE /<br/>NOT_VALIDATED / UNSUPPORTED_ID])
     R -- yes --> AUTH[Ask the official archive]
     AUTH -- answered --> DEC{Exposure covering the position<br/>at the reported time?}
     DEC -- yes, at mid-time --> PASS([PASS: MID_MATCH])
@@ -88,13 +94,15 @@ The dashed box is the MPC's own processing, not this package.
 | --- | --- | --- |
 | PASS | MID_MATCH | An exposure covers the position and its UTC mid-time matches the reported time |
 | REJECT | START_TIME, END_TIME | An exposure covers the position, but the reported time is its start or end |
-| REJECT | TIME_MISMATCH | An exposure covers the position and was open at the reported time, but not at mid-time |
+| REJECT | TIME_MISMATCH | An exposure covers the position and was open at the reported time, but not at mid-time. For a detection source: the detection matches, but its mid-time does not |
 | REJECT | NO_EXPOSURE | The official archive answered and has no covering exposure at that time |
+| REJECT | NO_DETECTION | A detection source answered, but has no usable detection with the quoted ID at the reported position (not found, withdrawn, or too far away; the hint says which) |
 | UNVERIFIED | SOURCE_DOWN, API_ERROR, CREDENTIAL_FAILED | The official archive could not be asked, and no fallback confirmed |
 | UNVERIFIED | INCONCLUSIVE | The official archive does not hold every telescope at the site, and did not confirm (rule 2) |
 | NOT_CHECKABLE | NO_ADAPTER | archcheck has no adapter for this obscode's archive yet. See [Contributing](#contributing). |
 | NOT_CHECKABLE | OUT_OF_COVERAGE | The observation date is outside the dates the archive covers |
 | NOT_CHECKABLE | NOT_VALIDATED | The adapter is built but not yet validated (status `testing`) |
+| NOT_CHECKABLE | UNSUPPORTED_ID | The archive can look up only some forms of `obsSubID`, and this one is not supported (for example a Rubin trailed-source row) |
 
 A REJECT gets a hint when the time offset looks like TAI or TT instead of
 UTC. A tracklet (a short series of observations of one object) passes only
@@ -172,6 +180,25 @@ code that applies them is `archcheck/verdicts.py`.
     archcheck does not use the program code.
 13. **No cache in the core.** An archive can add an exposure later, so an old
     empty answer could wrongly reject a resubmission.
+14. **Detection sources.** A detection source is asked by ID, in groups of IDs
+    (200 for the PPDB), not by time and sky. Only the detection with the
+    quoted ID can match, and only if the archive has not withdrawn it, its
+    mid-time matches, and the reported position is within the obscode's
+    detection tolerance (rule 15). Otherwise the result is REJECT /
+    NO_DETECTION, or TIME_MISMATCH if only the time is wrong. A registry
+    source can have a `sub_id_pattern`, a regular expression that the whole
+    `obsSubID` must match. Other observations get NOT_CHECKABLE /
+    UNSUPPORTED_ID.
+15. **Tolerances depend on the obscode.** `STATION_TOLERANCES` in
+    `archcheck/config.py` gives the time tolerance and the detection position
+    tolerance for each listed obscode. Every other obscode uses the defaults
+    in `Settings` (1 s and 1 arcsec). The edge margin (rule 7) is the same for
+    every obscode. X05 (Rubin LSSTCam) uses 0.1 arcsec and, for now, 0.3 s.
+16. **Rubin's reported time** is `DiaSource.midpointMjdTai`, converted from
+    TAI to UTC, as Rubin's guidance for submitters requires. The X05 time
+    tolerance is **temporarily 0.3 s instead of 0.1 s**, because Rubin's own
+    submissions seem to use a shutter-corrected time that differs by up to
+    about 0.24 s. `TODO.md` says what this costs and when to undo it.
 
 ## Which archive is asked
 
@@ -209,11 +236,16 @@ and its cassette README say how the service behaves):
 | W84 (DECam) | Data Lab NSC DR2 image table (not its detection catalogue), through TAP (`datalab_nsc`) | fallback 1 | each CCD's four corners | testing |
 | W84 (DECam) | CADC SSOIS (`cadc_ssois`) | fallback 2 | none: SSOIS tests containment itself | testing |
 | 568 (CFHT MegaCam) | CADC TAP, CAOM tables (`cadc_cfht`) | authoritative | mosaic outline polygon | testing |
+| X05 (Rubin LSSTCam) | Rubin PPDB, `ppdb.DiaSource` by `obsSubID` (`rubin_ppdb`; needs a Rubin token) | authoritative detection source | the detection's own position | testing |
 
 Every source stays `testing` until there is a reviewed validation record and
 a period in shadow mode (see `TODO.md`). 568 is a shared site, so CFHT can
 confirm a 568 observation but never reject one (rule 2). 568 has no
 fallback, because SSOIS's MegaCam times are not reliable enough.
+X05 waits until the MPC has a Rubin service token and has told Rubin
+submitters that X05 observations must carry an `obsSubID`. Only
+`LSST-AP-DS-` IDs can be looked up. Real PPDB rows are restricted, so their
+tests read a private folder outside the repository.
 
 ## Use
 
@@ -278,7 +310,7 @@ see `TODO.md`).
 - There is no writer for annotated ADES yet.
 - The defaults (1 s time tolerance, 10 arcsec margin, 6 h retry-after, 200
   fallback queries per batch) are starting values, set in
-  `archcheck/config.py`.
+  `archcheck/config.py` (rule 15 for each obscode).
 - A `field` coverage level can pass a position that falls in a gap between
   CCDs.
 - **DECam (W84) footprints** are a 1.1-degree circle around the pointing
@@ -303,6 +335,7 @@ cd archcheck
 uv sync --all-groups --locked
 uv run pytest -m "not integration and not credentialed"   # offline
 uv run pytest -m integration                               # live archives
+uv run pytest -m credentialed                              # Rubin; needs a token
 uv run ruff check . && uv run ruff format --check . && uv run mypy archcheck
 cd .. && uv run --project archcheck pre-commit install -c archcheck/.pre-commit-config.yaml
 ```
@@ -328,7 +361,6 @@ check the obscodes again before you register an adapter):
 | ATLAS (T05, T08, W68, M22) | PDS SBN ATLAS bundle | SBN CATCH; ADAM | |
 | Pan-STARRS1 (F51) | MAST PS1 DR2 | SBN CATCH; CADC SSOIS | 2009 to 2015 only; warp times are TAI |
 | ZTF (I41) | IRSA | ADAM | check whether `obsjd` is the exposure start |
-| Rubin (X05) | Rubin Science Platform | ADAM | needs a data-rights credential |
 | Roman (obscode to confirm) | MAST | none yet | commissioning data public since Dec 8 2026 |
 | SkyMapper (Q55) | SkyMapper DR4 | MAST DR4 mirror; ADAM | |
 | ESO: VST/OmegaCAM, VISTA (309) | ESO TAP | | |
