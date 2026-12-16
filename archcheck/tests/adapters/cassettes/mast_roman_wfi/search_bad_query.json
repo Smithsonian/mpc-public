@@ -1,0 +1,13 @@
+{
+    "detail": [
+        {
+            "type": "float_parsing",
+            "loc": [
+                "body",
+                "radius"
+            ],
+            "msg": "Input should be a valid number, unable to parse string as a number",
+            "input": "abc"
+        }
+    ]
+}
