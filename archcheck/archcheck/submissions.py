@@ -42,6 +42,14 @@ a gap of more than ``GAP_DAYS`` starts a new tracklet.
 Only the Python standard library is used to read the files. XML with a
 DOCTYPE or ENTITY declaration is refused, because submissions come from
 outside and are not trusted.
+
+The reading of ADES is meant to move to the ``iau-ades`` package, once it
+can read and validate ADES in memory
+(https://github.com/IAU-ADES/ADES-Master/issues/103). That would replace
+the code above the "grouping" section: format detection, PSV and XML
+reading, and the checks on each field. What stays here is archcheck's own:
+which record types are skipped, default observation ids, conversion to MJD,
+and grouping into tracklets. See ``TODO.md``, "Later work".
 """
 
 from __future__ import annotations
@@ -290,6 +298,8 @@ def _check_unique_obs_ids(records: list[Record], submission_id: str) -> None:
 
 
 # ---------------------------------------------------------------- grouping
+# Everything above this section reads ADES and is to be replaced by iau-ades
+# (see the module docstring). Everything below is archcheck's own.
 
 
 def _group(records: Iterable[Record], submission_id: str) -> list[Tracklet]:

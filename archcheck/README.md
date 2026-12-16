@@ -253,6 +253,10 @@ archcheck SUBMISSION [--submission-id ID] [--json] [--registry FILE]
 The reader is for the command line and for tests. archcheck reads only ADES,
 not the MPC 80-column format. In production, MPC software reads submissions
 itself and passes tracklets to `Checker`.
+The reading of ADES is to move to the `iau-ades` package once it can read
+and validate ADES in memory
+([IAU-ADES/ADES-Master#103](https://github.com/IAU-ADES/ADES-Master/issues/103);
+see `TODO.md`).
 
 ## Known limitations
 
