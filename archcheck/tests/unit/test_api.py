@@ -19,7 +19,7 @@ from archcheck.adapters.base import (
     ResultTruncated,
     SourceUnavailable,
 )
-from archcheck.models import ObservationResult
+from archcheck.models import Coverage, ObservationResult
 from archcheck.registry import Registry
 
 CODE = "T01"  # a placeholder obscode
@@ -367,3 +367,149 @@ def test_result_json_round_trip():
     r = one(checker([EXPOSURE])[0], MID)
     again = ObservationResult.model_validate(json.loads(r.model_dump_json()))
     assert again == r
+
+
+# ------------------------------------------------------- superseded releases
+# README.md rule 17. The archive replaced an image whose time was 2 s late:
+# the current release has mid-time 09:58:40, the superseded one 09:58:42.
+CURRENT_FIXED = mid_exposure(
+    "archive", "2017-08-16T09:58:40.000", CENTER, 1.1, 90.0, eid="new"
+)
+OLD = mid_exposure("archive", MID, CENTER, 1.1, 90.0, eid="old").model_copy(
+    update={"superseded": True, "superseded_by": "new"}
+)
+
+
+def test_a_superseded_time_is_rejected_with_the_correct_time():
+    r = one(checker([CURRENT_FIXED, OLD])[0], MID)
+    assert (r.decision, r.reason) == (Decision.REJECT, Reason.SUPERSEDED_TIME)
+    assert r.match.exposure.exposure_id == "old"
+    assert r.corrected_mid_utc == "2017-08-16T09:58:40.000"
+    assert "2017-08-16T09:58:40.000 UTC, -2.000 s from the reported time" in r.hint
+
+
+def test_the_current_release_still_passes_its_own_time():
+    r = one(checker([CURRENT_FIXED, OLD])[0], "2017-08-16T09:58:40.000")
+    assert (r.decision, r.reason) == (Decision.PASS, Reason.MID_MATCH)
+    assert r.match.exposure.exposure_id == "new"
+    assert r.corrected_mid_utc is None
+
+
+def test_a_superseded_exposure_alone_never_passes():
+    r = one(checker([OLD.model_copy(update={"superseded_by": None})])[0], MID)
+    assert (r.decision, r.reason) == (Decision.REJECT, Reason.SUPERSEDED_TIME)
+    assert r.corrected_mid_utc is None
+    assert "current release of this image was not found" in r.hint
+
+
+def test_a_superseded_exposure_never_changes_another_result():
+    # Its start matches, not its mid-time: the current release decides alone.
+    r = one(checker([CURRENT_FIXED, OLD])[0], START)
+    assert (r.decision, r.reason) == (Decision.REJECT, Reason.TIME_MISMATCH)
+    assert r.match.exposure.exposure_id == "new"
+
+
+def test_a_fallback_cannot_confirm_with_a_superseded_exposure():
+    old_fb = FB_EXPOSURE.model_copy(update={"superseded": True})
+    r = one(down_with_fallback([old_fb]), MID)
+    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.SOURCE_DOWN)
+
+
+@pytest.mark.parametrize(
+    ("time", "reason", "said"),
+    [
+        (START, Reason.START_TIME, "the start of the exposure"),
+        (END, Reason.END_TIME, "the end of the exposure"),
+    ],
+)
+def test_a_source_that_cannot_reject_still_rejects_a_wrong_time(time, reason, said):
+    # README.md rule 17. Found in live TESS validation (13 December 2026):
+    # reports of Sectors 71-73 give the image start time. A missed exposure
+    # cannot make such a time right, so even a source that can only confirm
+    # a match rejects it, and gives the correct time.
+    c, archive = checker([EXPOSURE])
+    archive.can_reject = False
+    r = one(c, time)
+    assert (r.decision, r.reason) == (Decision.REJECT, reason)
+    assert f"matches {said}, not its mid-time" in r.hint
+    assert f"The exposure mid-time is {MID} UTC." in r.hint
+
+
+TT_AS_UTC = "2017-08-16T09:59:51.184"  # MID + TT - UTC (69.184 s)
+
+
+def test_a_source_that_cannot_reject_rejects_tt_given_as_utc():
+    # Inside a 600 s exposure (as in TESS), mid-time + 69.184 s is TT given
+    # as UTC: no missed exposure can make it right.
+    long = mid_exposure("archive", MID, CENTER, 1.1, 600.0, eid="long")
+    c, archive = checker([long])
+    archive.can_reject = False
+    r = one(c, TT_AS_UTC)
+    assert (r.decision, r.reason) == (Decision.REJECT, Reason.TIME_MISMATCH)
+    assert "looks like TT rather than UTC" in r.hint
+    assert f"The exposure mid-time is {MID} UTC." in r.hint
+
+
+# README.md rule 18. Found in TESS validation A2 (13 December 2026): some
+# images have no sky WCS, so where they point is unknown.
+BLIND = EXPOSURE.model_copy(
+    update={"exposure_id": "blind", "coverage": Coverage(kind="unknown")}
+)
+LATER = mid_exposure("archive", "2017-08-16T10:58:42.000", CENTER, 1.1, 90.0)
+BLIND_LATER = LATER.model_copy(
+    update={"exposure_id": "blind", "coverage": Coverage(kind="unknown")}
+)
+
+
+@pytest.mark.parametrize("time", [MID, T_IN, START])
+def test_an_image_of_unknown_coverage_at_the_reported_time_is_unverified(time):
+    r = one(checker([BLIND])[0], time)
+    assert (r.decision, r.reason, r.match) == (
+        Decision.UNVERIFIED,
+        Reason.INCONCLUSIVE,
+        None,
+    )
+    assert "falls within blind" in r.hint
+    assert "no sky coordinates" in r.hint
+    assert r.answers.coverage is None
+    assert r.answers.exposure is (time == MID)
+
+
+def test_an_image_of_unknown_coverage_at_another_time_changes_nothing():
+    r = one(checker([BLIND_LATER])[0], MID)
+    assert (r.decision, r.reason) == (Decision.REJECT, Reason.NO_EXPOSURE)
+
+
+def test_an_image_of_unknown_coverage_does_not_stop_a_pass():
+    r = one(checker([BLIND, EXPOSURE.model_copy(update={"ccd": "2"})])[0], MID)
+    assert (r.decision, r.reason) == (Decision.PASS, Reason.MID_MATCH)
+    assert r.match.exposure.exposure_id == "exp-1"
+
+
+def test_a_wrong_time_is_still_rejected_next_to_an_image_of_unknown_coverage():
+    # The covering image shows the time is its start. Detectors do not
+    # overlap, so the other image cannot hold the position.
+    r = one(checker([EXPOSURE, BLIND])[0], START)
+    assert (r.decision, r.reason) == (Decision.REJECT, Reason.START_TIME)
+
+
+def test_unknown_coverage_has_no_geometry():
+    with pytest.raises(ValueError, match="no footprint and no position"):
+        Coverage(kind="unknown", position=(0.0, 0.0))
+
+
+def test_tt_offset_outside_the_exposure_is_not_rejected_by_an_index():
+    # Outside the 90 s exposure, a missed exposure could hold that time.
+    c, archive = checker([EXPOSURE])
+    archive.can_reject = False
+    r = one(c, TT_AS_UTC)
+    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.INCONCLUSIVE)
+    assert "looks like TT rather than UTC" in r.hint
+
+
+def test_a_source_that_cannot_reject_does_not_reject_an_unexplained_time():
+    c, archive = checker([EXPOSURE])
+    archive.can_reject = False
+    r = one(c, T_IN)
+    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.INCONCLUSIVE)
+    assert r.hint.startswith("This index can miss exposures")

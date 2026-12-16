@@ -34,8 +34,11 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy archcheck
 ## Hard rules for adapters
 
 1. Adapters report. The core decides. Never return verdicts or booleans that mean "found". Never import `archcheck.verdicts`.
-2. Never convert exposure times in an adapter. Declare `time_scale`, `time_convention` and `time_format`, and
-   build each Exposure with `self.exposure(...)`, which copies them in. Return the native time value. To send a
+2. Never convert exposure times in an adapter. Declare `time_scale`, `time_convention` and `time_format` (and
+   `time_zero_jd` for format `jd`), and build each Exposure with `self.exposure(...)`, which copies them in.
+   Return the native time value. If the archive ADDED a light-travel-time correction to its times (for example
+   a barycentric correction), pass its size in seconds as `light_time_s`; the core removes it. Never remove it
+   yourself. To send a
    query window to an archive that takes ISO times, use `self.utc_isot()`. See rule 3 for the window.
    Adapters never import `astropy.time` or `archcheck.timing`. If the archive cuts its times (for example
    to whole seconds), set `time_resolution_s`. Only a fallback may do this.
