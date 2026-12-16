@@ -14,6 +14,7 @@ This page provides links to documentation for the MPC's REST APIs.
 - [Orbits](get-orb.md)
 - [Orbit Type](orbit-type.md)
 - [Observatory Codes](obscodes.md)
+- [Program Codes](program-codes.md)
 - [MPECs](mpecs.md)
 - [Action Codes](action-codes.md)
 - [Lists of Objects](list.md)
