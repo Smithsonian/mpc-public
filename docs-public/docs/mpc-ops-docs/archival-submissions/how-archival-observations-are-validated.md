@@ -73,8 +73,7 @@ Stage 1 has two parts:
 - **Is the detection real?** There must be a source at the reported position,
   in an exposure that the archive holds, at the reported time. The reported
   time must be the UTC mid-time of the exposure. The source must also have a
-  high enough signal-to-noise ratio (SNR). The minimum SNR has not been set
-  yet. A source below it is considered spurious.
+  high enough signal-to-noise ratio (SNR). Otherwise it is considered spurious.
 - **Is it a moving object?** The source must not be a star, a galaxy or
   any other stationary object.
 
