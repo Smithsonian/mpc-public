@@ -70,7 +70,7 @@ How these questions are answered depends on what the archive offers. See
 
 ### Stage 2: Attribution. Are the detections of known objects?
 
-Most detections in an archival submission are of objects that the MPC already
+Detections in archival submissions may be of objects that the MPC already
 knows. In this stage, the MPC compares the detections with the positions that
 the orbits of known objects predict for the same times. If the detections
 agree with the prediction for one object, within its uncertainty, they are
