@@ -19,6 +19,8 @@ do.
   in the mpc-public repository. **[LINK TO BE ADDED]**
 - Stage 2 (attribution) and Stage 3 (linkage): **[LINK TO BE ADDED]**
 
+---
+
 An archival submission reports detections that someone measured in images
 from a public archive. Many of these submissions are now made with AI tools,
 and some hold thousands of detections. The MPC cannot review them all by hand.
