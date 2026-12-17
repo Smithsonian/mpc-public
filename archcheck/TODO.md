@@ -212,6 +212,11 @@ NOIRLab Astro Data Archive and Data Lab:
       retry time. Matt (2026-12-14): holding back recent data stays an MPC
       decision in MPC processing (rule 12), for example through a private
       table; a registry field is still possible.
+- [ ] Decide whether a local copy of an archive's index (section 6) may
+      reject. Under rule 4 a copy is a fallback, which only confirms, so a
+      REJECT would still need a live answer from the archive. Option: treat
+      the copy as official when it was brought up to date recently enough
+      and covers the observation's night.
 - [ ] Decide what to do when an archive's own data are broken (2026-12-12).
       One bad row makes its whole group UNVERIFIED / API_ERROR, with a 6 h
       `retry_after`. A retry will find the same row. Options: no
@@ -253,6 +258,15 @@ NOIRLab Astro Data Archive and Data Lab:
 
 ## 6. Later work
 
+- [ ] A local copy of CADC's CFHT index, so that checks seldom need CADC's
+      database. CADC is CFHT's only public archive and has no mirror; its
+      TAP service often refuses queries ("Pool empty", 2026-12-16), as Data
+      Lab does. The index is small and mostly historical: one row per raw
+      sky exposure (ID, start time, exposure time, outline, release date),
+      a few million rows for MegaCam and WIRCam. Download it once, add new
+      nights on a schedule, and keep the date of the last update. It would
+      be a new fallback for T14 (or official, if section 5 decides so). The
+      same idea could serve other archives (DECam, NSC).
 - [ ] Hand the reading of ADES to `iau-ades` (we plan to return to this
       in early January 2027). The reader in `submissions.py` re-implements
       part of what the ADES schema already defines. Issue
