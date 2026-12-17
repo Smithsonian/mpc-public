@@ -28,7 +28,7 @@ Conventions (checked live on 2026-12-09, see the cassette README):
   confirmed, and SSOIS can never cause a rejection.
 * ``Exptime`` is in seconds. For DECam, ``Image`` is "<file name> <md5>" and
   ``Datalink`` points back to the NOIRLab archive.
-* SSOIS is not used for CFHT MegaCam (568). Its MegaCam mid-times are up to
+* SSOIS is not used for CFHT MegaCam (T14). Its MegaCam mid-times are up to
   2 s earlier than the raw-header mid-times, which the whole-second rule
   above does not allow for (TODO.md).
 * SSOIS tests containment itself and gives no footprint. So each image is

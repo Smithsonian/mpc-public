@@ -1,6 +1,6 @@
-"""Live checks for CFHT MegaCam (568). Nightly only: pytest -m integration.
+"""Live checks for CFHT MegaCam (T14). Nightly only: pytest -m integration.
 
-568 is registered as testing, so the Checker does not ask it yet. This asks
+T14 is registered as testing, so the Checker does not ask it yet. This asks
 the adapter directly for raw exposure 1605920o (2013-01-17, 120 s, COSMOS
 field).
 """
@@ -21,7 +21,7 @@ WINDOW = TimeWindow(start_mjd=START_MJD - 2 / 86400, end_mjd=START_MJD + 2 / 864
 @pytest.mark.integration
 def test_cadc_returns_the_raw_exposure():
     try:
-        exps = CadcCfhtAdapter().find_exposures("568", WINDOW, POINT)
+        exps = CadcCfhtAdapter().find_exposures("T14", WINDOW, POINT)
     except SourceUnavailable as exc:
         pytest.skip(f"CADC TAP unavailable: {exc}")
     found = {e.exposure_id: (e.time_native, round(e.exptime_s, 3)) for e in exps}

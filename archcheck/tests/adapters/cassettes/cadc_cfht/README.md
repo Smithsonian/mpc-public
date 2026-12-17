@@ -40,4 +40,4 @@ Checked against the raw headers (2026-12-14). The headers are public at
 the adapter's START, UTC and MJD declaration is right. SSOIS's mid-times for
 the same exposures (13:11:03, 13:23:25, 14:40:43) are 1.28 s, 1.99 s and
 0.33 s earlier than the header mid-times. That is why SSOIS is not a
-fallback for 568.
+fallback for T14.

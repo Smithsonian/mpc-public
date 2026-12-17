@@ -21,7 +21,7 @@ the next changes to `main`.
 1. #117 `archcheck/part-a`: the core. No archive is registered in it.
 2. #122 `archcheck/decam`: DECam (W84), with NSC and SSOIS as fallbacks.
 3. #120 `archcheck/reader`: the submission reader.
-4. #118 `archcheck/cfht-rubin`: CFHT MegaCam (568). The branch name is older
+4. #118 `archcheck/cfht-rubin`: CFHT MegaCam (T14). The branch name is older
    than the split of 2026-12-11; the branch now holds only CFHT.
 5. #119 `archcheck/rubin`: Rubin PPDB, detection sources, and tolerances
    for each obscode.
@@ -138,7 +138,7 @@ DECam (W84), added by #122 (review, 2026-12-13):
 - [ ] Decide the two section 5 items that change how often W84 rejects:
       recent data (ingest lag), and exposures in their proprietary period.
 
-CFHT MegaCam (568), `cadc_cfht` (no fallback):
+CFHT (T14), `cadc_cfht` (no fallback):
 
 - [x] Check `time_bounds_lower` against raw MegaCam headers for 1605920o,
       1605921o and 1605958o (2026-12-14; see the cassette README).
@@ -146,7 +146,7 @@ CFHT MegaCam (568), `cadc_cfht` (no fallback):
       that `time_exposure` equals `EXPTIME` for long exposures.
 - [ ] Run the live test (`-m integration`), write the validation record and
       run in shadow mode, as for W84.
-- [ ] Before SSOIS is ever a fallback for 568: ask CADC how SSOIS makes its
+- [ ] Before SSOIS is ever a fallback for T14: ask CADC how SSOIS makes its
       MegaCam mid-times (up to 2 s earlier than the raw headers). A review of
       #118 found 38 of 96 science exposures outside SSOIS's whole-second
       interval. SSOIS also lists flats and other non-sky frames, which
@@ -190,6 +190,12 @@ NOIRLab Astro Data Archive and Data Lab:
       example: a private table of exceptions, with history, an owner and an
       end date for each; exceptions based on who submitted the data, not on
       the program code; fail towards checking if the table cannot be read.
+- [ ] In MPC processing (mpc-software): refuse CFHT observations reported
+      under 568 (Maunakea), with a message to report them under T14 (decided
+      2026-12-16). archcheck has no 568 source, so it gives NOT_CHECKABLE /
+      NO_ADAPTER. Decide whether this applies to all 568 observations or only
+      to those that need archival checks, and how an old CFHT submission under
+      568 is told apart from one by another Maunakea telescope.
 - [ ] Decide what MPC processing does with recent data. A team that submits
       its own data before the archive has them gets REJECT / NO_EXPOSURE. One
       option: for recent observations, treat NO_EXPOSURE as "check again
@@ -333,6 +339,9 @@ NOIRLab Astro Data Archive and Data Lab:
 - 2026-12-15: review of #118 by Ben. The CFHT cassettes were recorded again
   with the current query. An exposure time outside 0 to 3600 s, or a
   missing productID, is an API error.
+- 2026-12-16: CFHT moved from 568 to T14 (CFHT's own obscode), so CADC can
+  reject. 568 has no source. Review of #118 by PerezHz: a zero exposure time
+  is an API error, and the units of CADC's time columns are checked.
 - 2026-12-14: reviews of #120. The reader is ADES only (PSV and XML); the
   80-column reader was removed. A file that is not ADES, a missing column,
   an incomplete obsTime, an RA or Dec out of range and a repeated obsID are
