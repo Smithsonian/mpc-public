@@ -24,6 +24,7 @@
 */
 static void free_optical(opticalPtr opt) {
     if (!opt) return;
+    xmlFree(opt->permID);
     xmlFree(opt->provID);
     xmlFree(opt->trkSub);
     xmlFree(opt->obsID);
@@ -74,6 +75,8 @@ static opticalPtr parse_optical(xmlNodePtr cur) {
     /* Iterate through child nodes */
     cur = cur->xmlChildrenNode;
     while (cur != NULL) {
+        if ((!xmlStrcmp(cur->name, (const xmlChar *) "permID")))
+            ret->permID = xmlNodeGetContent(cur);
         if ((!xmlStrcmp(cur->name, (const xmlChar *) "provID")))
             ret->provID = xmlNodeGetContent(cur);
         if ((!xmlStrcmp(cur->name, (const xmlChar *) "trkSub")))
@@ -248,6 +251,21 @@ _Bool processOptical(opticalPtr optical, observation *obsp) {
 }
 
 /**
+ * tracklet_key - the key used to group consecutive observations into tracklets:
+ * trkSub, falling back to provID then permID when trkSub is absent or empty.
+ * Returns NULL if none is present; the record is then treated as invalid.
+ * Keys are compared on their first D2_DESIG_MAX characters (the length
+ * resetValid stores in tk->desig).
+ * (Must match _ADES_KEY_FIELDS in the Python package, observation.py.)
+ */
+static char *tracklet_key(opticalPtr opt) {
+    if (opt->trkSub && opt->trkSub[0]) return (char *) opt->trkSub;
+    if (opt->provID && opt->provID[0]) return (char *) opt->provID;
+    if (opt->permID && opt->permID[0]) return (char *) opt->permID;
+    return NULL;
+}
+
+/**
  * parse_nodes - A function that parses a set of XML nodes and extracts relevant information to create and maintain a tracklet data structure.
  * @optical_nodes: A pointer to a set of XML nodes.
  * Returns: A pointer to the final tracklet data structure.
@@ -263,16 +281,18 @@ tracklet *parse_nodes(xmlXPathObjectPtr optical_nodes) {
         cur = optical_nodes->nodesetval->nodeTab[i];
         opticalPtr opt = parse_optical(cur);
 
-        _Bool pGood = processOptical(opt, &obs1);
+        char *key = tracklet_key(opt);
+        _Bool pGood = key != NULL && processOptical(opt, &obs1);
 
         if (pGood) {
-            if (tk == NULL || tk->status == INVALID || strcmp((char *) opt->trkSub, tk->desig)) {
+            if (tk == NULL || tk->status == INVALID
+                || strncmp(key, tk->desig, D2_DESIG_MAX)) {
                 if(tk != NULL)
                     eval(tk);
-                tk = resetValid((char *) opt->trkSub, &obs1);
+                tk = resetValid(key, &obs1);
                 tk->isAdes = 1;
             } else {
-                continueValid(tk, (char *) opt->trkSub, &obs1);
+                continueValid(tk, key, &obs1);
             }
         } else if (tk == NULL || tk->status == INVALID) {
             if(tk == NULL) tk = resetInvalid();

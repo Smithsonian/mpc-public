@@ -388,13 +388,18 @@ void readMPC80(char *fnObs) {
     // loops line by line over the obs file...
     while (fgets(line, LINE_SIZE, fobs)) {
         _Bool pGood;
+        // A satellite/roving second line belongs to the observation before it
+        // only if it carries the same designation (first 12 columns).
+        // Otherwise it is an invalid line and ends the current tracklet.
+        _Bool secondLineFits = tk->status != INVALID && tk->lines
+                               && !strncmp(line, tk->desig, 12);
         if (line[14] == 's') {
-            if (tk->lines && parseMpcSat(line, tk->olist + tk->lines - 1))
+            if (secondLineFits && parseMpcSat(line, tk->olist + tk->lines - 1))
                 continue;
             pGood = 0;
         }
         if (line[14] == 'v') {
-            if (tk->lines && parseMpcRoving(line, tk->olist + tk->lines - 1))
+            if (secondLineFits && parseMpcRoving(line, tk->olist + tk->lines - 1))
                 continue;
             pGood = 0;
         } else {
@@ -582,7 +587,7 @@ void setup(char *fnObs) {
              ? nClassColumns ? " Other Possibilities" : " Possibilities" : "");
     }
 
-    outputLineSize = 13 + (nClassColumns) * 14;
+    outputLineSize = (int) sizeof(((tracklet *) 0)->desig) + (nClassColumns) * 14;
     if (classPossible)
         outputLineSize += (D2CLASSES - nClassColumns) * 9;
     outputLineSize += 16;  // safety margin

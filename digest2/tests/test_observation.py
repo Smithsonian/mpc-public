@@ -251,7 +251,8 @@ class TestParseAdesPsv:
         assert abs(obs.mag - 20.9) < 0.001
 
     def test_malformed_row_skipped(self, tmp_path):
-        """Row with wrong field count is skipped; valid rows still parsed."""
+        """Row with wrong field count is skipped and, as in the C tool, ends
+        the current tracklet: the valid rows either side are separate runs."""
         content = (
             f"{self._HEADER}\n"
             "None|None|J81E35N|CCD|D29|2022-07-26T17:01:38.208Z|313.91113|1.52319|None|None|20.5|R\n"
@@ -260,4 +261,7 @@ class TestParseAdesPsv:
         )
         f = tmp_path / "test.psv"
         f.write_text(content)
-        assert len(parse_ades_psv(str(f))["J81E35N"]) == 2
+        tracklets = parse_ades_psv(str(f))
+        assert list(tracklets) == ["J81E35N", "J81E35N#2"]
+        assert len(tracklets["J81E35N"]) == 1
+        assert len(tracklets["J81E35N#2"]) == 1
