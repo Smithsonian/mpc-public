@@ -140,6 +140,18 @@ DECam (W84), added by #122 (review, 2026-12-13):
 
 CFHT (T14), `cadc_cfht` (no fallback):
 
+- [ ] Known limit (decided 2026-12-16): only MegaCam (`MegaPrime`) is asked
+      for, yet T14 can reject. So a real T14 observation from WIRCam or
+      SITELLE gets REJECT / NO_EXPOSURE. Fix before T14 is active, or accept
+      in writing. Options: (a) ask for every CFHT instrument and give
+      UNVERIFIED when a non-MegaCam frame covers the position and time;
+      (b) time each WIRCam slice from its raw header (`SLDATE01`..,
+      `NEXP`; check whether SLDATE marks the reset or the first read).
+      Raw 1605992o and 1605994o: five 5 s slices about 11.25 s apart over
+      55 s, while CADC gives `time_exposure` 5 s and a 25 s time span.
+      CADC holds 38 CFHT instrument names (most older or spectrographs);
+      find which imagers were in use after 2003.
+
 - [x] Check `time_bounds_lower` against raw MegaCam headers for 1605920o,
       1605921o and 1605958o (2026-12-14; see the cassette README).
 - [ ] Check the times on more exposures, across the years 2003 to now, and
