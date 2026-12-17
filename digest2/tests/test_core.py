@@ -624,6 +624,33 @@ class TestClassifyBatchIsAdes:
                     f"Mismatch for {desig} class {cls}: " \
                     f"file={fr.noid[cls]} batch={br.noid[cls]}"
 
+    def test_issue_134_empty_remarks_are_scored(
+        self, model_path, obscodes_path, empty_config_path, tmp_path
+    ):
+        """Issue #134: a PSV file whose rows end with an empty remarks field
+        gives one result, the same as the file with no remarks column."""
+        from conftest import ISSUE_134_PSV
+
+        header, *rows = ISSUE_134_PSV.splitlines()
+        given = tmp_path / "given.psv"
+        given.write_text(ISSUE_134_PSV)
+        plain = tmp_path / "plain.psv"
+        plain.write_text(
+            "\n".join([header.removesuffix("|remarks")] + [r.removesuffix("|") for r in rows])
+            + "\n"
+        )
+        with Digest2(
+            model_path=model_path,
+            obscodes_path=obscodes_path,
+            config_path=empty_config_path,
+            repeatable=True,
+        ) as d2:
+            (got,) = d2.classify_file(str(given))
+            (want,) = d2.classify_file(str(plain))
+        assert got.designation.strip() == "K20C03D"
+        for cls in ALL_CLASSES:
+            assert got.noid[cls] == want.noid[cls]
+
     def test_classify_batch_is_ades_matches_classify_file_psv(
         self, model_path, obscodes_path, sample_psv_path, empty_config_path
     ):
