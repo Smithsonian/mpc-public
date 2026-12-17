@@ -66,7 +66,7 @@ CASES = [
     ),
     Case(
         "cadc_cfht",
-        "568",
+        "T14",
         FakeResponse(200, raw_text=CFHT),
         1,
         FakeResponse(200, raw_text=text("cadc_cfht/tap_empty.xml")),

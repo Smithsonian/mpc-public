@@ -208,12 +208,15 @@ and its cassette README say how the service behaves):
 | W84 (DECam) | NOIRLab Astro Data Archive (`noirlab_archive`) | authoritative | exposure (field circle) | testing |
 | W84 (DECam) | Data Lab NSC DR2 image table (not its detection catalogue), through TAP (`datalab_nsc`) | fallback 1 | each CCD's four corners | testing |
 | W84 (DECam) | CADC SSOIS (`cadc_ssois`) | fallback 2 | none: SSOIS tests containment itself | testing |
-| 568 (CFHT MegaCam) | CADC TAP, CAOM tables (`cadc_cfht`) | authoritative | mosaic outline polygon | testing |
+| T14 (CFHT MegaCam) | CADC TAP, CAOM tables (`cadc_cfht`) | authoritative | mosaic outline polygon | testing |
 
 Every source stays `testing` until there is a reviewed validation record and
-a period in shadow mode (see `TODO.md`). 568 is a shared site, so CFHT can
-confirm a 568 observation but never reject one (rule 2). 568 has no
-fallback, because SSOIS's MegaCam times are not reliable enough.
+a period in shadow mode (see `TODO.md`). T14 is CFHT alone, so CADC can
+reject a T14 observation (rule 2). CFHT observations must be reported under
+T14. The older code 568 covers all of Maunakea; the MPC refuses CFHT
+observations reported under it before archcheck is called (rule 12), so 568
+has no source here and is NOT_CHECKABLE / NO_ADAPTER. T14 has no fallback,
+because SSOIS's MegaCam times are not reliable enough.
 
 ## Use
 

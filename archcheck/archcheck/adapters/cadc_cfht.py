@@ -1,4 +1,4 @@
-"""Adapter for CFHT MegaCam exposures at the Canadian Astronomy Data Centre (568), authoritative.
+"""Adapter for CFHT MegaCam exposures at the Canadian Astronomy Data Centre (T14), authoritative.
 
 Archive documentation: https://www.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/en/doc/tap/
 Endpoint used:        GET https://ws.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/argus/sync (TAP, ADQL, VOTable)
@@ -36,8 +36,10 @@ The query asks for raw sky exposures that start in the window and whose
 outline meets a circle around the region. So every exposure whose field
 touches the region is returned.
 
-568 is a shared site, so this source only confirms (README rule 2). There is
-no fallback: SSOIS mid-times for MegaCam are up to 2 s earlier than the
+T14 is the obscode of CFHT alone, so this source can reject (README rule 2).
+CFHT observations reported under 568, the older code for all of Maunakea, are
+refused by the MPC before archcheck is called (README rule 12). There is no
+fallback: SSOIS mid-times for MegaCam are up to 2 s earlier than the
 header mid-times, so it could confirm a wrong time (TODO.md).
 """
 
@@ -75,7 +77,7 @@ class CadcCfhtAdapter(ArchiveAdapter):
     """Raw CFHT MegaCam sky exposures from CADC's CAOM tables through TAP."""
 
     name: ClassVar[str] = "cadc_cfht"
-    obscodes: ClassVar[frozenset[str]] = frozenset({"568"})
+    obscodes: ClassVar[frozenset[str]] = frozenset({"T14"})
     time_scale = "UTC"
     time_convention = "START"
     time_format = "mjd"
