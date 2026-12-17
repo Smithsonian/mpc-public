@@ -1,6 +1,7 @@
 """Observation data classes and parsers for various astrometric formats."""
 
 import math
+import warnings
 from datetime import datetime
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional
@@ -585,7 +586,10 @@ def parse_ades_psv(filepath: str) -> Dict[str, List[Observation]]:
 
     Returns:
         Dict mapping designation string -> list of Observations sorted by MJD.
-        Rows that cannot be parsed are skipped silently.
+        A row whose number of fields differs from the header's is skipped
+        with a warning (for example a ``|`` inside ``remarks``). A row may
+        end with one extra ``|``, so an empty last field (often ``remarks``)
+        is kept as an empty value.
     """
 
     def _split(line: str) -> List[str]:
@@ -599,9 +603,9 @@ def parse_ades_psv(filepath: str) -> Dict[str, List[Observation]]:
     headers: Optional[List[str]] = None
 
     with open(filepath, "r") as f:
-        for raw_line in f:
-            line = raw_line.rstrip("\n")
-            if line.startswith("#"):
+        for line_number, raw_line in enumerate(f, start=1):
+            line = raw_line.rstrip("\r\n")
+            if not line.strip() or line.startswith("#"):
                 continue
             # Skip metadata key-value lines (e.g. "! mpcCode G96") but not the
             # column-header line which also starts with "!" in the full ADES spec
@@ -613,8 +617,18 @@ def parse_ades_psv(filepath: str) -> Dict[str, List[Observation]]:
             if headers is None:
                 headers = _split(line)
                 continue
-            fields = _split(line)
+            # Split without _split: an empty last field (an empty remarks, say)
+            # is a real value, and dropping it made the row one field short
+            # (issue #134). Only an extra "|" at the end of the row is dropped.
+            fields = [p.strip() for p in line.split("|")]
+            if len(fields) == len(headers) + 1 and fields[-1] == "":
+                fields.pop()
             if len(fields) != len(headers):
+                warnings.warn(
+                    f"{filepath} line {line_number}: {len(fields)} fields, but the"
+                    f" header has {len(headers)}; row skipped",
+                    stacklevel=2,
+                )
                 continue
 
             row = dict(zip(headers, fields))
