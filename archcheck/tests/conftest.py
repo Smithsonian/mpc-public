@@ -17,7 +17,7 @@ from archcheck.adapters.base import ArchiveAdapter, HttpClient
 from archcheck.footprint import contains
 from archcheck.models import Exposure, Footprint
 from archcheck.registry import Registry, load_registry
-from archcheck.timing import start_utc_mjd
+from archcheck.timing import ExposureTimes, exposure_times_many, start_utc_mjd
 
 CASSETTES = Path(__file__).parent / "adapters" / "cassettes"
 
@@ -177,4 +177,21 @@ def all_active(
                 if obscode is None or s.obscode == obscode
             )
         }
+    )
+
+
+def exposure_times(exposure: Exposure) -> ExposureTimes:
+    """The UTC start and mid of one exposure (the core converts many at once)."""
+    return exposure_times_many([exposure])[0]
+
+
+def registry_for(obscode: str, registry: Registry | None = None) -> Registry:
+    """The registry with only the sources for ``obscode``.
+
+    Checker needs an adapter for every active official source. A test that
+    loads only one obscode's adapters uses this registry.
+    """
+    r = registry or load_registry()
+    return r.model_copy(
+        update={"source": tuple(s for s in r.source if s.obscode == obscode)}
     )
