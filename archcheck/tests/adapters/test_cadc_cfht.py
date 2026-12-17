@@ -130,6 +130,14 @@ def test_official_answer_decides(time, pos, decision, reason):
         assert r.retry_after is None  # asking again would not help
 
 
+def test_empty_answer_is_inconclusive():
+    c, _ = checker([FakeResponse(200, raw_text=EMPTY)])
+    r = c.check_observation("568", MID, RA, DEC, now=NOW)
+    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.INCONCLUSIVE)
+    assert r.match is None and r.retry_after is None
+    assert [a.outcome for a in r.attempts] == ["answered"]
+
+
 def test_568_has_no_fallback():
     # SSOIS's MegaCam mid-times can be 2 s early, so it is not used for 568.
     assert "568" not in TELINST
@@ -161,10 +169,11 @@ def test_query_reaches_back_for_long_exposures():
     q = t.requests[0]["params"]["QUERY"]
     start = float(q.split("time_bounds_lower BETWEEN ")[1].split(" AND ")[0])
     reported = START_MJD + 60.0575 / 86400  # MID as an MJD
-    assert (reported - start) * 86400 >= 1984.339
+    assert CadcCfhtAdapter.max_exptime_s >= 1984.339
+    assert (reported - start) * 86400 >= CadcCfhtAdapter.max_exptime_s
 
 
-@pytest.mark.parametrize("exptime", ["-1.0", "3600.5"])
+@pytest.mark.parametrize("exptime", ["-1.0", "0.0", "3600.5"])
 def test_exposure_time_out_of_range_raises(exptime):
     a, _ = cfht(
         FakeResponse(
@@ -183,4 +192,25 @@ def test_missing_product_id_raises():
         FakeResponse(200, raw_text=ANSWER.replace("<TD>1605920o</TD>", "<TD/>", 1))
     )
     with pytest.raises(ArchiveAPIError, match="productID"):
+        a.find_exposures("568", WINDOW, POINT)
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        (
+            'name="time_exposure" datatype="double" unit="s"',
+            'name="time_exposure" datatype="double" unit="d"',
+        ),
+        (
+            'name="time_bounds_lower" datatype="double" unit="d"',
+            'name="time_bounds_lower" datatype="double"',
+        ),
+    ],
+)
+def test_unexpected_time_unit_raises(old, new):
+    # A time in days read as seconds could confirm a wrong time (review of #118).
+    assert ANSWER.count(old) == 1
+    a, _ = cfht(FakeResponse(200, raw_text=ANSWER.replace(old, new)))
+    with pytest.raises(ArchiveAPIError, match="unit"):
         a.find_exposures("568", WINDOW, POINT)
