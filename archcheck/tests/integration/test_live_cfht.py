@@ -9,6 +9,7 @@ import pytest
 
 from archcheck.adapters.base import SourceUnavailable
 from archcheck.adapters.cadc_cfht import CadcCfhtAdapter
+from archcheck.footprint import contains
 from archcheck.models import SkyRegion, TimeWindow
 
 RA, DEC = 150.1208, 2.2057
@@ -25,3 +26,6 @@ def test_cadc_returns_the_raw_exposure():
         pytest.skip(f"CADC TAP unavailable: {exc}")
     found = {e.exposure_id: (e.time_native, round(e.exptime_s, 3)) for e in exps}
     assert found == {"1605920o": ("56309.54866", 120.115)}
+    # The position check relies on CADC's outline, so check it holds the field.
+    (e,) = exps
+    assert contains(e.footprint, RA, DEC, margin_deg=0.0)[0]

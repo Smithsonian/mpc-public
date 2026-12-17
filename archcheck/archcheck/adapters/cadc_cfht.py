@@ -66,6 +66,8 @@ COLUMNS = (
     "dataRelease",
     "proposal_id",
 )
+# The units the code relies on, as the VOTable states them.
+UNITS = {"time_bounds_lower": "d", "time_exposure": "s"}
 MIN_RADIUS_DEG = 1.0 / 3600.0  # INTERSECTS needs a circle of non-zero size
 
 
@@ -109,6 +111,7 @@ class CadcCfhtAdapter(ArchiveAdapter):
             columns=COLUMNS,
             max_rows=self.max_rows_per_query,
             service="CADC TAP",
+            units=UNITS,
         )
 
     def _exposure(
@@ -123,11 +126,13 @@ class CadcCfhtAdapter(ArchiveAdapter):
             raise ArchiveAPIError(
                 f"CADC row {obs_id} has a missing or bad time"
             ) from exc
-        if not 0.0 <= exptime <= self.max_exptime_s:
-            # A longer exposure would fall outside the planned window.
+        if not 0.0 < exptime <= self.max_exptime_s:
+            # A longer exposure would fall outside the planned window. A zero
+            # one would make its start, middle and end the same time, so a
+            # start time would match as a mid-time.
             raise ArchiveAPIError(
-                f"CADC row {obs_id} has exposure time {exptime} s, outside"
-                f" 0 to {self.max_exptime_s} s"
+                f"CADC row {obs_id} has exposure time {exptime} s. Expected a"
+                f" positive value up to {self.max_exptime_s} s."
             )
         if not row["productID"]:
             raise ArchiveAPIError(f"CADC row {obs_id} has no productID")
