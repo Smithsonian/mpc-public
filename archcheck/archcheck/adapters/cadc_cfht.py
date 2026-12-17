@@ -37,6 +37,8 @@ outline meets a circle around the region. So every exposure whose field
 touches the region is returned.
 
 T14 is the obscode of CFHT alone, so this source can reject (README rule 2).
+Only MegaCam is asked for, so a T14 observation from WIRCam or SITELLE gets
+REJECT; this known limit is in the README and TODO.md.
 CFHT observations reported under 568, the older code for all of Maunakea, are
 refused by the MPC before archcheck is called (README rule 12). There is no
 fallback: SSOIS mid-times for MegaCam are up to 2 s earlier than the

@@ -218,6 +218,13 @@ observations reported under it before archcheck is called (rule 12), so 568
 has no source here and is NOT_CHECKABLE / NO_ADAPTER. T14 has no fallback,
 because SSOIS's MegaCam times are not reliable enough.
 
+Known limit: `cadc_cfht` asks CADC only for MegaCam (CADC's instrument name
+`MegaPrime`). A real T14 observation from another CFHT camera, such as WIRCam
+or SITELLE, gets REJECT / NO_EXPOSURE. WIRCam cannot simply be added: a raw
+WIRCam file holds several separate exposures (for example five of 5 s over
+55 s), and CADC's one row for it gives neither their times nor the span.
+See `TODO.md`, section 2.
+
 ## Use
 
 ```python
