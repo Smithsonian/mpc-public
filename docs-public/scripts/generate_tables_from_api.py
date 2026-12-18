@@ -30,10 +30,6 @@ def main():
         {'band': 'all'},
         method='GET'
     )
-    make_static_files(
-        work_dir / "observatory-and-program-codes" / "static",
-        'program-codes'
-    )
 
 
 def make_static_files(
@@ -107,21 +103,6 @@ def write_markdown_table(
                     f"| `{row.get('v_conversion', 'None')}` "
                     f"| {row.get('allowed')} "
                     f"| {row.get('deprecated', '')} |\n"
-                )
-        elif basename == 'program-codes':
-            f.write("| Observatory Code | Program Code (ADES) | Program Code (MPC1992) | Contact | Coinvestigators |\n")
-            f.write("|------------------|--------------------|------------------------|---------|-----------------|\n")
-            for row in rows:
-                if row.get('coinvestigators'):
-                    coinvestigators = row.get('coinvestigators', '').replace(',', ', ')
-                else:
-                    coinvestigators = ''
-                f.write(
-                    f"| `{row.get('obscode', '')}` "
-                    f"| `{row.get('program_code_base62', '')}` "
-                    f"| `{row.get('program_code', '').replace('|', '&#124;').replace('`', '&#96;')}` "
-                    f"| {row.get('contact_name', '')} "
-                    f"| {coinvestigators} |\n"
                 )
 
         if basename == 'mag-band':

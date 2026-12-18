@@ -2,20 +2,21 @@
 
 The Minor Planet Center assigns program codes to identify different observers using the same telescope. These codes distinguish between multiple observation programs at individual facilities.
 
-
 ## Downloadable table
 Lists of assigned program codes are accessible in multiple formats:
 
-<!-- Note: this file is on mpcweb1 here /base/public/static/downloadable-files which is the one in /var/www/django/program_codes.json -->
 1. The [Program Codes API](../apis/program-codes.md), which returns program codes in JSON format.
-2. The [table below](#assigned-program-codes), which is a snapshot of the API's response. It also includes a link to a JSON representation of the table.
-3. A [plain text](https://minorplanetcenter.net/iau/lists/ProgramCodes.txt) format.
+2. The [Explorer's list](https://data.minorplanetcenter.net/explorer/?tab=Lists&list=Program+Codes), which also offers a JSON download option.
+<!-- Note: this file is on mpcweb1:/base/public/static/downloadable-files 
+which is also the one in /var/www/django/program_codes.json -->
+3. This [plain text](https://minorplanetcenter.net/iau/lists/ProgramCodes.txt) format.
+
+See the [Assigned Program Codes](#assigned-program-codes) section below for a description of the table's contents.
 
 ## How to obtain a program code 
 
 ### New observatory codes
 The MPC assigns a program code to each new observatory code by default.
-
 The MPC holds your first submission until an MPC staff member validates the observations. Once validated, those observations are processed automatically.
 
 ### Whatcode directory
@@ -35,6 +36,3 @@ The table contains:
 
 !!! note
     The MPC1992 80-column format and ADES format differ in their program code representation. In [ADES](https://github.com/IAU-ADES/ADES-Master) and the `obs_sbn` table, the `prog` field uses base-62 encoding of the progressive number assigned to each program code. Single-character representations exist for codes up to progressive number 93. Beyond that threshold, no single-character representation exists, so the program code field remains blank in the 80-column format.
-
---8<-- "docs/mpc-ops-docs/observatory-and-program-codes/static/program-codes.md"
-
