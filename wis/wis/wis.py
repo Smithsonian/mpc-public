@@ -32,6 +32,12 @@ logger = logging.getLogger(__name__)
 # The epochs spiceypy expects are ET, defined as TDB seconds past the J2000 epoch
 # (https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/time.html).
 J2000_TDB = Time("J2000", scale="tdb")
+
+# Start of the high-precision Earth orientation (ITRF93) coverage in earth_*_combined.bpc
+# (1962-01-20 00:00 UTC, as ET). Before this, ground observatories are rotated with the
+# low-precision IAU_EARTH model from pck00011.tpc instead (~5-10 km error in the site position).
+ITRF93_START_ET = -1197547158.8155186
+
 ArrayTuple = TypeVar("ArrayTuple", bound=tuple[np.ndarray, ...])
 
 
@@ -490,16 +496,30 @@ class Wis(MPCObsCodes):
             self.geocentric_xyz_dict[obscodeMPC] * PhysicalConstants.Rearth_km
         )
 
+        # ITRF93 needs the high-precision Earth orientation kernels, which start in 1962;
+        # fall back to IAU_EARTH for earlier epochs
+        frames = [
+            "ITRF93" if epoch >= ITRF93_START_ET else "IAU_EARTH" for epoch in epochs
+        ]
+        if "IAU_EARTH" in frames:
+            logger.warning(
+                "Epochs before 1962-01-20 use the low-precision IAU_EARTH frame "
+                "(~5-10 km error in ground observatory positions)"
+            )
+
         if return_velocity:
             # sxform returns the 6x6 STATE transformation matrix (position + velocity)
-            # from ITRF93 to the required frame at each epoch. Unlike pxform it accounts
-            # for the rotation rate of the Earth-fixed frame, so applying it to the
+            # from ITRF93 (or IAU_EARTH pre-1962) to the required frame at each epoch.
+            # Unlike pxform it accounts for the rotation rate of the Earth-fixed frame, so applying it to the
             # Earth-fixed state [obs_geo, 0] yields both the rotated position and the
             # topocentric velocity due to Earth's rotation.
             # https://spiceypy.readthedocs.io/en/main/documentation.html#spiceypy.spiceypy.sxform
             state_geo = np.concatenate([self.obs_geo, np.zeros(3)])  # [km, km/s]
             obs_geo_states = np.array(
-                [sp.sxform("ITRF93", self.frame, epoch) @ state_geo for epoch in epochs]
+                [
+                    sp.sxform(frame, self.frame, epoch) @ state_geo
+                    for frame, epoch in zip(frames, epochs, strict=True)
+                ]
             )
             obs_geo_equ_AU = self._convert_posn(obs_geo_states[:, :3])  # -> AU
             obs_geo_equ_vel = self._convert_vel(obs_geo_states[:, 3:])  # -> AU/day
@@ -520,14 +540,14 @@ class Wis(MPCObsCodes):
             )
 
         # Use pxform to return the matrix that transforms position vectors from ...
-        # ITRF93 (not IAU_EARTH) frame to J2000 frame at specified epoch.
+        # ITRF93 (or IAU_EARTH pre-1962) frame to J2000 frame at specified epoch.
         # Rotate the observatory posn vec to the required frame ( the J2000 default means this would be EQUATORIAL)
         # https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/FORTRAN/spicelib/pxform.html
         # https://spiceypy.readthedocs.io/en/v2.3.1/documentation.html#spiceypy.spiceypy.pxform
         self.obs_geo_equ = np.array(
             [
-                np.dot(sp.pxform("ITRF93", self.frame, epoch), self.obs_geo)
-                for epoch in epochs
+                np.dot(sp.pxform(frame, self.frame, epoch), self.obs_geo)
+                for frame, epoch in zip(frames, epochs, strict=True)
             ]
         )
         self.obs_geo_equ_AU = self.obs_geo_equ / PhysicalConstants.au_km
