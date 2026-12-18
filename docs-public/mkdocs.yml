@@ -53,4 +53,3 @@ extra_css:
 
 extra_javascript:
   - javascript/force-ipynb-download2.js
-  - javascript/program-codes.js
