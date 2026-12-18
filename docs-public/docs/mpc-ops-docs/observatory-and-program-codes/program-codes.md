@@ -7,9 +7,9 @@ Lists of assigned program codes are accessible in multiple formats:
 
 1. The [Program Codes API](../apis/program-codes.md), which returns program codes in JSON format.
 2. The [Explorer's list](https://data.minorplanetcenter.net/explorer/?tab=Lists&list=Program+Codes), which also offers a JSON download option.
-<!-- Note: this file is on mpcweb1:/base/public/static/downloadable-files 
-which is also the one in /var/www/django/program_codes.json -->
 3. This [plain text](https://minorplanetcenter.net/iau/lists/ProgramCodes.txt) format.
+<!-- Note: this last file is on mpcweb1:/base/public/static/downloadable-files 
+which is also the one in /var/www/django/program_codes.json -->
 
 See the [Assigned Program Codes](#assigned-program-codes) section below for a description of the table's contents.
 
