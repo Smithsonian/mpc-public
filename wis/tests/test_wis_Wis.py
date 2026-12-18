@@ -5,16 +5,17 @@ import os.path
 from pathlib import Path
 from typing import Never
 
+import astropy.units as u
 import numpy as np
 import pytest
 import spiceypy as sp
 from astropy.time import Time
-from spiceypy.utils.exceptions import SpiceFRAMEDATANOTFOUND
+from spiceypy.utils.exceptions import SpiceSPKINSUFFDATA
 
 from wis.constants import PhysicalConstants
 from wis.kernels import DE430, DE440, TESS
 from wis.obscodes import MPCObsCodes
-from wis.wis import Wis
+from wis.wis import ITRF93_START_ET, J2000_TDB, Wis
 
 pytestmark = pytest.mark.integration
 
@@ -668,8 +669,26 @@ def test_Ground_D() -> None:
     )  # 1455197.585104 == 714 B.C. February 18
     obscode = "F51"
     # Instantiate & call the get_obs_helio_equ_AU method
-    with Wis(kernels=DE430) as W, pytest.raises(SpiceFRAMEDATANOTFOUND):
+    # NB: the Earth orientation falls back to IAU_EARTH pre-1962, so it is the
+    # planetary ephemeris (DE430 starts in 1550) that runs out
+    with Wis(kernels=DE430) as W, pytest.raises(SpiceSPKINSUFFDATA):
         W.get_obs_helio_equ_AU(obscode, times)
+
+
+def test_Ground_pre_1962_fallback() -> None:
+    """Test that ground positions before the ITRF93 coverage (1962-01-20) fall back to IAU_EARTH.
+
+    One second either side of the switch, the geocentric site vector must agree to within
+    the ~10 km accuracy of IAU_EARTH (Earth's rotation moves the site by only ~0.4 km in 1 s).
+    """
+    times = J2000_TDB + np.array([ITRF93_START_ET - 1, ITRF93_START_ET + 1]) * u.s
+    with Wis(kernels=DE440) as W:
+        for return_velocity in (False, True):
+            site = W.get_obs_helio_equ_AU("568", times, return_velocity=return_velocity)
+            geo = W.get_obs_helio_equ_AU("500", times, return_velocity=return_velocity)
+            offset_km = (site[0] - geo[0]) * PhysicalConstants.au_km
+            assert np.all(np.linalg.norm(offset_km, axis=1) > 6000)
+            assert np.linalg.norm(offset_km[0] - offset_km[1]) < 15
 
 
 # -------------------------------------------------------------------
