@@ -1,0 +1,187 @@
+"""Time-scale handling and mid-time classification.
+
+The MPC requires reported times to be the UTC mid-time of the exposure.
+Archives report times in their own time scale (UTC, TAI, TT). They also use
+their own convention: the time is either the exposure start or the mid-time.
+This module is the only place where these times are converted.
+
+All arithmetic uses TAI MJD floats. TAI has no leap seconds, so intervals
+that cross a leap second are correct.
+
+A time that does not exist, for example 09:58:99, or 23:59:60 on a day
+without a leap second, is refused. astropy only warns about it, and would
+read it as a later time.
+
+A time difference equal to the tolerance counts as a match. Float MJDs are
+exact to about 1 microsecond, so the comparison allows ``TOLERANCE_GUARD_S``
+(10 microseconds) more.
+
+Functions that take many times convert them in one astropy call. One astropy
+``Time`` per value costs about 56 microseconds, so a loop over 25,000 rows
+takes more than a second.
+"""
+
+from __future__ import annotations
+
+import warnings
+from collections.abc import Sequence
+from dataclasses import dataclass
+from typing import Any
+
+import numpy as np
+from astropy.time import Time
+
+from archcheck.models import Exposure, TimeMatch
+
+SECONDS_PER_DAY = 86400.0
+TOLERANCE_GUARD_S = 1e-5
+
+
+def _read_times(values: Sequence[Any], **kwargs: Any) -> Time:
+    """Read ISO times with astropy. Raise ValueError for a time that does not exist."""
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        t = Time(list(values), **kwargs)
+    for w in caught:
+        if "after end of day" in str(w.message):
+            raise ValueError(f"a time does not exist (for example 09:58:99): {values}")
+        warnings.warn_explicit(w.message, w.category, w.filename, w.lineno)
+    return t
+
+
+@dataclass(frozen=True)
+class ExposureTimes:
+    """Start and mid of one exposure, in UTC ISO and TAI MJD."""
+
+    start_utc: str
+    mid_utc: str
+    start_tai_mjd: float
+    mid_tai_mjd: float
+    exptime_s: float
+
+
+def parse_utc(value: str | float) -> float:
+    """Return the MJD(UTC) of a reported UTC time: an ISO string or an MJD float."""
+    return parse_utc_many([value])[0]
+
+
+def parse_utc_many(values: Sequence[str | float]) -> list[float]:
+    """Return the MJD(UTC) of many reported UTC times, in input order.
+
+    Each time is an ISO 8601 string (an ADES ``obsTime`` ending in "Z" is
+    fine) or an MJD float. Each kind is converted in one call.
+    """
+    if any(isinstance(v, bool | np.bool_) for v in values):
+        raise ValueError("a time cannot be True or False")
+    mjd: list[float] = [0.0] * len(values)
+    is_mjd = [isinstance(v, float | int) for v in values]
+    for want_mjd in (True, False):
+        idx = [i for i, m in enumerate(is_mjd) if m is want_mjd]
+        if not idx:
+            continue
+        picked = [values[i] for i in idx]
+        t = (
+            Time(np.array(picked, dtype=float), format="mjd", scale="utc")
+            if want_mjd
+            else _read_times(picked, scale="utc")
+        )
+        for i, m in zip(idx, t.mjd, strict=True):
+            mjd[i] = float(m)
+    return mjd
+
+
+def utc_mjd_to_tai_mjd(mjd_utc: float) -> float:
+    """Convert an MJD(UTC) to MJD(TAI)."""
+    return float(Time(mjd_utc, format="mjd", scale="utc").tai.mjd)
+
+
+def _start_mid_tai(exposures: Sequence[Exposure]) -> tuple[np.ndarray, np.ndarray]:
+    """Return the start and mid of each exposure, as TAI MJD arrays.
+
+    Raises:
+        ValueError: if a native time cannot be read.
+    """
+    tai = np.empty(len(exposures))
+    kinds: dict[tuple[str, str], list[int]] = {}
+    for i, e in enumerate(exposures):
+        kinds.setdefault((e.time_format, e.time_scale.lower()), []).append(i)
+    for (fmt, scale), idx in kinds.items():
+        values = [exposures[i].time_native for i in idx]
+        if fmt == "mjd":
+            t = Time(np.array(values, dtype=float), format="mjd", scale=scale)
+        else:
+            # astropy fills in a missing hour, minute or second with zeros.
+            if any(value.count(":") != 2 for value in values):
+                raise ValueError("an ISO exposure time must include HH:MM:SS")
+            t = _read_times(values, format="isot", scale=scale)
+        tai[idx] = t.tai.mjd
+    half = np.array([e.exptime_s for e in exposures]) / 2.0 / SECONDS_PER_DAY
+    is_start = np.array([e.time_convention == "START" for e in exposures], dtype=bool)
+    start = np.where(is_start, tai, tai - half)
+    return start, start + half
+
+
+def start_utc_mjd(exposures: Sequence[Exposure]) -> np.ndarray:
+    """Return the UTC start of each exposure as an MJD array.
+
+    Raises:
+        ValueError: if a native time cannot be read.
+    """
+    if not exposures:
+        return np.empty(0)
+    start_tai, _ = _start_mid_tai(exposures)
+    return np.asarray(Time(start_tai, format="mjd", scale="tai").utc.mjd, dtype=float)
+
+
+def exposure_times_many(exposures: Sequence[Exposure]) -> list[ExposureTimes]:
+    """Convert the native times of many exposures to UTC start and mid, in one call."""
+    if not exposures:
+        return []
+    start_tai, mid_tai = _start_mid_tai(exposures)
+    start_utc = Time(start_tai, format="mjd", scale="tai").utc.isot
+    mid_utc = Time(mid_tai, format="mjd", scale="tai").utc.isot
+    return [
+        ExposureTimes(str(s), str(m), float(st), float(mt), e.exptime_s)
+        for e, s, m, st, mt in zip(
+            exposures, start_utc, mid_utc, start_tai, mid_tai, strict=True
+        )
+    ]
+
+
+def classify(
+    reported_tai_mjd: float, times: ExposureTimes, tolerance_s: float
+) -> tuple[TimeMatch, float]:
+    """Classify a reported time against one exposure.
+
+    Args:
+        reported_tai_mjd: Reported time, converted to MJD(TAI).
+        times: The exposure's start and mid.
+        tolerance_s: How close counts as a match.
+
+    Returns:
+        The match type and the offset from mid-time in seconds (reported minus mid).
+    """
+    offset_mid = (reported_tai_mjd - times.mid_tai_mjd) * SECONDS_PER_DAY
+    offset_start = (reported_tai_mjd - times.start_tai_mjd) * SECONDS_PER_DAY
+    offset_end = offset_start - times.exptime_s
+    limit = tolerance_s + TOLERANCE_GUARD_S
+    if abs(offset_mid) <= limit:
+        return TimeMatch.MID, offset_mid
+    if abs(offset_start) <= limit:
+        return TimeMatch.START, offset_mid
+    if abs(offset_end) <= limit:
+        return TimeMatch.END, offset_mid
+    if 0.0 <= offset_start <= times.exptime_s:
+        return TimeMatch.IN_WINDOW, offset_mid
+    return TimeMatch.OUTSIDE, offset_mid
+
+
+def timescale_hint(offset_from_mid_s: float, mjd_utc: float, tolerance_s: float) -> str:
+    """Name the time-scale mistake that probably caused an offset, or return ''."""
+    t = Time(mjd_utc, format="mjd", scale="utc")
+    tai_utc = float((t.tai.mjd - t.mjd) * SECONDS_PER_DAY)
+    tt_utc = tai_utc + 32.184
+    for label, delta in (("TAI", tai_utc), ("TT", tt_utc)):
+        if abs(offset_from_mid_s - delta) <= tolerance_s:
+            return f"reported time looks like {label} rather than UTC (offset {offset_from_mid_s:+.1f} s)"
+    return ""
