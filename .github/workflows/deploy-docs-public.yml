@@ -20,6 +20,9 @@ defaults:
 
 jobs:
   deploy:
+    # Just in case something starts hanging ...
+    timeout-minutes: 20
+
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -40,16 +43,17 @@ jobs:
 
       - name: Build site
         run: |
-          mkdocs build -f mkdocs.yml -d site
+          # --strict fails on broken internal links, missing nav entries, bad anchors, etc.
+          mkdocs build --strict -f mkdocs.yml -d site
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v4
+        uses: actions/upload-pages-artifact@v5
         with:
           path: docs-public/site
 
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

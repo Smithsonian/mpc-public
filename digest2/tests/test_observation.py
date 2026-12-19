@@ -2,6 +2,7 @@
 
 import math
 import tempfile
+import warnings
 from pathlib import Path
 
 import pytest
@@ -260,4 +261,67 @@ class TestParseAdesPsv:
         )
         f = tmp_path / "test.psv"
         f.write_text(content)
-        assert len(parse_ades_psv(str(f))["J81E35N"]) == 2
+        with pytest.warns(UserWarning, match="line 3: 1 fields, but the header has 12"):
+            assert len(parse_ades_psv(str(f))["J81E35N"]) == 2
+
+
+class TestParseAdesPsvEmptyLastField:
+    """Issue #134: rows whose last field (remarks) is empty were dropped silently."""
+
+    @staticmethod
+    def _parse(tmp_path, text):
+        f = tmp_path / "issue134.psv"
+        f.write_text(text)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")  # a skipped row would fail the test
+            return parse_ades_psv(str(f))
+
+    @staticmethod
+    def _rows():
+        from conftest import ISSUE_134_PSV
+
+        header, *rows = ISSUE_134_PSV.splitlines()
+        return header, rows
+
+    def test_empty_remarks_rows_are_read(self, tmp_path):
+        from conftest import ISSUE_134_PSV
+
+        obs = self._parse(tmp_path, ISSUE_134_PSV)["K20C03D"]
+        assert [round(o.ra, 6) for o in obs] == [216.673558, 216.664646, 216.65635]
+
+    def test_filled_remarks_rows_are_read(self, tmp_path):
+        header, rows = self._rows()
+        text = "\n".join([header] + [r + "a remark" for r in rows]) + "\n"
+        assert len(self._parse(tmp_path, text)["K20C03D"]) == 3
+
+    def test_mixed_remarks_keep_every_row(self, tmp_path):
+        # Before the fix only the rows with a remark were read, and the
+        # tracklet was scored on 2 observations of 3 with no warning.
+        header, rows = self._rows()
+        text = "\n".join([header, rows[0] + "x", rows[1], rows[2] + "y"]) + "\n"
+        assert len(self._parse(tmp_path, text)["K20C03D"]) == 3
+
+    def test_no_remarks_column_and_no_trailing_delimiter(self, tmp_path):
+        header, rows = self._rows()
+        lines = [header.removesuffix("|remarks")] + [r.removesuffix("|") for r in rows]
+        text = "\n".join(lines) + "\n"
+        assert len(self._parse(tmp_path, text)["K20C03D"]) == 3
+
+    def test_trailing_delimiter_after_a_filled_remark(self, tmp_path):
+        header, rows = self._rows()
+        text = "\n".join([header] + [r + "x|" for r in rows]) + "\n"
+        assert len(self._parse(tmp_path, text)["K20C03D"]) == 3
+
+    def test_blank_lines_are_ignored(self, tmp_path):
+        from conftest import ISSUE_134_PSV
+
+        text = "\n" + ISSUE_134_PSV.replace("\n2020", "\n\n2020", 1) + "\n"
+        assert len(self._parse(tmp_path, text)["K20C03D"]) == 3
+
+    def test_pipe_inside_remarks_warns(self, tmp_path):
+        header, rows = self._rows()
+        text = "\n".join([header, rows[0] + "a|b", rows[1], rows[2]]) + "\n"
+        f = tmp_path / "issue134.psv"
+        f.write_text(text)
+        with pytest.warns(UserWarning, match="line 2: 33 fields, but the header has 32"):
+            assert len(parse_ades_psv(str(f))["K20C03D"]) == 2

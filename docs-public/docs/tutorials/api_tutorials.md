@@ -10,6 +10,7 @@ Tutorials on how to use various of the MPC's APIs are linked below.
  - [Summary API](notebooks/mpc_tutorial_api_summary.ipynb)
  - [Orbits API](notebooks/mpc_tutorial_api_orbits.ipynb)
  - [Observatory Codes API](notebooks/mpc_tutorial_api_obscodes.ipynb)
+ - [Program Codes API](notebooks/mpc_tutorial_api_program_codes.ipynb)
  - [Observations API](notebooks/mpc_tutorial_api_observations.ipynb)
  - [NEOCP Observations API](notebooks/mpc_tutorial_api_neocp_observations.ipynb)
  - [Check Near-Duplicates (CND) API](notebooks/mpc_tutorial_api_cnd.ipynb)
