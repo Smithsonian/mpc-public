@@ -303,8 +303,10 @@ def test_density_score_matches_pre_cleanup_reference(native_run):
     row = next(csv.DictReader(output.open()))
     # Recorded with the previous implementation, using this public synthetic
     # model, sample.obs, geocentric sites and repeatable NEO-only configuration.
-    assert float(row['density_raw']) == pytest.approx(57.206159362913056, abs=1e-9)
-    assert float(row['density_noid']) == pytest.approx(57.206159362913077, abs=1e-9)
+    # Linux/GCC and macOS/Clang differ by about 1e-7 score units on this fixture.
+    # Use an absolute tolerance on the 0--100 scale, with no relative allowance.
+    assert float(row['density_raw']) == pytest.approx(57.206159362913056, rel=0, abs=1e-6)
+    assert float(row['density_noid']) == pytest.approx(57.206159362913077, rel=0, abs=1e-6)
 
 
 def test_private_python_diagnostic_and_native_csv_agree(native_run):

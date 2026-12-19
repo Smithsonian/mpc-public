@@ -138,9 +138,13 @@ def test_accumulation_headers_are_c99_in_both_include_orders(tmp_path):
     include = Path(__file__).resolve().parents[1] / 'digest2'
     for order in [('digest2.h', 'd2accum.h'), ('d2accum.h', 'digest2.h')]:
         source = tmp_path / 'headers.c'
-        source.write_text(''.join(f'#include "{name}"\n' for name in order))
+        # Production translation units include stdio before these internal headers.
+        source.write_text('#include <stdio.h>\n' +
+                          ''.join(f'#include "{name}"\n' for name in order))
+        # Match the extension build: header-order checks do not need libxml2 or regex.
         # Existing f() declarations are legal C99; this checks the new typedefs.
         result = subprocess.run([compiler, '-std=c99', '-pedantic-errors', '-Wno-strict-prototypes',
+                                 '-DD2_NO_LIBXML', '-DD2_NO_REGEX',
                                  '-fsyntax-only', '-I', str(include), str(source)],
                                 capture_output=True, text=True)
         assert result.returncode == 0, result.stderr
