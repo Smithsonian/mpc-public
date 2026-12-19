@@ -495,8 +495,18 @@ def test_mpcorb_c_python_models_match(tmp_path):
                    check=True, capture_output=True, text=True)
     from digest2.population import _write_s3m
     s3m_path = str(tmp_path / "s3m.dat")
-    _write_s3m(s3m_path, np.zeros((QX, EX, IX, HX)),
-               np.zeros((D2CLASSES, QX, EX, IX, HX)))
+    all_ss = np.zeros((QX, EX, IX, HX))
+    all_class = np.zeros((D2CLASSES, QX, EX, IX, HX))
+
+    # Matches the second valid object in _mpcorb_catalog.
+    orbit = (0.8, 0.6, 5.0, 20.0)  # q, e, i, H
+    b = qeih_to_bin(*orbit)
+    all_ss[b] = 10
+    for c, test in enumerate(CLASS_TESTS):
+        if test(*orbit):
+            all_class[(c,) + b] = 10
+
+    _write_s3m(s3m_path, all_ss, all_class)
     catalog = _mpcorb_catalog(tmp_path)
     result = subprocess.run([str(executable), "--mpcorb"], cwd=tmp_path,
                             check=True, capture_output=True, text=True)
