@@ -30,6 +30,8 @@ struct option lOpt[] = {
         {"config-path", required_argument, 0, 'p'},
         {"cpu",         required_argument, 0, 'u'},
         {"limit",       required_argument, 0, 'l'},
+        {"density-output", required_argument, 0, 1000},
+        {"density-noid-output", required_argument, 0, 1001},
         {0,             0,                 0, 0}
 };
 
@@ -62,6 +64,8 @@ char *fnOCD = "digest2.obscodes";
 char *fpConfig = "";
 
 char *fnObs = "";
+char *fnDensityOutput = NULL;
+char *fnDensityNoidOutput = NULL;
 
 char msgAccess[] = "Cannot access URL %s\n";
 char msgCSVHeader[] = "Invalid CSV header:  %s\n";
@@ -99,7 +103,9 @@ Options:\n\
        -o or --obscodes <obscode file>\n\
        -p or --config-path <path>\n\
        -u or --cpu <n-cores>\n\
-       -l or --limit <class>/<score>=<limit>\n";
+       -l or --limit <class>/<score>=<limit>\n\
+       --density-output <new CSV file> (NEO-only config; keeps normal scores)\n\
+       --density-noid-output <new CSV file> (trksub,density_noid; missing=NA)\n";
 
 // functions
 //-----------------------------------------------------------------------------
@@ -372,6 +378,14 @@ Config file keywords:\n\
    poss\n\
    obserr\n\
 \n\
+Density output (optional):\n\
+   --density-output <new CSV file>\n\
+   Write new density Raw/NoID scores, evidence and status separately.\n\
+   --density-noid-output <new CSV file>\n\
+   Write only trksub,density_noid; unavailable scores are NA, not zero.\n\
+   Requires a NEO-only config; existing output files are not overwritten.\n\
+   Standard output continues to contain the original digest2 scores.\n\
+\n\
 Orbit classes:");
                 for (int c = 0; c < D2CLASSES; c++)
                     printf("   %-5s %-15s\n", classAbbr[c], classHeading[c]);
@@ -403,11 +417,21 @@ Orbit classes:");
                 cores = atoi(optarg);
                 cpuSpec = 1;
                 break;
+            case 1000:
+                if (!*optarg) fatal("--density-output requires a nonempty filename.\n");
+                fnDensityOutput = optarg;
+                break;
+            case 1001:
+                if (!*optarg) fatal("--density-noid-output requires a nonempty filename.\n");
+                fnDensityNoidOutput = optarg;
+                break;
             case 'l':
                 mustParseLimit(optarg);
                 limitSpec = 1;
                 break;
             case -1:
+                if (optind == argc && (fnDensityOutput || fnDensityNoidOutput))
+                    fatal("Density output requires an observation input file.\n");
                 // typcally one arg should be left, the input observation file.
                 // it can be "-", meaning read from stdin.
                 // if no args remain, -m or -o is required.

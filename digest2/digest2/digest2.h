@@ -74,6 +74,11 @@ typedef struct {
 typedef struct d2_orbit_buffer d2_orbit_buffer;
 #endif
 
+#ifndef D2_ACCUMULATION_TYPE_DEFINED
+#define D2_ACCUMULATION_TYPE_DEFINED
+typedef struct d2_accumulation d2_accumulation;
+#endif
+
 // tracklet.  struct holds working variables and everything associated with
 // computing scores for a single tracklet.
 //
@@ -82,6 +87,7 @@ typedef struct {
   // these few elements really describe the tracklet
   tkstatus status;
   char desig[13];
+  char densityDesig[13];       // input identifier before legacy display rewriting
   observation *olist;
   int obsCap;                   // allocated capacity of olist
   // for status=INVALID, this is the number of consecutive
@@ -127,6 +133,7 @@ typedef struct {
 
   double rmsPrime;
   _Bool isAdes;
+  d2_accumulation *accumulation; // opt-in; NULL leaves legacy scoring unchanged
   d2_orbit_buffer *orbit_buf;   // NULL when not collecting (default via calloc)
   perClass *class;              // array, extent = nClassesComputed
   int *classFilter;             // per-tracklet class indices (NULL = use globals)
@@ -160,6 +167,8 @@ extern char *fnConfig;
 extern char *fnCSV;
 extern char *fnModel;
 extern char *fnOCD;
+extern char *fnDensityOutput; // native CLI only; NULL means no explicit request
+extern char *fnDensityNoidOutput; // optional two-column CSV
 
 extern char msgAccess[];
 extern char msgCSVData[];

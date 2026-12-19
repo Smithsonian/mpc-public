@@ -7,6 +7,7 @@
 
 #define PY_SSIZE_T_CLEAN
 #include <Python.h>
+#include <limits.h>
 #include "d2lib.h"
 
 // --- Module state ---
@@ -488,9 +489,101 @@ static PyObject *py_get_classes(PyObject *self, PyObject *noargs) {
     return list;
 }
 
+static PyObject *py_score_accumulation(PyObject *self, PyObject *args) {
+    PyObject *list;
+    int is_ades = 0, weighted = 1;
+    const char *trace_path = NULL;
+    if (!PyArg_ParseTuple(args, "O|iiz", &list, &is_ades, &weighted, &trace_path))
+        return NULL;
+    if (!module_initialized) {
+        PyErr_SetString(PyExc_RuntimeError, "digest2 not initialized");
+        return NULL;
+    }
+    if (!PyList_Check(list) || PyList_Size(list) < 2 || PyList_Size(list) > INT_MAX) {
+        PyErr_SetString(PyExc_ValueError, "Need a list of 2..INT_MAX observations");
+        return NULL;
+    }
+    d2_observation *obs = parse_obs_list(list, PyList_Size(list));
+    if (!obs)
+        return NULL;
+    d2_accumulation acc;
+    memset(&acc, 0, sizeof(acc));
+    acc.weighted = weighted != 0;
+    if (trace_path) {
+        acc.trace = fopen(trace_path, "w");
+        if (!acc.trace) {
+            free(obs);
+            return PyErr_SetFromErrnoWithFilename(PyExc_OSError, trace_path);
+        }
+    }
+    d2_result base = d2_score_observations_accum(obs, (int)PyList_Size(list), is_ades, &acc);
+    free(obs);
+    int trace_error = 0;
+    if (acc.trace) {
+        trace_error = ferror(acc.trace);
+        if (fclose(acc.trace))
+            trace_error = 1;
+    }
+    if (trace_error) {
+        PyErr_SetString(PyExc_OSError, "Failed writing accumulation trace");
+        return NULL;
+    }
+    if (base.status != D2_OK) {
+        raise_scoring_error(base.status);
+        return NULL;
+    }
+    PyObject *result = Py_BuildValue("{s:K,s:k,s:k,s:k,s:k,s:k,s:k,s:k,s:k,s:d,s:d,s:d}",
+        "fingerprint", (unsigned long long)acc.fingerprint,
+        "angle_nodes", acc.angle_nodes, "accepted_nodes", acc.accepted_nodes,
+        "angle_leaves", acc.angle_leaves, "distance_nodes", acc.distance_nodes,
+        "distance_leaves", acc.distance_leaves, "negative_second_ranges", acc.negative_second_ranges,
+        "singular_nodes", acc.singular_nodes, "numerical_failures", acc.numerical_failures,
+        "voronoi_distance_width", acc.voronoi_distance_width,
+        "voronoi_range_partition_error", acc.voronoi_range_partition_error, "rms", base.rms);
+    if (!result)
+        return NULL;
+    if (add_score_lists(result, base.raw_scores, base.noid_scores) < 0) {
+        Py_DECREF(result);
+        return NULL;
+    }
+    PyObject *evidence = Py_BuildValue("[dddd]", acc.voronoi_total[0], acc.voronoi_total[1],
+                                     acc.voronoi_total[2], acc.voronoi_total[3]);
+    if (!evidence || PyDict_SetItemString(result, "voronoi_evidence", evidence) < 0) {
+        Py_XDECREF(evidence);
+        Py_DECREF(result);
+        return NULL;
+    }
+    Py_DECREF(evidence);
+    const char *names[] = {"density_raw", "density_noid"};
+    const char *statuses[] = {"density_raw_status", "density_noid_status"};
+    for (int j = 0; j < 2; j++) {
+        double score;
+        const char *status = d2_accumulation_value(&acc, 2 * j, &score);
+        PyObject *value = Py_None;
+        if (!strcmp(status, "ok"))
+            value = PyFloat_FromDouble(score);
+        else
+            Py_INCREF(value);
+        PyObject *state = PyUnicode_FromString(status);
+        if (!value || !state || PyDict_SetItemString(result, names[j], value) < 0 ||
+            PyDict_SetItemString(result, statuses[j], state) < 0) {
+            Py_XDECREF(value);
+            Py_XDECREF(state);
+            Py_DECREF(result);
+            return NULL;
+        }
+        Py_DECREF(value);
+        Py_DECREF(state);
+    }
+    return result;
+}
+
 // --- Module definition ---
 
 static PyMethodDef methods[] = {
+    {"score_accumulation",py_score_accumulation,METH_VARARGS,
+     "score_accumulation(observations,is_ades=0,weighted=1,trace_path=None) -> dict\n"
+     "Private verification API: unchanged NEO-only trials and all-probe element-density scores."},
     {"init",
     py_init,
     METH_VARARGS,

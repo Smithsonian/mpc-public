@@ -479,3 +479,28 @@ digest2/
 - **Python package:** Python >= 3.8, C99 compiler for building from source (no libxml2 or pthreads needed)
 - **Filters (optional):** pandas
 - **Runtime data:** `digest2.model.csv`, `MPC.config`, `digest2.obscodes` (auto-downloaded from MPC)
+
+
+## Optional research density score
+
+The native CLI can write NEO-versus-non-NEO density scores on the existing trial
+orbits using `--density-output FILE.csv` or the two-column
+`--density-noid-output FILE.csv`. A NEO-only configuration is required. There is
+no environment-variable switch. Standard Raw/NoID output and configured ordinary
+multi-class scoring remain available as before. Missing new scores are explicit;
+they are not automatically replaced with original scores.
+
+**This is an uncalibrated research score, not a validated operational replacement.**
+Within the original NoID >65 candidate pool, a retrospectively fitted density
+NoID cutoff retained 24,569/24,593 NEOs and rejected 1,692/10,720 non-NEOs: 24
+NEOs were also lost. These counts retain 1,717 no-support NEOs and one flagged
+non-NEO through an explicit original-score fallback. A later-object diagnostic
+lost 12 NEOs with density NoID versus 8 with original native-precision NoID; the
+later data had already been inspected. The cutoff is not a recommendation.
+
+See [OPERATIONS.md](OPERATIONS.md) for CLI formats and missing-value policy,
+[the method guide](docs/c-accumulation-experiment.md) for the numerical measure,
+and [the results note](docs/c-integration-results.md) for both cohorts, threshold
+fitting, NEO losses and data-selection limits. Developer scripts and their input
+schema are in [tools/README.md](tools/README.md); the observations are not public.
+The high-level Python `Digest2` API continues to return original class scores.

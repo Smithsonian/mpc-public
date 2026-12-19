@@ -9,6 +9,7 @@
 
 #ifndef D2LIB_H
 #define D2LIB_H
+#include "d2accum.h"
 
 #include "d2model.h"
 
@@ -91,6 +92,11 @@ d2_result_ext d2_score_observations_ext(d2_observation *obs, int n_obs,
                                          int *classes, int n_classes,
                                          int is_ades);
 void d2_free_result_ext(d2_result_ext *result);
+
+// Run the original score and a passive/weighted experiment on the same trials.
+// Caller zero-initializes accumulation, sets weighted and optional trace FILE*.
+d2_result d2_score_observations_accum(d2_observation *obs, int n_obs,
+                                     int is_ades, d2_accumulation *accumulation);
 
 // Utilities
 int         d2_parse_obscode(const char *code3);
