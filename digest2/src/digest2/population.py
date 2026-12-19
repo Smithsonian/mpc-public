@@ -5,7 +5,7 @@ This module provides a pure-Python implementation of the pipeline that builds
 the digest2 population model file (digest2.model.csv).  The pipeline is:
 
     S3M synthetic orbit files  -->  s3m.dat  -->  digest2.model.csv
-         (via build_s3m)           (via build_model + astorb.dat)
+         (via build_s3m)           (via build_model + astorb.dat or MPCORB.DAT)
 
 This provides pure-Python equivalents of the C programs s3mbin.c and muk.c,
 so users can regenerate or update the population model without a C compiler.
@@ -15,7 +15,6 @@ Public domain.
 """
 
 import math
-from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
 import numpy as np
@@ -447,6 +446,9 @@ def read_s3m(filepath: str) -> Tuple[np.ndarray, np.ndarray]:
 def read_astorb(filepath: str) -> Tuple[np.ndarray, np.ndarray, Dict]:
     """Read an astorb.dat catalog and bin known objects.
 
+    Blank, non-finite and sentinel H=99.99 values count as parse failures.
+    Zero and negative H magnitudes remain valid.
+
     Parameters
     ----------
     filepath : str
@@ -477,6 +479,8 @@ def read_astorb(filepath: str) -> Tuple[np.ndarray, np.ndarray, Dict]:
             #   a:    columns 169-180 (line[169:181])
             try:
                 h = float(line[42:47])
+                if not math.isfinite(h) or h == 99.99:
+                    raise ValueError("Missing H magnitude")
                 i = float(line[147:157])
                 e = float(line[158:168])
                 a = float(line[169:181])
@@ -504,6 +508,71 @@ def read_astorb(filepath: str) -> Tuple[np.ndarray, np.ndarray, Dict]:
         "out_of_model": out_of_model,
         "usable": usable,
     }
+
+def read_mpcorb(filepath: str) -> Tuple[np.ndarray, np.ndarray, Dict]:
+    """Bin MPCORB.DAT records following the dashed header separator.
+
+    Only H, inclination (degrees), eccentricity and semimajor axis (AU)
+    are needed. Blank lines between catalog sections are ignored. Malformed
+    or non-finite required fields count as parse failures; no uncertainty
+    filter is applied. Blank H and the missing-value sentinel H=99.99 are
+    rejected as parse failures. Zero and negative H remain valid.
+    Statistics count data records only.
+
+    Parameters
+    ----------
+    filepath : str
+        Path to an MPCORB.DAT catalog including its header separator.
+
+    Returns
+    -------
+    known_ss : ndarray, shape (QX, EX, IX, HX)
+    known_class : ndarray, shape (D2CLASSES, QX, EX, IX, HX)
+    stats : dict
+        Counts of lines, parse_fails, out_of_model and usable data records.
+
+    Raises
+    ------
+    ValueError
+        If the dashed header separator is missing.
+    """
+    known_ss = np.zeros((QX, EX, IX, HX))
+    known_class = np.zeros((D2CLASSES, QX, EX, IX, HX))
+    stats = dict(lines=0, parse_fails=0, out_of_model=0, usable=0)
+    in_data = False
+    with open(filepath, "r") as f:
+        for line in f:
+            stripped = line.strip()
+            if not in_data:
+                if len(stripped) >= 10 and set(stripped) == {"-"}:
+                    in_data = True
+                continue
+            if not stripped:
+                continue
+            stats["lines"] += 1
+            try:
+                if len(line.rstrip("\r\n")) < 103:
+                    raise ValueError("Truncated orbit record")
+                h, i, e, a = (float(line[start:end]) for start, end in
+                              ((8, 13), (59, 68), (70, 79), (92, 103)))
+                if h == 99.99 or not all(math.isfinite(v) for v in (h, i, e, a)):
+                    raise ValueError("Non-finite orbit field")
+            except ValueError:
+                stats["parse_fails"] += 1
+                continue
+            q = a * (1 - e)
+            b = qeih_to_bin(q, e, i, h)
+            if a <= 0 or e < 0 or e >= 1 or not 0 <= i <= 180 or b is None:
+                stats["out_of_model"] += 1
+                continue
+            stats["usable"] += 1
+            known_ss[b] += 1
+            for c, test in enumerate(CLASS_TESTS):
+                if test(q, e, i, h):
+                    known_class[(c,) + b] += 1
+    if not in_data:
+        raise ValueError("MPCORB header separator not found")
+    return known_ss, known_class, stats
 
 # ---------------------------------------------------------------------------
 # Volume scaling + model assembly (equivalent to muk.c main)
@@ -622,7 +691,7 @@ def read_model_csv(filepath: str) -> Dict:
     abbr_to_idx = {a: i for i, a in enumerate(CLASS_ABBR)}
 
     with open(filepath, "r") as f:
-        header = f.readline()  # skip header
+        f.readline()  # skip header
 
         for line in f:
             parts = line.rstrip("\n").split(",")
@@ -686,11 +755,11 @@ def build_model(s3m_path: str,
     s3m_path : str
         Path to s3m.dat (output of build_s3m or the C s3mbin program).
     catalog_path : str
-        Path to the known-object catalog (e.g. astorb.dat).
+        Path to the known-object catalog (astorb.dat or MPCORB.DAT).
     output_path : str
         Where to write the output CSV model file.
     catalog_format : str
-        Format of the catalog.  Currently only "astorb" is supported.
+        Format of the catalog.  Either "astorb" (default) or "mpcorb".
 
     Returns
     -------
@@ -703,6 +772,8 @@ def build_model(s3m_path: str,
     # Step 2: read orbit catalog
     if catalog_format == "astorb":
         known_ss, known_class, cat_stats = read_astorb(catalog_path)
+    elif catalog_format == "mpcorb":
+        known_ss, known_class, cat_stats = read_mpcorb(catalog_path)
     else:
         raise ValueError(f"Unsupported catalog format: {catalog_format!r}")
 

@@ -1,7 +1,6 @@
 """Tests for digest2.population — population model generation pipeline."""
 
 import math
-import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -442,3 +441,143 @@ class TestBuildModelFromS3m:
         model = read_model_csv(out_path)
         assert model["all_ss"].shape == (QX, EX, IX, HX)
         assert model["all_ss"].sum() > 0
+
+
+# Fixed-width synthetic records keep the external catalog out of the test suite.
+def _mpcorb_record(h="15.0", inc="5.0", ecc="0.15", axis="2.5"):
+    record = list(" " * 103)
+    for start, end, value in ((0, 7, "00001"), (8, 13, h),
+                              (59, 68, inc), (70, 79, ecc), (92, 103, axis)):
+        record[start:end] = value.rjust(end - start)
+    return "".join(record) + "\n"
+
+
+def _mpcorb_catalog(tmp_path):
+    path = tmp_path / "MPCORB.DAT"
+    path.write_text("Variable length header\n" * 47 + "Des'n H G Epoch\n\n"
+                    + "-" * 160 + "\n\n" + _mpcorb_record()
+                    + "\n" + _mpcorb_record(h="20.0", ecc="0.6", axis="2.0")
+                    + _mpcorb_record(h="") + "short\n"
+                    + _mpcorb_record(axis="nan") + _mpcorb_record(h="99.99")
+                    + _mpcorb_record(axis="200.0")
+                    + _mpcorb_record(ecc="1.2"))
+    return path
+
+
+def test_read_mpcorb(tmp_path):
+    from digest2.population import read_mpcorb
+    ss, classes, stats = read_mpcorb(_mpcorb_catalog(tmp_path))
+    assert stats == dict(lines=8, parse_fails=4, out_of_model=2, usable=2)
+    assert ss.sum() == 2
+    assert ss[qeih_to_bin(2.125, 0.15, 5.0, 15.0)] == 1
+    assert classes[CLASS_ABBR.index("NEO")].sum() == 1
+
+
+def test_mpcorb_requires_header_separator(tmp_path):
+    from digest2.population import read_mpcorb
+    path = tmp_path / "bad.dat"
+    path.write_text(_mpcorb_record())
+    with pytest.raises(ValueError, match="separator"):
+        read_mpcorb(path)
+
+
+def test_mpcorb_c_python_models_match(tmp_path):
+    import shutil
+    import subprocess
+    compiler = shutil.which("cc")
+    if compiler is None:
+        pytest.skip("C compiler unavailable")
+    root = Path(__file__).resolve().parents[1]
+    executable = tmp_path / "muk"
+    subprocess.run([compiler, "-std=c11", "-I" + str(root / "digest2"),
+                    str(root / "population/make_population/muk.c"),
+                    str(root / "digest2/d2model.c"), "-lm", "-o", str(executable)],
+                   check=True, capture_output=True, text=True)
+    from digest2.population import _write_s3m
+    s3m_path = str(tmp_path / "s3m.dat")
+    all_ss = np.zeros((QX, EX, IX, HX))
+    all_class = np.zeros((D2CLASSES, QX, EX, IX, HX))
+
+    # Matches the second valid object in _mpcorb_catalog.
+    orbit = (0.8, 0.6, 5.0, 20.0)  # q, e, i, H
+    b = qeih_to_bin(*orbit)
+    all_ss[b] = 10
+    for c, test in enumerate(CLASS_TESTS):
+        if test(*orbit):
+            all_class[(c,) + b] = 10
+
+    _write_s3m(s3m_path, all_ss, all_class)
+    catalog = _mpcorb_catalog(tmp_path)
+    result = subprocess.run([str(executable), "--mpcorb"], cwd=tmp_path,
+                            check=True, capture_output=True, text=True)
+    assert "2 usable" in result.stdout
+    assert "4 parse fails" in result.stdout
+    assert "2 out of model" in result.stdout
+    output = tmp_path / "python.csv"
+    stats = build_model(s3m_path, str(catalog), str(output), catalog_format="mpcorb")
+    assert stats["catalog_stats"]["usable"] == 2
+    c_model = read_model_csv(str(tmp_path / "digest2.model.csv"))
+    python_model = read_model_csv(str(output))
+    # One known object leaves nine unknown, before volume scaling
+    assert python_model["unk_ss"][b] > 0
+    np.testing.assert_allclose(
+        python_model["unk_ss"][b],
+        0.9 * python_model["all_ss"][b],
+        rtol=1e-12,
+    )
+    for name in c_model:
+        np.testing.assert_allclose(c_model[name], python_model[name], rtol=1e-12)
+
+
+@pytest.mark.parametrize("fields", [
+    {"h": ""}, {"inc": "junk"}, {"ecc": "nan"}, {"axis": "inf"},
+])
+def test_mpcorb_invalid_required_fields(tmp_path, fields):
+    """Missing, malformed and non-finite fields must never enter model bins."""
+    from digest2.population import read_mpcorb
+    path = tmp_path / "invalid.dat"
+    path.write_text("-" * 160 + "\n" + _mpcorb_record(**fields))
+    ss, classes, stats = read_mpcorb(path)
+    assert stats == dict(lines=1, parse_fails=1, out_of_model=0, usable=0)
+    assert not ss.any()
+    assert not classes.any()
+
+
+@pytest.mark.parametrize("fields", [
+    {"inc": "-1"}, {"inc": "180"}, {"ecc": "-0.1"},
+    {"ecc": "1.0"}, {"axis": "0"}, {"axis": "200.0"},
+])
+def test_mpcorb_out_of_model(tmp_path, fields):
+    """Reject invalid elliptic elements and values outside model bounds."""
+    from digest2.population import read_mpcorb
+    path = tmp_path / "outside.dat"
+    path.write_text("-" * 160 + "\n" + _mpcorb_record(**fields))
+    ss, classes, stats = read_mpcorb(path)
+    assert stats == dict(lines=1, parse_fails=0, out_of_model=1, usable=0)
+    assert not ss.any()
+    assert not classes.any()
+
+
+@pytest.mark.parametrize("catalog_format", ["astorb", "mpcorb"])
+@pytest.mark.parametrize("h, usable", [("", 0), ("99.99", 0), ("nan", 0),
+                                       ("0.00", 1), ("-1.0", 1), ("15.0", 1)])
+def test_catalog_missing_h(tmp_path, catalog_format, h, usable):
+    """Reject missing H without excluding valid bright-object magnitudes."""
+    from digest2.population import read_astorb, read_mpcorb
+    path = tmp_path / "catalog.dat"
+    if catalog_format == "mpcorb":
+        path.write_text("-" * 160 + "\n" + _mpcorb_record(h=h))
+        reader = read_mpcorb
+    else:
+        record = list(" " * 181)
+        for start, end, value in ((42, 47, h), (147, 157, "5.0"),
+                                  (158, 168, "0.15"), (169, 181, "2.5")):
+            record[start:end] = value.rjust(end - start)
+        path.write_text("".join(record) + "\n")
+        reader = read_astorb
+    ss, classes, stats = reader(path)
+    assert stats == dict(lines=1, parse_fails=1-usable, out_of_model=0,
+                         usable=usable)
+    assert ss.sum() == usable
+    if not usable:
+        assert not classes.any()
