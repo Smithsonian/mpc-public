@@ -7,6 +7,11 @@
 // for observations. Reuses existing d2math.c, d2model.c, d2modelio.c,
 // d2mpc.c, and common.c unchanged.
 
+// rand_r() is POSIX, not C99: with -std=c99, glibc only declares it if a
+// POSIX feature macro is set.
+#if !defined(_WIN32) && !defined(_POSIX_C_SOURCE)
+#define _POSIX_C_SOURCE 200809L
+#endif
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>

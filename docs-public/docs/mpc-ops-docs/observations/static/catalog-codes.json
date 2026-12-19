@@ -1,0 +1,422 @@
+[
+  {
+    "ades_code": "2MASS",
+    "catalog": "2MASS",
+    "deprecated": false,
+    "obs80_code": "L"
+  },
+  {
+    "ades_code": "AC",
+    "catalog": "Astrographic Catalogue",
+    "deprecated": true,
+    "obs80_code": "A"
+  },
+  {
+    "ades_code": "ACRS",
+    "catalog": "ACRS",
+    "deprecated": true,
+    "obs80_code": "F"
+  },
+  {
+    "ades_code": "ACT",
+    "catalog": "ACT",
+    "deprecated": true,
+    "obs80_code": "l"
+  },
+  {
+    "ades_code": "AG",
+    "catalog": "Astronomische Gesellschaft 1",
+    "deprecated": false,
+    "obs80_code": "@"
+  },
+  {
+    "ades_code": "AGK3",
+    "catalog": "AGK 3",
+    "deprecated": true,
+    "obs80_code": "D"
+  },
+  {
+    "ades_code": "AKARI",
+    "catalog": "AKARI Point Source Catalogs",
+    "deprecated": false,
+    "obs80_code": "!"
+  },
+  {
+    "ades_code": "APASS",
+    "catalog": "AAVSO Photometric All-Sky Survey",
+    "deprecated": true,
+    "obs80_code": "8"
+  },
+  {
+    "ades_code": "ATLAS2",
+    "catalog": "ATLAS-REFCAT 2",
+    "deprecated": false,
+    "obs80_code": "Z"
+  },
+  {
+    "ades_code": "CMC14",
+    "catalog": "CMC 14",
+    "deprecated": true,
+    "obs80_code": "w"
+  },
+  {
+    "ades_code": "CMC15",
+    "catalog": "CMC 15",
+    "deprecated": true,
+    "obs80_code": "Q"
+  },
+  {
+    "ades_code": "COSMOS",
+    "catalog": "COSMOS/UKST Southern Sky Catalogue",
+    "deprecated": true,
+    "obs80_code": "J"
+  },
+  {
+    "ades_code": "FK4",
+    "catalog": "FK4",
+    "deprecated": true,
+    "obs80_code": "E"
+  },
+  {
+    "ades_code": "Gaia1",
+    "catalog": "Gaia DR1",
+    "deprecated": false,
+    "obs80_code": "U"
+  },
+  {
+    "ades_code": "Gaia2",
+    "catalog": "Gaia DR2",
+    "deprecated": false,
+    "obs80_code": "V"
+  },
+  {
+    "ades_code": "Gaia_2016",
+    "catalog": "Gaia_2016",
+    "deprecated": false,
+    "obs80_code": "6"
+  },
+  {
+    "ades_code": "Gaia3",
+    "catalog": "Gaia DR3",
+    "deprecated": false,
+    "obs80_code": "W"
+  },
+  {
+    "ades_code": "Gaia3E",
+    "catalog": "Gaia EDR3",
+    "deprecated": false,
+    "obs80_code": "X"
+  },
+  {
+    "ades_code": "Gaia_Int",
+    "catalog": "Gaia_Int",
+    "deprecated": false,
+    "obs80_code": "3"
+  },
+  {
+    "ades_code": "GSC",
+    "catalog": "GSC (version unspecified)",
+    "deprecated": true,
+    "obs80_code": "z"
+  },
+  {
+    "ades_code": "GSC1.0",
+    "catalog": "GSC 1.0",
+    "deprecated": true,
+    "obs80_code": "h"
+  },
+  {
+    "ades_code": "GSC1.1",
+    "catalog": "GSC-1.1",
+    "deprecated": true,
+    "obs80_code": "i"
+  },
+  {
+    "ades_code": "GSC1.2",
+    "catalog": "GSC-1.2",
+    "deprecated": true,
+    "obs80_code": "j"
+  },
+  {
+    "ades_code": "GSC2.2",
+    "catalog": "GSC-2.2",
+    "deprecated": true,
+    "obs80_code": "k"
+  },
+  {
+    "ades_code": "GSC2.3",
+    "catalog": "GSC-2.3",
+    "deprecated": true,
+    "obs80_code": "M"
+  },
+  {
+    "ades_code": "GSCACT",
+    "catalog": "GSC-ACT",
+    "deprecated": true,
+    "obs80_code": "m"
+  },
+  {
+    "ades_code": "GZ",
+    "catalog": "Giacobini-Zinner Catalogue",
+    "deprecated": true,
+    "obs80_code": "4"
+  },
+  {
+    "ades_code": "Hip1",
+    "catalog": "Hipparcos 1",
+    "deprecated": true,
+    "obs80_code": "y"
+  },
+  {
+    "ades_code": "Hip2",
+    "catalog": "Hipparcos 2",
+    "deprecated": true,
+    "obs80_code": "x"
+  },
+  {
+    "ades_code": "Ida93",
+    "catalog": "Ida93 Catalogue",
+    "deprecated": true,
+    "obs80_code": "H"
+  },
+  {
+    "ades_code": "IHW",
+    "catalog": "International Halley Watch",
+    "deprecated": true,
+    "obs80_code": "0"
+  },
+  {
+    "ades_code": "IRASPSC",
+    "catalog": "IRASPSC",
+    "deprecated": false,
+    "obs80_code": "^"
+  },
+  {
+    "ades_code": "LickGas",
+    "catalog": "Lick Gaspra Catalogue",
+    "deprecated": true,
+    "obs80_code": "G"
+  },
+  {
+    "ades_code": "LSST2502",
+    "catalog": "Rubin photometric catalog",
+    "deprecated": false,
+    "obs80_code": "$"
+  },
+  {
+    "ades_code": "MPOSC3",
+    "catalog": "MPOSC 3",
+    "deprecated": true,
+    "obs80_code": "P"
+  },
+  {
+    "ades_code": "NOMAD",
+    "catalog": "NOMAD",
+    "deprecated": false,
+    "obs80_code": "v"
+  },
+  {
+    "ades_code": "Perth70",
+    "catalog": "Perth 70",
+    "deprecated": true,
+    "obs80_code": "I"
+  },
+  {
+    "ades_code": "PPM",
+    "catalog": "PPM",
+    "deprecated": true,
+    "obs80_code": "p"
+  },
+  {
+    "ades_code": "PPMXL",
+    "catalog": "PPM-XL",
+    "deprecated": false,
+    "obs80_code": "t"
+  },
+  {
+    "ades_code": "PS1_DR1",
+    "catalog": "PanSTARRS-1 DR1",
+    "deprecated": false,
+    "obs80_code": "1"
+  },
+  {
+    "ades_code": "PS1_DR2",
+    "catalog": "PanSTARRS-1 DR2",
+    "deprecated": false,
+    "obs80_code": "2"
+  },
+  {
+    "ades_code": "SAO",
+    "catalog": "SAO",
+    "deprecated": true,
+    "obs80_code": "C"
+  },
+  {
+    "ades_code": "SAO1984",
+    "catalog": "SAO 1984",
+    "deprecated": true,
+    "obs80_code": "B"
+  },
+  {
+    "ades_code": "SDSS16",
+    "catalog": "SDSS DR16",
+    "deprecated": false,
+    "obs80_code": "*"
+  },
+  {
+    "ades_code": "SDSS7",
+    "catalog": "SDSS DR7",
+    "deprecated": true,
+    "obs80_code": "N"
+  },
+  {
+    "ades_code": "SDSS8",
+    "catalog": "SDSS DR8",
+    "deprecated": true,
+    "obs80_code": "n"
+  },
+  {
+    "ades_code": "SDSS9",
+    "catalog": "SDSS DR9",
+    "deprecated": false,
+    "obs80_code": "&"
+  },
+  {
+    "ades_code": "SSTRC1",
+    "catalog": "SST-RC1",
+    "deprecated": true,
+    "obs80_code": "O"
+  },
+  {
+    "ades_code": "SSTRC4",
+    "catalog": "SST-RC4",
+    "deprecated": true,
+    "obs80_code": "R"
+  },
+  {
+    "ades_code": "Tyc1",
+    "catalog": "Tycho-1",
+    "deprecated": true,
+    "obs80_code": "f"
+  },
+  {
+    "ades_code": "Tyc2",
+    "catalog": "Tycho-2",
+    "deprecated": true,
+    "obs80_code": "g"
+  },
+  {
+    "ades_code": "UBAD",
+    "catalog": "USNO-UBAD",
+    "deprecated": false,
+    "obs80_code": "5"
+  },
+  {
+    "ades_code": "UBSC",
+    "catalog": "USNO Bright Star Catalog",
+    "deprecated": false,
+    "obs80_code": "9"
+  },
+  {
+    "ades_code": "UCAC1",
+    "catalog": "UCAC 1",
+    "deprecated": true,
+    "obs80_code": "e"
+  },
+  {
+    "ades_code": "UCAC2",
+    "catalog": "UCAC 2",
+    "deprecated": true,
+    "obs80_code": "r"
+  },
+  {
+    "ades_code": "UCAC3",
+    "catalog": "UCAC 3",
+    "deprecated": true,
+    "obs80_code": "u"
+  },
+  {
+    "ades_code": "UCAC4",
+    "catalog": "UCAC 4",
+    "deprecated": false,
+    "obs80_code": "q"
+  },
+  {
+    "ades_code": "UCAC5",
+    "catalog": "UCAC 5",
+    "deprecated": false,
+    "obs80_code": "Y"
+  },
+  {
+    "ades_code": "UNK",
+    "catalog": "Unknown",
+    "deprecated": false,
+    "obs80_code": " "
+  },
+  {
+    "ades_code": "URAT1",
+    "catalog": "URAT 1",
+    "deprecated": false,
+    "obs80_code": "S"
+  },
+  {
+    "ades_code": "URAT2",
+    "catalog": "URAT 2",
+    "deprecated": false,
+    "obs80_code": "T"
+  },
+  {
+    "ades_code": "USNOA1",
+    "catalog": "USNO-A1.0",
+    "deprecated": true,
+    "obs80_code": "a"
+  },
+  {
+    "ades_code": "USNOA2",
+    "catalog": "USNO-A2.0",
+    "deprecated": true,
+    "obs80_code": "c"
+  },
+  {
+    "ades_code": "USNOB1",
+    "catalog": "USNO B1.0",
+    "deprecated": true,
+    "obs80_code": "o"
+  },
+  {
+    "ades_code": "USNOB2",
+    "catalog": "USNO B2.0",
+    "deprecated": true,
+    "obs80_code": "s"
+  },
+  {
+    "ades_code": "USNOSA1",
+    "catalog": "USNO-SA1.0",
+    "deprecated": true,
+    "obs80_code": "b"
+  },
+  {
+    "ades_code": "USNOSA2",
+    "catalog": "USNO-SA2.0",
+    "deprecated": true,
+    "obs80_code": "d"
+  },
+  {
+    "ades_code": "WISE",
+    "catalog": "WISE",
+    "deprecated": false,
+    "obs80_code": "#"
+  },
+  {
+    "ades_code": "Yale",
+    "catalog": "Yale",
+    "deprecated": true,
+    "obs80_code": "K"
+  },
+  {
+    "ades_code": "ZZCAT",
+    "catalog": "USNO Zodiacal Zone Catalog",
+    "deprecated": false,
+    "obs80_code": "7"
+  }
+]
