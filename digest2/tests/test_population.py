@@ -508,6 +508,13 @@ def test_mpcorb_c_python_models_match(tmp_path):
     assert stats["catalog_stats"]["usable"] == 2
     c_model = read_model_csv(str(tmp_path / "digest2.model.csv"))
     python_model = read_model_csv(str(output))
+    # One known object leaves nine unknown, before volume scaling
+    assert python_model["unk_ss"][b] > 0
+    np.testing.assert_allclose(
+        python_model["unk_ss"][b],
+        0.9 * python_model["all_ss"][b],
+        rtol=1e-12,
+    )
     for name in c_model:
         np.testing.assert_allclose(c_model[name], python_model[name], rtol=1e-12)
 
