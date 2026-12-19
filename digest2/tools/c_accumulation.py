@@ -1,8 +1,8 @@
 """Opt-in paired C accumulation experiment; the legacy adaptive trials are unchanged.
 
-Each tracklet returns original NEO Raw/NoID and two alternative accumulation
-rules. Terminal recursion rectangles supply quadrature widths. Stored-kernel
-range integration is a control; element density uses a finite-endpoint Jacobian.
+Each tracklet returns original NEO Raw/NoID and one all-probe element-density
+integration on the same trials. The private binding shares score validation
+with the native CLI. The native parser remains authoritative for benchmarks.
 No thresholds are fitted and truth labels are joined only after scoring.
 """
 from __future__ import annotations
@@ -60,18 +60,13 @@ def score_job(job):
                 and base['noid_scores']==passive['noid_scores']==result['noid_scores'])
             if not row['passive_identical']:
                 raise RuntimeError('Instrumentation changed trial traversal or legacy score')
-        evidence = result.pop('evidence')
-        voronoi_evidence = result.pop('voronoi_evidence')
+        weights = result.pop('voronoi_evidence')
         result.pop('raw_scores');result.pop('noid_scores');result.pop('rms')
         row.update(result)
-        methods=['range_raw','range_noid','density_raw','density_noid',
-                 'voronoi_range_raw','voronoi_range_noid','voronoi_density_raw','voronoi_density_noid']
-        for k,name in enumerate(methods):
-            values=evidence+voronoi_evidence
-            neo,other = values[2*k:2*k+2];total=neo+other
-            status = 'numerical_failure' if row['numerical_failures'] or not math.isfinite(total) else 'no_support' if total<=0 else 'ok'
-            row.update({name:100*neo/total if status=='ok' else None,
-                        name+'_status':status,name+'_neo_weight':neo,name+'_other_weight':other})
+        for k,name in enumerate(['density_raw','density_noid']):
+            neo,other = weights[2*k:2*k+2]
+            row[name+'_neo_weight']=neo
+            row[name+'_other_weight']=other
         row['accumulation_status']='ok'
     except (ValueError,RuntimeError) as exc:
         row['error']=str(exc)
@@ -104,12 +99,12 @@ def main(argv=None):
         if len(obs)!=int(baseline[name]['n_obs']):parser.error('observation count differs for '+name)
     names=list(grouped)
     if args.limit is not None:names=random.Random(args.seed).sample(names,min(args.limit,len(names)))
-    extras=['accumulation_status','error','legacy_raw','legacy_noid','legacy_matches_saved','passive_identical',
-            'fingerprint','angle_nodes','accepted_nodes','angle_leaves','distance_nodes','distance_leaves',
-            'negative_second_ranges','singular_nodes','numerical_failures','distance_width','angle_partition_error','voronoi_distance_width','voronoi_range_partition_error','elapsed_seconds']
-    for name in ['range_raw','range_noid','density_raw','density_noid',
-                 'voronoi_range_raw','voronoi_range_noid','voronoi_density_raw','voronoi_density_noid']:
-        extras += [name,name+'_status',name+'_neo_weight',name+'_other_weight']
+    extras=['accumulation_status','error','legacy_raw','legacy_noid','legacy_matches_saved',
+            'passive_identical','fingerprint','angle_nodes','accepted_nodes','angle_leaves',
+            'distance_nodes','distance_leaves','negative_second_ranges','singular_nodes',
+            'numerical_failures','voronoi_distance_width','voronoi_range_partition_error','elapsed_seconds',
+            'density_raw','density_raw_status','density_raw_neo_weight','density_raw_other_weight',
+            'density_noid','density_noid_status','density_noid_neo_weight','density_noid_other_weight']
     summary={};mismatches=[];started=time.perf_counter()
     args.output.parent.mkdir(parents=True,exist_ok=True)
     with args.output.open('x',newline='') as stream, ProcessPoolExecutor(
@@ -126,15 +121,14 @@ def main(argv=None):
             if i%500==0 or i==len(names):
                 print(f'{i}/{len(names)}; {time.perf_counter()-started:.1f} s; {summary}; legacy mismatches={len(mismatches)}',flush=True);stream.flush()
     from digest2 import _extension
-    from digest2 import c_accumulation
+    
     metadata=dict(n=len(names),workers=args.workers,available_cpus=os.cpu_count(),elapsed_seconds=time.perf_counter()-started,
                   status=summary,legacy_mismatches=mismatches,verify_passive=args.verify_passive,
-                  methods=['legacy bin union','stored-kernel range integral','element-density finite-endpoint integral'],
+                  methods=['legacy bin union','all-probe element-density finite-endpoint integral'],
                   offset_policy='same original stencil, equal discrete weights; not Gaussian marginalization',
-                  quadrature=['terminal adaptive intervals; parent and endpoint probes carry zero area',
-                              'all-probe physical-range Voronoi/trapezoidal weights; no new trials'],
+                  quadrature=['all-probe physical-range Voronoi/trapezoidal weights; no new trials'],
                   files={key:dict(path=str(getattr(args,key).resolve()),sha256=hashlib.sha256(getattr(args,key).read_bytes()).hexdigest()) for key in ['input','baseline','model','obscodes','config']},
-                  runtime_sha256={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in [Path(_extension.__file__),Path(c_accumulation.__file__)]})
+                  runtime_sha256={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in [Path(_extension.__file__),Path(__file__)]})
     args.output.with_suffix('.json').write_text(json.dumps(metadata,indent=2,allow_nan=False))
     return 0 if not mismatches else 1
 

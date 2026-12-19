@@ -99,127 +99,141 @@ static void accumulationHash(d2_accumulation *s, double value) {
     s->fingerprint *= UINT64_C(1099511628211);
 }
 
-static void accumulationTrace(tracklet *tk, int distance, int leaf,
-                              double angle, double lo, double hi, int new_tag) {
-    d2_accumulation *s=tk->accumulation;
-    if (!s->trace) return;
-    fprintf(s->trace, "%s,%lu,%.17g,%.17g,%.17g,%d,%d,%d,%.17g,%.17g,%.17g,%d,%d,%d,%.17g,%.17g,%.17g,%.17g,%.17g,%.17g,%.17g",
-        distance ? "distance" : "angle", s->distance_nodes,
-        tk->observer_object0_mag,s->d_low,s->d_high,distance ? leaf : -1,
-        distance ? 0 : s->ra_offset,distance ? 0 : s->dec_offset,
-        angle,lo,hi,distance ? -1 : leaf,distance ? 0 : s->accepted,new_tag,
-        distance ? NAN : s->q,distance ? NAN : s->e,distance ? NAN : s->inc,
-        distance ? NAN : s->h,distance ? NAN : s->rho2,
-        distance ? NAN : s->range_jacobian,distance ? NAN : s->element_factor);
-    double width=distance ? (s->d_high-s->d_low)/(tk->noObsErr ? 1. : 9.) : hi-lo;
-    for (int j=0;j<8;j++) fprintf(s->trace,",%.17g",leaf ? width*(distance ? s->column[j] : s->node[j]) : 0.);
-    fputc('\n',s->trace);
+// Developer traces contain only contributions from the retained range rule.
+static void accumulationSegmentTrace(tracklet *tk, const char *kind, double rho,
+                                     double lo, double hi, unsigned long column,
+                                     const double values[4]) {
+    d2_accumulation *s = tk->accumulation;
+    if (!s->trace)
+        return;
+    fprintf(s->trace, "%s,%lu,%.17g,%.17g,%.17g", kind, column, rho, lo, hi);
+    for (int j = 0; j < 4; j++)
+        fprintf(s->trace, ",%.17g", values[j]);
+    fputc('\n', s->trace);
 }
 
-
-// Piecewise-linear integration over ALL existing probes in physical ranges.
-// Equivalent to positive Voronoi-cell widths at adjacent-point midpoints;
-// the first/last angle-probe values are extended constantly to the range bounds.
-static void accumulationSegmentTrace(tracklet *tk,const char *kind,double rho,
-                                      double lo,double hi,unsigned long column,
-                                      const double values[8]) {
-    d2_accumulation *s=tk->accumulation;
-    if(!s->trace) return;
-    fprintf(s->trace,"%s,%lu,%.17g,%.17g,%.17g,-1,0,0,nan,nan,nan,-1,0,0,nan,nan,nan,nan,nan,nan,nan",kind,column,rho,lo,hi);
-    for(int j=0;j<8;j++) fprintf(s->trace,",%.17g",values[j]);
-    fputc('\n',s->trace);
-}
-
-static void accumulationRangeSegment(tracklet *tk,double lo,double hi,
-                                      const double left[8],const double right[8]) {
-    d2_accumulation *s=tk->accumulation;
-    double width=hi-lo,values[8];
-    if(!isfinite(width) || width<0.) {s->numerical_failures++;return;}
-    s->voronoi_angle_width+=width;
-    for(int j=0;j<8;j++) {
-        values[j]=.5*width*(left[j]+right[j]);s->voronoi_column[j]+=values[j];
+static void accumulationRangeSegment(tracklet *tk, double lo, double hi,
+                                     const double left[4], const double right[4]) {
+    d2_accumulation *s = tk->accumulation;
+    double width = hi - lo, values[4];
+    if (!isfinite(width) || width < 0.) {
+        s->numerical_failures++;
+        return;
     }
-    accumulationSegmentTrace(tk,"rho1_segment",tk->observer_object0_mag,lo,hi,s->distance_nodes,values);
+    s->voronoi_angle_width += width;
+    for (int j = 0; j < 4; j++) {
+        values[j] = .5 * width * (left[j] + right[j]);
+        s->voronoi_column[j] += values[j];
+    }
+    accumulationSegmentTrace(tk, "rho1_segment", tk->observer_object0_mag,
+                             lo, hi, s->distance_nodes, values);
 }
 
-static void accumulationVoronoiAngle(tracklet *tk,double rho1,const double values[8]) {
-    d2_accumulation *s=tk->accumulation;
-    if(!isfinite(rho1)) {s->numerical_failures++;return;}
-    if(!s->voronoi_angle_has_previous)
-        accumulationRangeSegment(tk,s->voronoi_angle_low,rho1,values,values);
+static void accumulationVoronoiAngle(tracklet *tk, double rho1, const double values[4]) {
+    d2_accumulation *s = tk->accumulation;
+    if (!isfinite(rho1)) {
+        s->numerical_failures++;
+        return;
+    }
+    if (!s->voronoi_angle_has_previous)
+        accumulationRangeSegment(tk, s->voronoi_angle_low, rho1, values, values);
     else
-        accumulationRangeSegment(tk,s->voronoi_angle_previous_x,rho1,s->voronoi_angle_previous,values);
-    s->voronoi_angle_has_previous=1;s->voronoi_angle_previous_x=rho1;
-    memcpy(s->voronoi_angle_previous,values,sizeof(s->voronoi_angle_previous));
+        accumulationRangeSegment(tk, s->voronoi_angle_previous_x, rho1,
+                                 s->voronoi_angle_previous, values);
+    s->voronoi_angle_has_previous = 1;
+    s->voronoi_angle_previous_x = rho1;
+    memcpy(s->voronoi_angle_previous, values, sizeof(s->voronoi_angle_previous));
 }
 
-static void accumulationVoronoiDistance(tracklet *tk,double rho,
-                                        const double values[8],unsigned long column) {
-    d2_accumulation *s=tk->accumulation;
-    if(s->voronoi_distance_has_previous) {
-        double width=rho-s->voronoi_distance_previous_x,segment[8];
-        if(!isfinite(width) || width<0.) {s->numerical_failures++;return;}
-        s->voronoi_distance_width+=width;
-        for(int j=0;j<8;j++) {
-            segment[j]=.5*width*(values[j]+s->voronoi_distance_previous[j])/(tk->noObsErr ? 1. : 9.);
-            s->voronoi_total[j]+=segment[j];
+static void accumulationVoronoiDistance(tracklet *tk, double rho,
+                                       const double values[4], unsigned long column) {
+    d2_accumulation *s = tk->accumulation;
+    if (s->voronoi_distance_has_previous) {
+        double width = rho - s->voronoi_distance_previous_x, segment[4];
+        if (!isfinite(width) || width < 0.) {
+            s->numerical_failures++;
+            return;
         }
-        accumulationSegmentTrace(tk,"rho0_segment",rho,s->voronoi_distance_previous_x,rho,column,segment);
+        s->voronoi_distance_width += width;
+        for (int j = 0; j < 4; j++) {
+            segment[j] = .5 * width * (values[j] + s->voronoi_distance_previous[j]) /
+                         (tk->noObsErr ? 1. : 9.);
+            s->voronoi_total[j] += segment[j];
+        }
+        accumulationSegmentTrace(tk, "rho0_segment", rho,
+                                 s->voronoi_distance_previous_x, rho, column, segment);
     }
-    s->voronoi_distance_has_previous=1;s->voronoi_distance_previous_x=rho;
-    memcpy(s->voronoi_distance_previous,values,sizeof(s->voronoi_distance_previous));
+    s->voronoi_distance_has_previous = 1;
+    s->voronoi_distance_previous_x = rho;
+    memcpy(s->voronoi_distance_previous, values, sizeof(s->voronoi_distance_previous));
 }
 
-static void accumulationNode(tracklet *tk,double d2,double angle,double a,
-                             double e,double inc,int iq,int ie,int ii,int ih) {
-    d2_accumulation *s=tk->accumulation;
-    s->accepted=1;s->accepted_nodes++;
-    s->q=a*(1.-e);s->e=e;s->inc=inc;s->h=tk->hmag;s->rho2=d2;
-    if (d2<0.) s->negative_second_ranges++;
-    double den=sin(angle+tk->tz);
-    s->range_jacobian=fabs(tk->observer1_object0_mag*sin(tk->tz)/(den*den));
-    s->element_factor=d2_endpoint_measure(tk->observer_object0_mag,d2,
-        tk->observer1_object0_mag,tk->tz,angle,a,e,inc*M_PI/180.);
-    if (!s->weighted) return;
-    double all=modelAllSS[iq][ie][ii][ih],unk=modelUnkSS[iq][ie][ii][ih];
-    int offset=s->q<1.3 ? 0 : 1;
-    if (!isfinite(s->range_jacobian)) {s->numerical_failures++;return;}
-    s->voronoi_node[offset]=all;s->voronoi_node[2+offset]=unk;
-    s->node[offset]=all*s->range_jacobian;
-    s->node[2+offset]=unk*s->range_jacobian;
-    if (!isfinite(s->element_factor)) {s->singular_nodes++;return;}
-    double rho=tk->observer_object0_mag;
-    double state_factor=rho*rho*d2*d2*(1.-e)/(sqrt(a)*e*fabs(sin(inc*M_PI/180.)));
-    double factor=s->element_factor*accumulation_density_scale[iq][ie][ii][ih];
-    double voronoi_factor=state_factor*accumulation_density_scale[iq][ie][ii][ih];
-    if (!isfinite(factor)) {s->numerical_failures++;return;}
-    s->node[4+offset]=all*factor;s->node[6+offset]=unk*factor;
-    s->voronoi_node[4+offset]=all*voronoi_factor;
-    s->voronoi_node[6+offset]=unk*voronoi_factor;
+static void accumulationNode(tracklet *tk, double d2, double angle, double a,
+                             double e, double inc, int iq, int ie, int ii, int ih) {
+    d2_accumulation *s = tk->accumulation;
+    s->accepted = 1;
+    s->accepted_nodes++;
+    if (d2 < 0.)
+        s->negative_second_ranges++;
+    if (!s->weighted)
+        return;
+
+    double den = sin(angle + tk->tz);
+    double range_jacobian = fabs(tk->observer1_object0_mag * sin(tk->tz) / (den * den));
+    if (!isfinite(range_jacobian)) {
+        s->numerical_failures++;
+        return;
+    }
+    double measure = d2_endpoint_measure(tk->observer_object0_mag, d2,
+        tk->observer1_object0_mag, tk->tz, angle, a, e, inc * M_PI / 180.);
+    if (!isfinite(measure)) {
+        s->singular_nodes++;
+        return;
+    }
+    double scale = accumulation_density_scale[iq][ie][ii][ih];
+    // Preserve the existing endpoint-coordinate overflow diagnostic. The range
+    // derivative is not multiplied into the physical-range integral below.
+    if (!isfinite(measure * scale)) {
+        s->numerical_failures++;
+        return;
+    }
+    double rho = tk->observer_object0_mag;
+    double state_factor = rho*rho*d2*d2*(1.-e)/(sqrt(a)*e*fabs(sin(inc*M_PI/180.)));
+    double factor = state_factor * scale;
+    int offset = a * (1. - e) < 1.3 ? 0 : 1;
+    s->voronoi_node[offset] = modelAllSS[iq][ie][ii][ih] * factor;
+    s->voronoi_node[2 + offset] = modelUnkSS[iq][ie][ii][ih] * factor;
 }
 
-static void accumulationAngle(tracklet *tk,double angle,double lo,double hi,
-                              int leaf,int new_tag) {
-    d2_accumulation *s=tk->accumulation;
+static void accumulationAngle(tracklet *tk, double angle, int leaf, int new_tag) {
+    d2_accumulation *s = tk->accumulation;
     s->angle_nodes++;
-    accumulationHash(s,angle);accumulationHash(s,(double)s->ra_offset);
-    accumulationHash(s,(double)s->dec_offset);accumulationHash(s,(double)s->accepted);
-    accumulationHash(s,(double)new_tag);
-    if (leaf) {
-        s->angle_leaves++;s->angle_width+=hi-lo;
-        for (int j=0;j<8;j++) s->column[j]+=(hi-lo)*s->node[j];
-    }
-    accumulationTrace(tk,0,leaf,angle,lo,hi,new_tag);
+    accumulationHash(s, angle);
+    accumulationHash(s, (double)s->ra_offset);
+    accumulationHash(s, (double)s->dec_offset);
+    accumulationHash(s, (double)s->accepted);
+    accumulationHash(s, (double)new_tag);
+    if (leaf)
+        s->angle_leaves++;
 }
 
-static void accumulationDistance(tracklet *tk,int leaf) {
-    d2_accumulation *s=tk->accumulation;
-    if (leaf) {
-        s->distance_leaves++;s->distance_width+=s->d_high-s->d_low;
-        double width=(s->d_high-s->d_low)/(tk->noObsErr ? 1. : 9.);
-        for (int j=0;j<8;j++) s->total[j]+=width*s->column[j];
-    }
-    accumulationTrace(tk,1,leaf,NAN,NAN,NAN,0);
+const char *d2_accumulation_value(const d2_accumulation *s, int offset,
+                                 double *value) {
+    if (!s)
+        return "unscored";
+    if (offset != 0 && offset != 2)
+        return "invalid_evidence";
+    double neo = s->voronoi_total[offset];
+    double other = s->voronoi_total[offset + 1];
+    double total = neo + other;
+    if (s->numerical_failures)
+        return "numerical_failure";
+    if (!isfinite(neo) || !isfinite(other) || !isfinite(total) || neo < 0 || other < 0)
+        return "invalid_evidence";
+    if (total == 0)
+        return "no_support";
+    *value = 100 * (neo / total);
+    return "ok";
 }
 
 void initGlobals(void) {
@@ -374,8 +388,9 @@ double lst(double j0, double longitude) {
 _Bool tagAngle(tracklet *tk, double an) {
     if (tk->accumulation) {
         d2_accumulation *s=tk->accumulation;
-        memset(s->node,0,sizeof(s->node));memset(s->voronoi_node,0,sizeof(s->voronoi_node));s->accepted=0;
-        s->q=s->e=s->inc=s->h=s->rho2=s->range_jacobian=s->element_factor=NAN;
+        memset(s->voronoi_node, 0, sizeof(s->voronoi_node));
+        s->accepted = 0;
+        s->rho2 = NAN;
     }
     double d2 = tk->observer1_object0_mag * sin(an) / sin(M_PI - an - tk->tz);
     if(tk->accumulation) tk->accumulation->rho2=d2;
@@ -533,13 +548,13 @@ void aRange(tracklet *tk, double ang1, double ang2, int age) {
 
     // .1 rad = "sufficiently large"
     _Bool found=tagAngle(tk,mid);
-    double sample[8],rho1=0.;
+    double sample[4],rho1=0.;
     if(tk->accumulation) {
         memcpy(sample,tk->accumulation->voronoi_node,sizeof(sample));
         rho1=tk->accumulation->rho2;
     }
     if (tk->accumulation)
-        accumulationAngle(tk,mid,ang1,ang2,
+        accumulationAngle(tk,mid,
             !(found || d3>minAngleStep || age<ageLimit),found);
     if (found || d3 > minAngleStep) {
         aRange(tk, ang1, mid, 0);
@@ -741,9 +756,7 @@ _Bool searchAngles(tracklet *tk) {
         return 0;
 
     if (tk->accumulation) {
-        tk->accumulation->angle_width=0.;
         d2_accumulation *s=tk->accumulation;
-        s->expected_angle_width=ang2-ang1;
         s->voronoi_angle_has_previous=0;s->voronoi_angle_width=0.;
         s->voronoi_angle_low=tk->observer1_object0_mag*sin(ang1)/sin(M_PI-ang1-tk->tz);
         s->voronoi_angle_high=tk->observer1_object0_mag*sin(ang2)/sin(M_PI-ang2-tk->tz);
@@ -757,9 +770,7 @@ _Bool searchAngles(tracklet *tk) {
             double range_error=fabs(s->voronoi_angle_width-(s->voronoi_angle_high-s->voronoi_angle_low));
             if(range_error>s->voronoi_range_partition_error) s->voronoi_range_partition_error=range_error;
         }
-        double error=fabs(tk->accumulation->angle_width-(ang2-ang1));
-        if(error>tk->accumulation->angle_partition_error)
-            tk->accumulation->angle_partition_error=error;
+
     }
 
     if (!tk->dAnyTag)
@@ -858,7 +869,6 @@ _Bool searchAngles(tracklet *tk) {
 _Bool searchDistance(tracklet *tk, double d) {
     if (tk->accumulation) {
         tk->accumulation->distance_nodes++;
-        memset(tk->accumulation->column,0,sizeof(tk->accumulation->column));
         memset(tk->accumulation->voronoi_column,0,sizeof(tk->accumulation->voronoi_column));
         accumulationHash(tk->accumulation,d);
     }
@@ -901,17 +911,15 @@ void dRange(tracklet *tk, double d1, double d2, int age) {
     double dmid = (d1 + d2) * .5;
 
     // .2 au = "big"
-    if(tk->accumulation) {
-        tk->accumulation->d_low=d1;tk->accumulation->d_high=d2;
-    }
     _Bool found=searchDistance(tk,dmid);
-    double sample[8];unsigned long column=0;
+    double sample[4];unsigned long column=0;
     if(tk->accumulation) {
         memcpy(sample,tk->accumulation->voronoi_column,sizeof(sample));
         column=tk->accumulation->distance_nodes;
     }
     if(tk->accumulation)
-        accumulationDistance(tk,!(found || d2-d1>minDistanceStep || age<ageLimit));
+        if (!(found || d2-d1>minDistanceStep || age<ageLimit))
+            tk->accumulation->distance_leaves++;
     if (found || d2 - d1 > minDistanceStep) {
         dRange(tk, d1, dmid, 0);
         if(tk->accumulation) accumulationVoronoiDistance(tk,dmid,sample,column);
@@ -1568,18 +1576,14 @@ void score(tracklet *tk) {
         tk->noObsErr = 1;
     if(tk->accumulation) {
         tk->accumulation->fingerprint=UINT64_C(14695981039346656037);
-        tk->accumulation->d_low=tk->accumulation->d_high=MIN_DISTANCE;
     }
     searchDistance(tk, MIN_DISTANCE);
     if(tk->accumulation) {
-        accumulationDistance(tk,0);
         accumulationVoronoiDistance(tk,MIN_DISTANCE,tk->accumulation->voronoi_column,tk->accumulation->distance_nodes);
-        tk->accumulation->d_low=tk->accumulation->d_high=MAX_DISTANCE;
     }
     searchDistance(tk, MAX_DISTANCE);
-    double last_sample[8];unsigned long last_column=0;
+    double last_sample[4];unsigned long last_column=0;
     if(tk->accumulation) {
-        accumulationDistance(tk,0);
         memcpy(last_sample,tk->accumulation->voronoi_column,sizeof(last_sample));
         last_column=tk->accumulation->distance_nodes;
     }

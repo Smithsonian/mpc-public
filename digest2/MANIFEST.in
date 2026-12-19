@@ -5,3 +5,7 @@ recursive-include src/digest2 *.c *.py
 recursive-include src/digest2/data *
 include population/digest2.model.csv
 include population/MPC.config
+
+include OPERATIONS.md
+recursive-include docs *.md
+recursive-include tools *.py *.sql *.md

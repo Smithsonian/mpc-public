@@ -74,7 +74,8 @@ typedef struct {
 typedef struct d2_orbit_buffer d2_orbit_buffer;
 #endif
 
-#ifndef D2ACCUM_H
+#ifndef D2_ACCUMULATION_TYPE_DEFINED
+#define D2_ACCUMULATION_TYPE_DEFINED
 typedef struct d2_accumulation d2_accumulation;
 #endif
 
@@ -86,6 +87,7 @@ typedef struct {
   // these few elements really describe the tracklet
   tkstatus status;
   char desig[13];
+  char densityDesig[13];       // input identifier before legacy display rewriting
   observation *olist;
   int obsCap;                   // allocated capacity of olist
   // for status=INVALID, this is the number of consecutive

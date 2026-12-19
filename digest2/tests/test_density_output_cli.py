@@ -71,16 +71,23 @@ def test_existing_file_is_not_overwritten(native_run):
     assert output.read_text() == 'keep this\n'
 
 
-def test_cli_filename_overrides_environment_and_environment_still_works(native_run):
+def test_old_environment_variable_cannot_enable_output_or_break_runs(native_run):
     run, folder, env = native_run
-    env = dict(env, DIGEST2_ACCUMULATION_OUTPUT=str(folder / 'environment.csv'))
-    result = run('--density-output', str(folder / 'explicit.csv'), environment=env)
-    assert result.returncode == 0, result.stderr
-    assert (folder / 'explicit.csv').exists()
-    assert not (folder / 'environment.csv').exists()
-    result = run(environment=env)
-    assert result.returncode == 0, result.stderr
-    assert (folder / 'environment.csv').exists()
+    existing = folder / 'ignored.csv'
+    existing.write_text('leave intact\n')
+    env = dict(env, DIGEST2_ACCUMULATION_OUTPUT=str(existing))
+    baseline = run()
+    first = run(environment=env)
+    second = run(environment=env)
+    assert baseline.returncode == first.returncode == second.returncode == 0
+    assert baseline.stdout == first.stdout == second.stdout
+    assert existing.read_text() == 'leave intact\n'
+    config = folder / 'normal-multiclass.config'
+    config.write_text('repeatable\n')
+    assert run(config_path=config, environment=env).returncode == 0
+    explicit = folder / 'explicit.csv'
+    assert run('--density-output', str(explicit), environment=env).returncode == 0
+    assert explicit.exists()
 
 
 def test_missing_or_empty_filename_and_unknown_option_fail(native_run):
@@ -262,3 +269,68 @@ def test_simple_output_arguments_and_class_restriction(native_run):
     help_result = run('--help')
     assert '--density-noid-output' in help_result.stdout
     assert 'unavailable scores are NA' in help_result.stdout
+
+
+def test_numbered_designations_are_not_repeated_in_either_csv(native_run):
+    run, folder, _ = native_run
+    source = (folder / 'sample.obs').read_text().splitlines()
+    obs = folder / 'numbered.obs'
+    obs.write_text(''.join('23662' + ' ' * 7 + line[12:] + '\n' for line in source))
+    full, simple = folder / 'numbered-full.csv', folder / 'numbered-simple.csv'
+    baseline = run(input_path=obs)
+    result = run('--density-output', str(full), '--density-noid-output', str(simple), input_path=obs)
+    assert result.returncode == baseline.returncode == 0, result.stderr
+    assert result.stdout == baseline.stdout
+    assert next(csv.DictReader(simple.open()))['trksub'] == '23662'
+    assert next(csv.DictReader(full.open()))['new_desig'] == '23662'
+
+
+def test_unidentified_invalid_lines_do_not_produce_empty_csv_keys(native_run):
+    run, folder, _ = native_run
+    obs = folder / 'invalid.obs'
+    obs.write_text('not an observation\n')
+    output = folder / 'invalid.csv'
+    result = run('--density-noid-output', str(output), input_path=obs)
+    assert result.returncode == 0, result.stderr
+    assert list(csv.DictReader(output.open())) == []
+
+
+def test_density_score_matches_pre_cleanup_reference(native_run):
+    run, folder, _ = native_run
+    output = folder / 'pinned.csv'
+    result = run('--density-output', str(output))
+    assert result.returncode == 0, result.stderr
+    row = next(csv.DictReader(output.open()))
+    # Recorded with the previous implementation, using this public synthetic
+    # model, sample.obs, geocentric sites and repeatable NEO-only configuration.
+    assert float(row['density_raw']) == pytest.approx(57.206159362913056, abs=1e-9)
+    assert float(row['density_noid']) == pytest.approx(57.206159362913077, abs=1e-9)
+
+
+def test_private_python_diagnostic_and_native_csv_agree(native_run):
+    from digest2.core import Digest2
+    from digest2 import _extension as ext
+    from digest2.observation import parse_mpc80_file
+    run, folder, _ = native_run
+    output = folder / 'parity.csv'
+    result = run('--density-output', str(output))
+    assert result.returncode == 0, result.stderr
+    row = next(csv.DictReader(output.open()))
+    observations = next(iter(parse_mpc80_file(str(folder / 'sample.obs')).values()))
+    with Digest2(model_path=str(folder / 'digest2.model.csv'),
+                 obscodes_path=str(folder / 'sites'), config_path=str(folder / 'config')):
+        values = ext.score_accumulation([o.to_tuple(ext.parse_obscode(o.obscode)) for o in observations])
+    for key in ['density_raw', 'density_noid']:
+        assert values[key + '_status'] == row[key + '_status']
+        # The Python and native MPC80 date parsers differ at floating-point
+        # precision; this checks the same scoring rule within that parser error.
+        assert values[key] == pytest.approx(float(row[key]), abs=1e-6)
+
+
+def test_neo_only_error_ends_with_newline(native_run):
+    run, folder, _ = native_run
+    config = folder / 'wrong.config'
+    config.write_text('repeatable\n')
+    result = run('--density-output', str(folder / 'no.csv'), config_path=config)
+    assert result.returncode != 0
+    assert result.stderr.endswith('NEO-only configuration.\n')

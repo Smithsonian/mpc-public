@@ -31,58 +31,50 @@ def test_observer_and_weights_leave_trials_and_legacy_scores_identical(context):
         assert base[key]==passive[key]==active[key]
     for key in ['fingerprint','angle_nodes','accepted_nodes','angle_leaves','distance_nodes','distance_leaves']:
         assert passive[key]==active[key]
-    assert passive['evidence']==[0.]*8
-    assert passive['voronoi_evidence']==[0.]*8
-    assert active['voronoi_distance_width']==pytest.approx(99.95,abs=1e-10)
-    assert active['voronoi_range_partition_error']<1e-12
+    assert passive['voronoi_evidence'] == [0.] * 4
+    assert active['voronoi_distance_width'] == pytest.approx(99.95, abs=1e-10)
+    assert active['voronoi_range_partition_error'] < 1e-12
     assert np.isfinite(active['voronoi_evidence']).all()
-    assert sum(active['voronoi_evidence'])>0
-    assert np.isfinite(active['evidence']).all()
-    assert sum(active['evidence'])>0
-    for key in ['evidence','voronoi_evidence']:
-        for k in (0,4):
-            np.testing.assert_allclose(active[key][k+2:k+4],.7*np.array(active[key][k:k+2]),rtol=2e-14)
-    assert active['distance_width']==pytest.approx(99.95,abs=1e-10)
-    assert active['angle_partition_error']<1e-12
+    assert sum(active['voronoi_evidence']) > 0
+    np.testing.assert_allclose(active['voronoi_evidence'][2:4],
+                               .7 * np.array(active['voronoi_evidence'][0:2]), rtol=2e-14)
 
 
 def test_trace_reconstructs_weights_and_nested_partitions(context,tmp_path):
     path=tmp_path/'trace.csv';score=ext.score_accumulation(observations(),0,1,str(path))
-    fields=['area_all_neo','area_all_other','area_unk_neo','area_unk_other','density_all_neo','density_all_other','density_unk_neo','density_unk_other']
-    leaves={};angle_widths={};sums=np.zeros(8);voronoi_sums=np.zeros(8)
+    fields = ['density_all_neo', 'density_all_other', 'density_unk_neo', 'density_unk_other']
+    sums = np.zeros(4)
+    widths = 0.
     with path.open() as f:
         for row in csv.DictReader(f):
-            c=int(row['column'])
-            if row['kind']=='distance':
-                leaves[c]=row['distance_leaf']=='1'
-                sums+=np.array([float(row[k]) for k in fields])
-            elif row['kind']=='rho0_segment':
-                voronoi_sums+=np.array([float(row[k]) for k in fields])
-            elif row['angle_leaf']=='1':
-                key=(c,row['ra_offset'],row['dec_offset']);angle_widths[key]=angle_widths.get(key,0.)+float(row['angle_high'])-float(row['angle_low'])
-    np.testing.assert_allclose(sums,score['evidence'],rtol=2e-14)
-    np.testing.assert_allclose(voronoi_sums,score['voronoi_evidence'],rtol=2e-14)
-    assert len(leaves)==score['distance_nodes']
-    assert sum(leaves.values())==score['distance_leaves']
-    assert all(v>=0 for v in angle_widths.values())
+            width = float(row['rho_high']) - float(row['rho_low'])
+            assert width >= 0
+            if row['kind'] == 'rho0_segment':
+                sums += np.array([float(row[k]) for k in fields])
+                widths += width
+    np.testing.assert_allclose(sums, score['voronoi_evidence'], rtol=2e-14)
+    assert widths == pytest.approx(99.95, abs=1e-10)
 
 
 def test_zero_error_stencil_is_one_unchanged_hypothesis(context):
     ext.configure(obserr=0.,site_errors={'500':0.})
     base=ext.score(observations(),[1]);active=ext.score_accumulation(observations())
     assert base['raw_scores']==active['raw_scores']
-    assert active['distance_width']==pytest.approx(99.95)
+    assert active['voronoi_distance_width']==pytest.approx(99.95)
 
 
-def test_scale_recovers_density_from_independent_cell_volume(context):
+def test_scale_recovers_density_from_independent_cell_volume(context, tmp_path):
     lib=ctypes.CDLL(ext.__file__);f=lib.d2_density_scale;f.argtypes=[ctypes.c_int]*4;f.restype=ctypes.c_double
+    from digest2.population import read_model_csv
+    stored = read_model_csv(str(tmp_path / 'model.csv'))['all_ss']
     for iq,ie,ii,ih in [(0,0,0,0),(7,4,5,12),(28,7,10,17)]:
         q0=QPART[iq-1] if iq else 0;e0=EPART[ie-1] if ie else 0
         i0=IPART[ii-1] if ii else 0;h0=HPART[ih-1] if ih else 0
         dq=QPART[iq]-q0;de=EPART[ie]-e0;di=IPART[ii]-i0;dh=HPART[ih]-h0
-        pseudo=dq*de/(max(0,1-e0)+max(0,1-EPART[ie]))*di*dh
-        density=100/np.sqrt(pseudo)*f(iq,ie,ii,ih)
-        assert density==pytest.approx(100/(dq*de*np.radians(di)*dh),rel=2e-14)
+        # Use the actual serialized Python model built from known input counts,
+        # rather than duplicating the C pseudo-volume formula in this test.
+        density = stored[iq,ie,ii,ih] * f(iq,ie,ii,ih)
+        assert density == pytest.approx(100/(dq*de*np.radians(di)*dh), rel=1e-8)
 
 
 def elements(r,v):
@@ -130,8 +122,25 @@ def test_bad_input_and_trace_path(context,tmp_path):
 def test_empty_domain_keeps_zero_evidence_separate_from_legacy_fallback(context):
     obs=[(60000.,0.,.1,20.,500,0.,0.),(60000.00001,.1,.1,20.,500,0.,0.)]
     result=ext.score_accumulation(obs)
-    assert result['evidence']==[0.]*8
-    assert result['voronoi_evidence']==[0.]*8
+    assert result['voronoi_evidence']==[0.]*4
     assert result['raw_scores'][1]==100.
     assert result['noid_scores'][1]==100.
-    assert result['distance_width']==pytest.approx(99.95)
+    assert result['voronoi_distance_width']==pytest.approx(99.95)
+
+
+def test_accumulation_headers_are_c99_in_both_include_orders(tmp_path):
+    import shutil
+    import subprocess
+    from pathlib import Path
+    compiler = shutil.which('cc')
+    if compiler is None:
+        pytest.skip('C compiler unavailable')
+    include = Path(__file__).resolve().parents[1] / 'digest2'
+    for order in [('digest2.h', 'd2accum.h'), ('d2accum.h', 'digest2.h')]:
+        source = tmp_path / 'headers.c'
+        source.write_text(''.join(f'#include "{name}"\n' for name in order))
+        # Existing f() declarations are legal C99; this checks the new typedefs.
+        result = subprocess.run([compiler, '-std=c99', '-pedantic-errors', '-Wno-strict-prototypes',
+                                 '-fsyntax-only', '-I', str(include), str(source)],
+                                capture_output=True, text=True)
+        assert result.returncode == 0, result.stderr
