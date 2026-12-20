@@ -66,7 +66,7 @@ Convert the legacy HTML content to clean, MkDocs-compatible markdown following t
 
 For every link in the content, apply these rules in order:
 
-1. **Already-migrated pages**: Check the "Completed Migrations" section in `CLAUDE.md` and scan existing files under `docs-public/docs/mpc-ops-docs/`. If the link target has been migrated, convert to a relative link to the local `.md` file.
+1. **Already-migrated pages**: Check the "Completed Migrations" section in `AGENTS.md` and scan existing files under `docs-public/docs/mpc-ops-docs/`. If the link target has been migrated, convert to a relative link to the local `.md` file.
 2. **MPEC pages** (`minorplanetcenter.net/mpec/...`): Keep as absolute URL. Never migrate these.
 3. **Service/API endpoints** (submission forms, search tools, dynamic pages): Keep as absolute URL. Never migrate these.
 4. **Auto-generated data lists** (e.g., `MPNames.html`, `NumberedMPs.html`): Keep as absolute URL. Never migrate these.
@@ -130,9 +130,9 @@ For every link in the content, apply these rules in order:
 
 ---
 
-## Step 7: Update CLAUDE.md Migration Notes
+## Step 7: Update AGENTS.md Migration Notes
 
-1. Open `CLAUDE.md` at the repository root.
+1. Open `AGENTS.md` at the repository root.
 2. Find the `### Completed Migrations` section.
 3. Add an entry for the newly migrated page under the appropriate section heading.
 4. Follow the existing format:
@@ -156,7 +156,7 @@ For every link in the content, apply these rules in order:
    ```
 2. Report to the user:
    - What file was created (full path)
-   - What files were updated (index pages, cross-references, CLAUDE.md)
+   - What files were updated (index pages, cross-references, AGENTS.md)
    - Any build warnings or errors
    - Any remaining manual steps (e.g., links left as legacy URLs with TODO comments)
    - Any pages linked from the migrated content that should be migrated next
