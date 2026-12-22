@@ -9,9 +9,10 @@ must never return an empty list in place of an error.
 from __future__ import annotations
 
 import math
+import re
 import time
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
 from typing import Any, ClassVar, Literal, Protocol
 from urllib.parse import urljoin, urlsplit
@@ -28,7 +29,11 @@ from archcheck.models import (
     SkyRegion,
     TimeWindow,
 )
-from archcheck.timing import start_utc_mjd, utc_mjd_to_isot
+from archcheck.timing import (
+    parse_utc_formatted,
+    start_utc_mjd,
+    utc_mjd_to_isot,
+)
 
 __all__ = [
     "AdapterError",
@@ -96,17 +101,74 @@ class Response(Protocol):
     def json(self) -> Any:
         """Decode the body."""
 
+    def iter_content(self, chunk_size: int) -> Iterator[bytes]:
+        """Read the body in bounded chunks."""
+
+    def close(self) -> None:
+        """Release the connection, even if the body was not read."""
+
 
 Transport = Callable[..., Response]
 
 
+class _RangeSession(requests.Session):
+    """Leave redirects entirely to HttpClient for streamed requests."""
+
+    def get_redirect_target(self, resp: requests.Response) -> None:
+        # Even with allow_redirects=False, requests reads the redirect body
+        # to prepare Response.next. That body could be a whole image.
+        return None
+
+
 def _requests_transport(method: str, url: str, **kwargs: Any) -> Response:
     # Redirects are followed by HttpClient, which checks each new host.
+    if kwargs.get("stream"):
+        with _RangeSession() as session:
+            return session.request(method, url, allow_redirects=False, **kwargs)
     resp: Response = requests.request(method, url, allow_redirects=False, **kwargs)
     return resp
 
 
 MAX_REDIRECTS = 5
+MAX_RANGE_BYTES = 1024 * 1024
+
+
+@dataclass
+class _ByteRange:
+    """A single byte range. Keep the data only after a complete read."""
+
+    start: int
+    size: int
+    data: bytes = b""
+
+    @property
+    def interval(self) -> str:
+        return f"{self.start}-{self.start + self.size - 1}"
+
+    def read(self, resp: Response) -> None:
+        if resp.status_code != 206:
+            raise ArchiveAPIError(
+                f"expected HTTP 206 for a range, got {resp.status_code}"
+            )
+        value = resp.headers.get("Content-Range", "")
+        match = re.fullmatch(
+            rf"bytes {self.interval}/([0-9]{{1,20}})", value, re.IGNORECASE
+        )
+        if not match or int(match[1]) < self.start + self.size:
+            raise ArchiveAPIError(f"invalid Content-Range for bytes {self.interval}")
+        if resp.headers.get("Content-Encoding", "identity").lower() != "identity":
+            raise ArchiveAPIError("expected an uncompressed byte range")
+        length = resp.headers.get("Content-Length")
+        if length is not None and length != str(self.size):
+            raise ArchiveAPIError("wrong Content-Length for the byte range")
+        body = bytearray()
+        for chunk in resp.iter_content(chunk_size=min(65536, self.size + 1)):
+            if len(body) + len(chunk) > self.size:
+                raise ArchiveAPIError("byte range is longer than requested")
+            body.extend(chunk)
+        if len(body) != self.size:
+            raise ArchiveAPIError("byte range is shorter than requested")
+        self.data = bytes(body)
 
 
 @dataclass
@@ -187,6 +249,21 @@ class HttpClient:
         """
         return self._send(method, url, params, None, dict(headers or {})).text
 
+    def request_range(self, url: str, start: int, size: int) -> bytes:
+        """Read exactly ``size`` bytes at the zero-based offset ``start``, up to 1 MiB.
+
+        A server may ignore Range and return the whole file. Check the status
+        and headers before reading any bytes. Refuse a wrong or partial answer.
+        """
+        if type(start) is not int or start < 0:
+            raise ValueError("start must be a non-negative integer")
+        if type(size) is not int or not 1 <= size <= MAX_RANGE_BYTES:
+            raise ValueError(f"size must be an integer from 1 to {MAX_RANGE_BYTES}")
+        part = _ByteRange(start, size)
+        headers = {"Range": f"bytes={part.interval}", "Accept-Encoding": "identity"}
+        self._send("GET", url, None, None, headers, part)
+        return part.data
+
     def _send(
         self,
         method: str,
@@ -194,10 +271,11 @@ class HttpClient:
         params: dict[str, Any] | None,
         json_body: Any,
         headers: dict[str, str],
+        part: _ByteRange | None = None,
     ) -> Response:
         """Send a request and follow up to ``MAX_REDIRECTS`` redirects."""
         for _ in range(MAX_REDIRECTS + 1):
-            resp = self._send_once(method, url, params, json_body, headers)
+            resp = self._send_once(method, url, params, json_body, headers, part)
             code = resp.status_code
             if not 300 <= code < 400:
                 return resp
@@ -227,6 +305,7 @@ class HttpClient:
         params: dict[str, Any] | None,
         json_body: Any,
         headers: dict[str, str],
+        part: _ByteRange | None,
     ) -> Response:
         parts = urlsplit(url)
         secret_names = [*headers, *(params or {})]
@@ -259,7 +338,14 @@ class HttpClient:
                     json=json_body,
                     headers=hdrs,
                     timeout=self.timeout_s,
+                    stream=part is not None,
                 )
+                if part is not None:
+                    try:
+                        if resp.status_code < 300:
+                            part.read(resp)
+                    finally:
+                        resp.close()
             except (requests.RequestException, OSError) as exc:
                 # RequestException covers timeouts, connection errors and
                 # broken or badly encoded downloads. OSError covers the
@@ -280,6 +366,8 @@ class HttpClient:
                     delay = retry_after
                 continue
             if code >= 400:
+                if part is not None:
+                    raise ArchiveAPIError(f"byte range request answered HTTP {code}")
                 raise ArchiveAPIError(f"{url} answered HTTP {code}: {resp.text[:200]}")
             asked_range = any(k.lower() == "range" for k in headers)
             if code < 300 and code != 200 and not (code == 206 and asked_range):
@@ -354,9 +442,13 @@ class ArchiveAdapter(ABC):
 
     # How the archive writes exposure times. ``exposure()`` copies these into
     # every Exposure, so the declaration and the data always agree.
-    time_scale: ClassVar[Literal["UTC", "TAI", "TT"]]
+    time_scale: ClassVar[Literal["UTC", "TAI", "TT", "TDB"]]
     time_convention: ClassVar[Literal["START", "MID"]]
-    time_format: ClassVar[Literal["isot", "mjd"]] = "isot"
+    time_format: ClassVar[Literal["isot", "mjd", "jd"]] = "isot"
+    # For time_format "jd": the Julian date at which the archive's times are
+    # zero (the FITS JDREF). A per-exposure light-time correction, if the
+    # archive added one, is passed to exposure() as light_time_s.
+    time_zero_jd: ClassVar[float] = 0.0
 
     rate_limit_per_s: ClassVar[float] = 1.0
     # Seconds to wait for one answer. Set it longer for a slow archive.
@@ -368,6 +460,8 @@ class ArchiveAdapter(ABC):
     max_region_deg: ClassVar[float] = 3.0
     max_exptime_s: ClassVar[float] = 3600.0
 
+    # A search index may confirm a match yet be incomplete for some releases.
+    can_reject: ClassVar[bool] = True
     # Extra time allowed on each side of the planned window in step 5.
     window_slack_s: ClassVar[float] = 0.0
 
@@ -489,8 +583,10 @@ class ArchiveAdapter(ABC):
     def _check_route(self, e: Exposure) -> None:
         """Refuse an Exposure whose records do not fit the adapter's route."""
         kind = "point" if self.route != "exposure_search" else "area"
+        # An exposure search may hold an exposure whose coverage is unknown.
+        kinds = {kind, "unknown"} if kind == "area" else {kind}
         wants_detection = self.route == "detection_id"
-        if e.coverage.kind != kind or (e.detection is not None) != wants_detection:
+        if e.coverage.kind not in kinds or (e.detection is not None) != wants_detection:
             raise ArchiveAPIError(
                 f"{self.name}: a {self.route} answer needs {kind} coverage"
                 f" {'and' if wants_detection else 'and no'} detection"
@@ -510,6 +606,11 @@ class ArchiveAdapter(ABC):
         """Coverage for a position lookup or a detection: one confirmed position."""
         return Coverage(kind="point", position=(ra_deg, dec_deg), level=level)
 
+    @staticmethod
+    def unknown(level: Literal["field", "detector"] = "field") -> Coverage:
+        """Coverage for an exposure that the archive holds but cannot place (rule 18)."""
+        return Coverage(kind="unknown", level=level)
+
     def exposure(self, **fields: Any) -> Exposure:
         """Build an Exposure with this adapter's name and time conventions."""
         return Exposure(
@@ -517,8 +618,32 @@ class ArchiveAdapter(ABC):
             time_scale=self.time_scale,
             time_convention=self.time_convention,
             time_format=self.time_format,
+            time_zero_jd=self.time_zero_jd,
             **fields,
         )
+
+    def check_start(
+        self, exposure: Exposure, stated_utc: str, fmt: str, tolerance_s: float
+    ) -> None:
+        """Check an exposure's start against a UTC time the archive states elsewhere.
+
+        For example, a file name that contains the start time. A server that
+        returns the wrong file can then be caught. Raise ArchiveAPIError if
+        the start, after the core's own conversion, differs by more than
+        ``tolerance_s``, or if either time cannot be read.
+        """
+        try:
+            stated = parse_utc_formatted(stated_utc, fmt)
+            (start,) = start_utc_mjd([exposure])
+        except ValueError as exc:
+            raise ArchiveAPIError(
+                f"{self.name}: cannot compare the start of {exposure.exposure_id}"
+            ) from exc
+        if not abs(start - stated) * 86400.0 <= tolerance_s:
+            raise ArchiveAPIError(
+                f"{self.name}: {exposure.exposure_id} starts more than"
+                f" {tolerance_s} s from the time the archive states ({stated_utc})"
+            )
 
     @staticmethod
     def utc_isot(mjd_utc: float) -> str:

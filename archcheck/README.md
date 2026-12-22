@@ -6,6 +6,9 @@ against the official archive for their observatory code (obscode).
 **Status: first pass (0.1.0.dev0), Part A only. Every registered archive is
 `testing`, so no observation is checked yet.**
 
+For TESS, see the [research report](docs/tess-research.md), [validation plan](docs/tess-plan.md),
+[working examples](docs/tess-usage.md), the [independent review](docs/tess-review.md) and the [validation record](docs/tess-validation.md). The C57 trial can only confirm a match, except that it rejects a positively identified wrong time (rule 17).
+
 ## What archcheck checks
 
 For each reported observation, archcheck asks three questions.
@@ -86,7 +89,10 @@ flowchart TD
     style M stroke-dasharray: 5 5
 ```
 
-The dashed box is the MPC's own processing, not this package.
+The dashed box is the MPC's own processing. For an archive with
+`can_reject=False`, both rejection paths give UNVERIFIED / INCONCLUSIVE,
+except for a positively identified wrong time, which is still rejected
+(rule 17).
 
 ## Decisions
 
@@ -97,6 +103,8 @@ The dashed box is the MPC's own processing, not this package.
 | REJECT | TIME_MISMATCH | An exposure covers the position and was open at the reported time, but not at mid-time. For a detection source: the detection matches, but its mid-time does not |
 | REJECT | NO_EXPOSURE | The official archive answered and has no covering exposure at that time |
 | REJECT | NO_DETECTION | A detection source answered, but has no usable detection with the quoted ID at the reported position (not found, withdrawn, or too far away; the hint says which) |
+| REJECT | SUPERSEDED_TIME | The reported time matches an earlier data release whose times the archive has since corrected. The hint (and `corrected_mid_utc`) give the correct time. See rule 17 |
+| UNVERIFIED | INCONCLUSIVE | A search that can only confirm a match gave no confirmation, and found no positive evidence of a wrong time (rule 17); or the reported time falls within an image whose coverage is unknown (rule 18) |
 | UNVERIFIED | SOURCE_DOWN, API_ERROR, CREDENTIAL_FAILED | The official archive could not be asked, and no fallback confirmed |
 | UNVERIFIED | INCONCLUSIVE | The official archive does not hold every telescope at the site, and did not confirm (rule 2) |
 | NOT_CHECKABLE | NO_ADAPTER | archcheck has no adapter for this obscode's archive yet. See [Contributing](#contributing). |
@@ -118,7 +126,9 @@ code that applies them is `archcheck/verdicts.py`.
 1. **Decisions.** archcheck gives only the four decisions above.
 2. **Only the official archive rejects.** The official (authoritative)
    archive is the primary archive that holds the data. If it answers and has
-   no matching exposure, the result is REJECT. There is no allowance for
+   no matching exposure, the result is REJECT unless the adapter can
+   only confirm matches. The TESS index can miss releases, so that
+   trial gives UNVERIFIED in this case. There is no allowance for
    ingest lag (the delay before new data appear in the archive). A REJECT
    needs an answer that is complete, has only usable rows, and gives exact
    times. Any doubt about the answer gives UNVERIFIED instead (rule 3).
@@ -153,12 +163,12 @@ code that applies them is `archcheck/verdicts.py`.
    second, is refused. In an archive's answer it gives UNVERIFIED.
 7. **Edge margin.** A position within 10 arcsec of a footprint edge counts as
    covered (`Settings.edge_margin_deg`). The query region is padded by the
-   same margin, so the archive also returns such exposures. Footprints that
-   cannot be used (for example with crossing edges, two corners less than 1
-   arcsec apart, or wider than 10 degrees) are refused, which gives
-   UNVERIFIED. Each result records `coverage_level`: `field` if the footprint
-   is the whole field of view (so a position in a gap between CCDs counts as
-   covered), or `detector` if it is one CCD.
+   same margin, so the archive also returns such exposures. Polygon
+   footprints that cannot be used (for example with crossing edges, two
+   corners less than 1 arcsec apart, or wider than 10 degrees) are refused,
+   which gives UNVERIFIED. Each result records `coverage_level`: `field` if
+   the footprint is the whole field of view (so a position in a gap between
+   CCDs counts as covered), or `detector` if it is one CCD.
 8. **Few, bounded queries.** Observations are grouped by obscode, night and
    field. Each query is bounded by time, sky region and a row limit. The
    padded time window fits within the adapter's `max_window_days`. A
@@ -199,6 +209,96 @@ code that applies them is `archcheck/verdicts.py`.
     tolerance is **temporarily 0.3 s instead of 0.1 s**, because Rubin's own
     submissions seem to use a shutter-corrected time that differs by up to
     about 0.24 s. `TODO.md` says what this costs and when to undo it.
+17. **A wrong time is rejected, with the correct time in the message.**
+    (Decided 13 December 2026.) The MPC does not correct submissions. If
+    the reported time is wrong, the observation is rejected, and the hint
+    tells the submitter the correct time when the evidence shows it. The
+    submitter can then send a corrected observation. Three cases are
+    *positive evidence* of a wrong time: the reported time matches a known
+    wrong point of a real image that covers the position.
+
+    1. *Start or end instead of mid-time* (START_TIME, END_TIME).
+    2. *A time-scale mistake* (TIME_MISMATCH, with a hint naming TAI or TT):
+       the reported time is the image mid-time shifted by TAI − UTC or
+       TT − UTC, and lies inside the image.
+    3. *A superseded data release* (SUPERSEDED_TIME): the reported time
+       matches the mid-time of the image in an earlier data release, whose
+       times the archive has since corrected.
+
+    The hint gives the correct mid-time: of the image itself in cases 1 and
+    2, and of the same image in the archive's current release in case 3.
+
+    *Sources that can only confirm.* An archive index marked
+    `can_reject=False` (such as TESScut, for C57) can miss exposures or
+    releases, so not finding a match is only UNVERIFIED / INCONCLUSIVE. But
+    it still rejects positive evidence of a wrong time, because a missed
+    exposure cannot make such a time right: the time lies inside, or at the
+    edge of, an image that was found, and one detector cannot take two
+    images at once. A time-scale offset that falls *outside* the image found
+    is not rejected by such a source, since a missed image could hold that
+    time; the hint still names the likely mistake.
+
+    *Superseded releases: why this case exists.* archcheck checks a report
+    against the archive because we assume the archive is right. Sometimes
+    an archive finds that it was wrong, and reprocesses its data. A report
+    measured from the old release then agrees with the old, wrong time.
+    The example that led to this rule is TESS (C57). NASA found that TESS
+    times in Sectors 1-19 were first released about 2 s too late (an
+    off-by-one error in ground software, and in Sectors 1-6 a drift in the
+    clock model), and corrected them in reprocessed releases (TESS Data
+    Release Notes 27, 30 and 42). Reports of (3176) Paolicchi made in 2018
+    match the first release to about 1 ms, and are about 2 s later than the
+    corrected time. `docs/tess-review.md`, section 2.2, gives the evidence.
+
+    *How superseded images are used.* The current release is the
+    reference, and only a match with it gives PASS. An adapter may also
+    return images from a superseded release, marked `superseded`, with
+    `superseded_by` naming the same image in the current release. They are
+    used only to explain a report that the current release does not pass,
+    and a fallback cannot confirm with them.
+
+    *Why not PASS.* The reported time is wrong by the archive's own
+    account.
+
+    *Why not a wider time tolerance.* It would pass the wrong time without
+    saying so, and it would pass other errors of the same size.
+
+    *Why not "reject" without saying more.* The submitter used the time the
+    archive published, so the message names the release and gives the
+    corrected time. The correction is not one fixed number (for TESS it
+    depends on camera and CCD, and changed within Sector 1), so it comes
+    from the current release of the same image.
+
+    *Limits.* A superseded image is found only if the archive still serves
+    it and the adapter reads it (for TESS: the `s00NN_original` directories,
+    for Sectors 1-6 and 8-19). Otherwise the result is what the current
+    release alone gives. The current release is trusted as the correct
+    time; for TESS, NASA states an accuracy of ±50 ms. A wrong time that is
+    within the time tolerance of the current mid-time still passes (for
+    TESS, possibly some 0.5-1 s errors in cameras 2 and 4; see MPC Jira
+    MPC-3915).
+18. **An image whose coverage is unknown never decides.** (Agreed 13
+    December 2026.) Sometimes the archive holds an image but its header
+    does not say where it points: for TESS, some images next to a data gap
+    have no sky WCS (validation A2, `docs/tess-validation.md`). The adapter
+    returns such an image with coverage `unknown`, and the result's
+    `answers.coverage` is empty (no answer). It is not an error of
+    the archive, so it does not stop the check of other images.
+
+    - It never confirms a position, and never shows that a position is
+      not covered.
+    - If the reported time falls within it (mid-time, start, end or in
+      between) and nothing else gives PASS, the result is UNVERIFIED /
+      INCONCLUSIVE, and the hint names the image. Before, an observation
+      at that time could be rejected as NO_EXPOSURE by a source that can
+      reject.
+    - Positive evidence of a wrong time (rule 17) from an image that does
+      cover the position is still rejected. Detectors do not overlap, so
+      another image at the same time cannot hold the position.
+    - Otherwise the image is ignored.
+
+    A header that gives a sky WCS which is incomplete or invalid is still
+    an archive error (API_ERROR): it may point somewhere wrong.
 
 ## Which archive is asked
 
@@ -236,6 +336,7 @@ and its cassette README say how the service behaves):
 | W84 (DECam) | Data Lab NSC DR2 image table (not its detection catalogue), through TAP (`datalab_nsc`) | fallback 1 | each CCD's four corners | testing |
 | W84 (DECam) | CADC SSOIS (`cadc_ssois`) | fallback 2 | none: SSOIS tests containment itself | testing |
 | T14 (CFHT MegaCam) | CADC TAP, CAOM tables (`cadc_cfht`) | authoritative | mosaic outline polygon | testing |
+| C57 (TESS) | MAST calibrated SPOC FFIs (`mast_tess`) | authoritative, confirmation only | image WCS and active pixels | testing |
 | X05 (Rubin LSSTCam) | Rubin PPDB, `ppdb.DiaSource` by `obsSubID` (`rubin_ppdb`; needs a Rubin token) | authoritative detection source | the detection's own position | testing |
 
 Every source stays `testing` until there is a reviewed validation record and
@@ -379,7 +480,7 @@ check the obscodes again before you register an adapter):
 | SkyMapper (Q55) | SkyMapper DR4 | MAST DR4 mirror; ADAM | |
 | ESO: VST/OmegaCAM, VISTA (309) | ESO TAP | | |
 | WISE/NEOWISE (C51) | IRSA | | static final release |
-| MAST: HST, JWST, TESS (250, 274, C57) | MAST CAOM/ObsCore TAP | | |
+| MAST: HST, JWST (250, 274) | MAST CAOM/ObsCore TAP | | |
 | Gaia DR4 (258) | `sso_observation` table | | a table lookup, not an exposure search |
 
 For some surveys we found no public archive of single exposures: LS4, GOTO,

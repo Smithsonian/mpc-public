@@ -106,7 +106,11 @@ def test_parse_utc_accepts_mjd_iso_and_ades_z():
 def test_mjd_native_format_gives_the_same_times_as_iso():
     iso = exposure_times(exp("2013-01-17T13:10:04.224"))
     mjd = Exposure(
-        **{**exp("x").model_dump(), "time_native": "56309.54866", "time_format": "mjd"}
+        **{
+            **exp("2024-01-01T00:00:00").model_dump(),
+            "time_native": "56309.54866",
+            "time_format": "mjd",
+        }
     )
     got = exposure_times(mjd)
     assert got.start_tai_mjd == pytest.approx(iso.start_tai_mjd, abs=1e-8)
@@ -122,3 +126,45 @@ def test_mjd_native_in_tai_is_converted_to_utc():
         }
     )
     assert exposure_times(e).start_utc.startswith("2025-07-10T23:59:23")  # TAI - 37 s
+
+
+def _jd_exposure(**fields):
+    base = {
+        "archive": "a",
+        "exposure_id": "x",
+        "time_native": "3274.5",
+        "time_format": "jd",
+        "time_zero_jd": 2457000.0,
+        "time_scale": "UTC",
+        "time_convention": "MID",
+        "exptime_s": 0.0,
+        "coverage": Coverage(kind="area", footprint=FP),
+    }
+    return Exposure(**(base | fields))
+
+
+def test_jd_format_counts_from_its_zero_point():
+    (t,) = exposure_times_many([_jd_exposure()])
+    # JD 2460274.5 is MJD 60274.0, 2023-11-26 00:00 UTC.
+    assert t.mid_utc == "2023-11-26T00:00:00.000"
+
+
+def test_light_time_is_removed_from_any_format():
+    plain, corrected = exposure_times_many(
+        [_jd_exposure(), _jd_exposure(light_time_s=452.5)]
+    )
+    shift = (parse_utc(plain.mid_utc) - parse_utc(corrected.mid_utc)) * 86400
+    assert shift == pytest.approx(452.5, abs=1e-3)
+    iso = exp("2024-01-01T00:00:00").model_copy(update={"light_time_s": -60.0})
+    (before,), (after,) = (
+        exposure_times_many([exp("2024-01-01T00:00:00")]),
+        exposure_times_many([iso]),
+    )
+    assert (parse_utc(after.mid_utc) - parse_utc(before.mid_utc)) * 86400 == (
+        pytest.approx(60.0, abs=1e-3)
+    )
+
+
+def test_zero_point_needs_the_jd_format():
+    with pytest.raises(ValueError):
+        _jd_exposure(time_format="mjd", time_native="60274.0")
