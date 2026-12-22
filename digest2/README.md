@@ -254,7 +254,7 @@ cat sample.obs | ./digest2 -
 Run `./digest2 sample.obs` to verify the build. Expected output (small differences may occur):
 ```
 Desig.    RMS Int NEO N22 N18 Other Possibilities
-K16S99K  0.73   0   2   1   0 (MC 2) (MB1 93) (MB2 3) (JFC <1)
+K16S99K  0.73   2   2   1   0 (MC 1) (MB1 97) (MB2 1) (MB3 <1) (JFC <1)
 ```
 
 Notes:

@@ -191,13 +191,15 @@ void cross3(double result[3], double a[3], double b[3]) {
 /*
  * lst
  * 
- * local sidereal time 
+ * local sidereal time, in radians
+ *
+ * Args: j0: MJD, UT. longitude: in circles.
  */
 double lst(double j0, double longitude) {
     double t = (j0 - 15019.5) / 36525.;
     double th = (6.6460656 + (2400.051262 + 0.00002581 * t) * t) / 24.;
-    double ut = fmod(1., j0 - .5);
-    return fmod(th + ut + longitude, TWO_PI);
+    double turns = th + (j0 - floor(j0)) + longitude;
+    return (turns - floor(turns)) * TWO_PI;
 }
 
 /*
