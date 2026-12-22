@@ -170,6 +170,23 @@ Development credentials:
 - [ ] Replace the personal Rubin token used in development with an MPC
       service token before it expires (in March 2027).
 
+Hubble (250), `mast_hst` (2026-12-22):
+
+- [ ] Compare `t_min` and `t_exptime` with `EXPSTART`, `EXPEND` and
+      `EXPTIME` on a sample of exposures across years and both instruments
+      (ACS/WFC and WFC3/UVIS), including CR-split and interrupted exposures,
+      where `EXPEND - EXPSTART` can differ from `EXPTIME` by more than 1 s.
+      So far only 4 exposures from one visit have been checked.
+- [ ] Before 250 may reject: count HST `calib_level = 2` rows in
+      `ivoa.obscore` with NULL `s_ra` or `s_dec` (ACS/WFC, WFC3/UVIS),
+      because the query would miss them without any error.
+- [ ] Before 250 may reject: MAST gives only one polygon for each WFC3/UVIS
+      exposure, even for a full frame with two CCDs (seen in every one of 858
+      exposures sampled, 2016 to 2023; in `idj554c5q` it is the CCD with
+      `CCDCHIP = 2`). A position on the other CCD is then not covered, and
+      would get NO_EXPOSURE. Find out from MAST whether this is intended, or
+      add the second CCD from another source.
+
 ## 3. Questions for outside groups
 
 Rubin (draft reply to Mario Jurić, kept outside the repository; not yet sent):
@@ -258,6 +275,10 @@ NOIRLab Astro Data Archive and Data Lab:
       its own data before the archive has them gets REJECT / NO_EXPOSURE. One
       option: for recent observations, treat NO_EXPOSURE as "check again
       later". archcheck keeps no cache, so a later check asks again.
+- [ ] Decide which mid-time Hubble (250) submitters should report:
+      EXPSTART + EXPTIME/2 (what archcheck computes from ObsCore) or
+      (EXPSTART + EXPEND)/2 (about 0.5 s later). The margin inside the 1 s
+      default tolerance is only about 0.47 s.
 - [ ] Return the X05 time tolerance to 0.1 s (`README.md` rule 16) once MPC
       processing handles Rubin's own submissions separately.
 - [ ] Decide whether exposures still in their proprietary period count as
@@ -317,6 +338,10 @@ NOIRLab Astro Data Archive and Data Lab:
       - Agree request rates with each archive before heavy use.
 
 ## 6. Later work
+
+- [ ] Cover the other Hubble imagers that historical 250 reports use: WFPC2
+      (1993-2009), WFC3/IR and ACS/HRC. Only when every imager is covered can
+      covers_all_telescopes become true, and 250 reject.
 
 - [ ] A local copy of CADC's CFHT index, so that checks seldom need CADC's
       database. CADC is CFHT's only public archive and has no mirror; its

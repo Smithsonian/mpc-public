@@ -35,7 +35,7 @@
 #   docs_url       = "https://..."
 #   contact        = "..."
 
-registry_version = "2026-12-14.2"
+registry_version = "2026-12-22.1"
 
 [[source]]
 obscode            = "W84"
@@ -137,9 +137,9 @@ coverage_end       = "open"
 docs_url           = "https://sdm-schemas.lsst.io/apdb.html"
 contact            = "https://community.lsst.org/"
 
-# 250 (Hubble Space Telescope). PROTOTYPE from HSTCheck, not reviewed by the
-# MPC. MAST is Hubble's official archive. The adapter covers ACS/WFC and
-# WFC3/UVIS only, so observations with other instruments are not confirmed.
+# 250 (Hubble Space Telescope). MAST is Hubble's official archive. The
+# adapter covers ACS/WFC and WFC3/UVIS only, so observations with other
+# instruments are not confirmed.
 [[source]]
 obscode            = "250"
 adapter            = "mast_hst"
