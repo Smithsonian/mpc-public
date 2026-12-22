@@ -237,6 +237,7 @@ and its cassette README say how the service behaves):
 | W84 (DECam) | CADC SSOIS (`cadc_ssois`) | fallback 2 | none: SSOIS tests containment itself | testing |
 | T14 (CFHT MegaCam) | CADC TAP, CAOM tables (`cadc_cfht`) | authoritative | mosaic outline polygon | testing |
 | X05 (Rubin LSSTCam) | Rubin PPDB, `ppdb.DiaSource` by `obsSubID` (`rubin_ppdb`; needs a Rubin token) | authoritative detection source | the detection's own position | testing |
+| X05 (Rubin LSSTCam, DP2 only) | Rubin Data Preview 2, `dp2.VisitDetector` (`rubin_dp2`; needs a Rubin token) | authoritative | each detector's four corners | testing; on hold |
 
 Every source stays `testing` until there is a reviewed validation record and
 a period in shadow mode (see `TODO.md`). T14 is CFHT alone, so CADC can
@@ -257,6 +258,11 @@ X05 waits until the MPC has a Rubin service token and has told Rubin
 submitters that X05 observations must carry an `obsSubID`. Only
 `LSST-AP-DS-` IDs can be looked up. Real PPDB rows are restricted, so their
 tests read a private folder outside the repository.
+
+The DP2 adapter is on hold, and may not be needed at all. DP2 holds only some
+LSSTCam visits, so only data marked as coming from DP2 can be checked against
+it. Its entry takes only `obsSubID`s that start `LSST-pDP2-DS-`. This is a
+placeholder until Rubin confirms what such IDs mean.
 
 ## Use
 
