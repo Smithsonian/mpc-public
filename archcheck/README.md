@@ -11,6 +11,11 @@ For TESS, see the [research report](docs/tess-research.md), [validation plan](do
 A separate experimental [single-image measurement](docs/tess-usage.md#measure-a-single-point-source)
 returns fit diagnostics for review. It has no effect on decisions.
 
+For Hubble (250), see the [image-check plan](docs/hst-image-plan.md). An
+experimental trail measurement (`archcheck.imaging.measure_flc`) reads a
+stamp from one `_flc` file at MAST and reports the best-fitting trail. It
+also has no effect on decisions.
+
 ## What archcheck checks
 
 For each reported observation, archcheck asks four questions.

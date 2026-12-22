@@ -137,6 +137,20 @@ PSF. The best PSF width is reported for people to read. HSTCheck's
 experience (width limits about 1.8 to 2.0 pixels FWHM) is a starting point
 for the validation study, not a threshold.
 
+**First test (21 December 2026).** On ACS/WFC exposure `jfcpaoatq`
+(F814W, 91 s), at the JPL Horizons position of (79184) 1993 KO3 seen from
+Hubble, the prototype found a trail 1.675 arcsec long at position angle
+73.5 degrees, with its centre 0.048 arcsec from the predicted position and
+S/N 170. Horizons gives 1.668 arcsec and 73.1 degrees. It read 18 byte
+ranges (9.3 MB) in 21 s, mostly waiting for the rate limit of one request
+per second. 98% of the trail's template sum is on pixels with DQ bit
+4096, which confirms HSTCheck's finding. 6.5% of the template's weight is
+on warm or hot pixels (bits 64 and 16), which the prototype leaves out.
+
+On simulated noise, the full search gives a best S/N of about 3.8
+(median; 101 by 101 pixels, 10-pixel search radius, lengths up to 30
+pixels). A threshold must allow for this.
+
 ## 4. Part C: absence at other times (later)
 
 Question 4 asks whether the signal is absent at the same sky position in
