@@ -80,7 +80,7 @@ CASES = [
         "mast_hst",
         "250",
         FakeResponse(200, raw_text=MAST),
-        4,
+        8,  # 4 exposures, one Exposure for each of their 2 CCD polygons
         FakeResponse(200, raw_text=text("mast_hst/tap_empty.xml")),
         FakeResponse(400, raw_text=text("mast_hst/tap_bad_column.xml")),
         FakeResponse(200, raw_text=MAST.replace('name="t_exptime"', 'name="texp"')),

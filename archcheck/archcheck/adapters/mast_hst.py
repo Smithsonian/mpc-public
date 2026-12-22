@@ -1,7 +1,6 @@
 """Adapter for Hubble ACS/WFC and WFC3/UVIS exposures at MAST (250), authoritative.
 
-PROTOTYPE. Written by Benn Johnson (HSTCheck) for the archcheck design. It is
-not part of archcheck and has not been reviewed by the MPC.
+Written by Benn Johnson (HSTCheck).
 
 Archive documentation: https://mast.stsci.edu/vo-tap/
 Endpoint used:        GET https://mast.stsci.edu/vo-tap/api/v0.1/caom/sync (TAP, ADQL, VOTable)
@@ -12,7 +11,8 @@ MAST (the Mikulski Archive for Space Telescopes) is the official archive of
 the Hubble Space Telescope. Observatory code 250 is Hubble alone, so MAST
 holds every exposure that can be reported under 250.
 
-What the live service showed (2026-12-20; see the cassette README):
+What the live service showed (2026-12-20 and 2026-12-22; see the cassette
+README):
 
 * Each calibrated exposure (``_flt`` or ``_flc`` file, calibration level 2)
   has its 9-character name as ``obs_id``, for example ``jffv42k6q``. Rows
@@ -22,14 +22,27 @@ What the live service showed (2026-12-20; see the cassette README):
 * ``t_min`` is the exposure start as an MJD. It agrees with the ``EXPSTART``
   header keyword of the ``_flc`` file to 2 ms or better. ``EXPSTART`` is UTC,
   so the adapter declares START, UTC and MJD format. ``t_exptime`` equals the
-  ``EXPTIME`` keyword, in seconds.
+  ``EXPTIME`` keyword, in seconds. The adapter checks that MAST declares
+  these units (``d`` and ``s``).
 * The same row comes back once for each file of the exposure, so the query
   uses ``SELECT DISTINCT``.
-* ``s_region`` holds one ``POLYGON`` for each CCD (2 for a full ACS/WFC or
-  WFC3/UVIS frame). The adapter returns the convex outline of all of them.
-  The outline includes the gap between the CCDs, so a position in the gap
-  counts as covered. That is a field-level check (``level = "field"``). Any
-  other kind of region is an API error.
+* ``s_region`` holds one ``POLYGON`` for each CCD. The adapter returns one
+  Exposure for each polygon, at ``level = "detector"``, so a position in the
+  gap between the CCDs is not covered. ``ccd`` is the polygon's position in
+  ``s_region`` ("1" or "2"). It is not a chip name. In one ACS/WFC exposure
+  (``jffv42k6q``) polygon 1 is the chip with ``CCDCHIP = 1`` (``SCI,2`` in
+  the ``_flc`` file) and polygon 2 is ``CCDCHIP = 2`` (``SCI,1``). Only one
+  exposure was checked, so the adapter does not rely on this.
+* For WFC3/UVIS, MAST gives ONE polygon for each exposure, even for a full
+  frame with two CCDs. In ``idj554c5q`` (2018, full frame, both CCDs in the
+  ``_flc`` file) the polygon is the chip with ``CCDCHIP = 2`` (``SCI,1``).
+  Every one of 858 WFC3/UVIS exposures sampled (2016 to 2023) had one
+  polygon. Every one of 400 ACS/WFC exposures had two. So a position on the
+  other WFC3/UVIS CCD is reported as not covered. That is safe while 250
+  cannot reject (``covers_all_telescopes = false``), but it must be solved
+  before 250 may reject (``TODO.md``, section 2).
+* A polygon may start with a frame name (``POLYGON ICRS ra1 dec1 ...``). The
+  frame name is skipped.
 * The service refuses ``INTERSECTS`` ("Unsupported ADQL feature"). So the
   query selects on the field centre (``s_ra``, ``s_dec``) inside a box. The box
   is the region made larger by ``FIELD_REACH_DEG``, which is more than the
@@ -39,10 +52,10 @@ What the live service showed (2026-12-20; see the cassette README):
 * MAST ends every answer to a query without ``TOP`` with a second
   ``QUERY_STATUS`` of ``OVERFLOW``, even an answer with no rows. With ``TOP``
   in the query, it says ``OVERFLOW`` only when its own limit of 100,000 rows
-  is reached. So the query asks for ``TOP max_rows_per_query`` rows, and the
-  row limit is also sent as ``MAXREC``. A cut at ``TOP`` is not reported by
-  MAST, but the base class raises ``ResultTruncated`` when the answer has
-  ``max_rows_per_query`` rows.
+  is reached. A cut at ``TOP`` is not reported by MAST. So the query asks for
+  ``TOP`` half of ``max_rows_per_query`` rows (each exposure can become two
+  Exposures, one per CCD), sends the same value as ``MAXREC``, and raises
+  ``ResultTruncated`` itself when the answer reaches it.
 * Hubble exposures last up to about 3000 s, so ``max_exptime_s`` is 3600 s.
 """
 
@@ -56,6 +69,7 @@ from archcheck.adapters.base import (
     ArchiveAPIError,
     Exposure,
     Footprint,
+    ResultTruncated,
     SkyRegion,
     TimeWindow,
     corners_to_footprint,
@@ -75,9 +89,14 @@ COLUMNS = (
 )
 INSTRUMENTS = ("ACS/WFC", "WFC3/UVIS")
 # The farthest corner of an ACS/WFC frame is about 0.04 degrees from its
-# centre (WFC3/UVIS: about 0.032). 0.1 degrees leaves room for subarrays
-# whose centre is not the frame centre.
+# centre (WFC3/UVIS: about 0.032). A subarray is smaller, and its s_ra and
+# s_dec are the subarray's own centre, so it is inside these distances too.
+# 0.1 degrees leaves a wide margin.
 FIELD_REACH_DEG = 0.1
+# Units that MAST declares for the time columns (checked live, 2026-12-20).
+UNITS = {"t_min": "d", "t_exptime": "s"}
+# At most this many polygons (CCDs) in one s_region.
+MAX_POLYGONS = 2
 
 
 class MastHstAdapter(ArchiveAdapter):
@@ -94,6 +113,15 @@ class MastHstAdapter(ArchiveAdapter):
     max_exptime_s: ClassVar[float] = 3600.0
     allowed_hosts: ClassVar[frozenset[str]] = frozenset({"mast.stsci.edu"})
 
+    @property
+    def top(self) -> int:
+        """The row limit sent to MAST.
+
+        It is half the base class's limit, so that two CCD rows per exposure
+        can never reach it.
+        """
+        return self.max_rows_per_query // 2
+
     def build_query(self, window: TimeWindow, region: SkyRegion) -> str:
         """Return the ADQL for one bounded search (public so tests can check the bounds)."""
         box = radec_box(region, FIELD_REACH_DEG)
@@ -107,7 +135,7 @@ class MastHstAdapter(ArchiveAdapter):
             *box.adql("s_ra", "s_dec"),
         ]
         return (
-            f"SELECT DISTINCT TOP {self.max_rows_per_query} "
+            f"SELECT DISTINCT TOP {self.top} "
             + ", ".join(COLUMNS)
             + " FROM ivoa.obscore WHERE "
             + " AND ".join(where)
@@ -116,14 +144,26 @@ class MastHstAdapter(ArchiveAdapter):
     def _query(
         self, obscode: str, window: TimeWindow, region: SkyRegion
     ) -> list[dict[str, Any]]:
-        return tap_query(
+        rows = tap_query(
             self.http,
             TAP_URL,
             self.build_query(window, region),
             columns=COLUMNS,
-            max_rows=self.max_rows_per_query,
+            max_rows=self.top,
             service="MAST TAP",
+            units=UNITS,
         )
+        if len(rows) >= self.top:
+            # MAST does not report a cut at TOP, so count the rows here,
+            # before they become one row per CCD.
+            raise ResultTruncated(f"{len(rows)} rows reached the limit of {self.top}")
+        return [
+            {**row, "ccd": str(n), "polygon": polygon}
+            for row in rows
+            for n, polygon in enumerate(
+                split_polygons(str(row["obs_id"]), row["s_region"] or ""), start=1
+            )
+        ]
 
     def _exposure(
         self, row: dict[str, Any], obscode: str, region: SkyRegion
@@ -139,17 +179,24 @@ class MastHstAdapter(ArchiveAdapter):
             raise ArchiveAPIError(
                 f"MAST row {obs_id} has a missing or bad time"
             ) from exc
-        if not math.isfinite(start) or not 0.0 <= exptime <= self.max_exptime_s:
+        if not math.isfinite(start):
+            raise ArchiveAPIError(
+                f"MAST row {obs_id}: start time is not a finite number"
+            )
+        if not 0.0 < exptime <= self.max_exptime_s:
             # A longer exposure would fall outside the planned window.
             raise ArchiveAPIError(
                 f"MAST row {obs_id} has exposure time {exptime} s, outside"
-                f" 0 to {self.max_exptime_s} s"
+                f" 0 (not included) to {self.max_exptime_s} s"
             )
         return self.exposure(
             exposure_id=obs_id,
+            ccd=row["ccd"],
             time_native=repr(start),  # the MJD as a float, unconverted
             exptime_s=exptime,
-            coverage=self.area(_outline(obs_id, row["s_region"] or "")),
+            coverage=self.area(
+                polygon_footprint(obs_id, row["polygon"]), level="detector"
+            ),
             extra={
                 "instrument": row["instrument_name"],
                 "target_name": row["target_name"],
@@ -158,66 +205,55 @@ class MastHstAdapter(ArchiveAdapter):
         )
 
 
-def _outline(obs_id: str, text: str) -> Footprint:
-    """The convex outline of every POLYGON in an ``s_region`` string."""
-    parts = text.split()
-    if not parts:
-        raise ArchiveAPIError(f"MAST row {obs_id} has no region")
-    corners: list[tuple[float, float]] = []
-    numbers: list[float] = []
-    for word in [*parts, "POLYGON"]:  # the extra word ends the last polygon
+def split_polygons(obs_id: str, text: str) -> list[str]:
+    """Split an ``s_region`` string into its ``POLYGON`` parts.
+
+    A row with no polygon, more than ``MAX_POLYGONS`` polygons, or text before
+    the first polygon raises ArchiveAPIError.
+    """
+    words = text.split()
+    if not words or words[0].upper() != "POLYGON":
+        raise ArchiveAPIError(
+            f"MAST row {obs_id} has no polygon in its region: {text[:80]!r}"
+        )
+    parts: list[list[str]] = []
+    for word in words:
         if word.upper() == "POLYGON":
-            if len(numbers) % 2:
-                raise ArchiveAPIError(f"MAST row {obs_id} has an odd number of values")
-            corners += list(zip(numbers[0::2], numbers[1::2], strict=True))
-            numbers = []
-            continue
-        try:
-            numbers.append(float(word))
-        except ValueError as exc:
-            raise ArchiveAPIError(
-                f"MAST row {obs_id} has an unreadable region: {text[:80]!r}"
-            ) from exc
-    if parts[0].upper() != "POLYGON" or len(corners) < 3:
+            parts.append([word])
+        else:
+            parts[-1].append(word)
+    if len(parts) > MAX_POLYGONS:
+        raise ArchiveAPIError(
+            f"MAST row {obs_id} has {len(parts)} polygons; at most"
+            f" {MAX_POLYGONS} (one per CCD) are expected"
+        )
+    return [" ".join(p) for p in parts]
+
+
+def polygon_footprint(obs_id: str, text: str) -> Footprint:
+    """Turn one ``POLYGON [frame] ra1 dec1 ra2 dec2 ...`` into a footprint.
+
+    A frame name after ``POLYGON`` (for example ``ICRS``) is skipped. An odd
+    number of values, a value that is not a number, or fewer than 3 corners
+    raises ArchiveAPIError.
+    """
+    values = text.split()[1:]
+    if values and values[0].isalpha():  # the frame, for example ICRS
+        values = values[1:]
+    if len(values) % 2:
+        raise ArchiveAPIError(f"MAST row {obs_id} has an odd number of values")
+    try:
+        numbers = [float(v) for v in values]
+    except ValueError as exc:
         raise ArchiveAPIError(
             f"MAST row {obs_id} has an unreadable region: {text[:80]!r}"
-        )
-    if not all(math.isfinite(v) for c in corners for v in c):
+        ) from exc
+    if not all(math.isfinite(v) for v in numbers):
         raise ArchiveAPIError(
             f"MAST row {obs_id} has a region value that is not a number"
         )
-    hull = _convex_hull(corners)
-    return corners_to_footprint([v for c in hull for v in c])
-
-
-def _convex_hull(corners: list[tuple[float, float]]) -> list[tuple[float, float]]:
-    """Convex hull (Andrew's monotone chain) of points on a small patch of sky.
-
-    RA is taken relative to the first corner, so a field that crosses RA 0/360
-    stays in one piece, and scaled by cos(Dec), so the patch is close to flat.
-    """
-    ra0 = corners[0][0]
-    cos_dec = math.cos(math.radians(sum(d for _, d in corners) / len(corners)))
-    flat = sorted(
-        {(((ra - ra0 + 180.0) % 360.0 - 180.0) * cos_dec, dec) for ra, dec in corners}
-    )
-
-    def cross(
-        o: tuple[float, float], a: tuple[float, float], b: tuple[float, float]
-    ) -> float:
-        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
-
-    lower: list[tuple[float, float]] = []
-    upper: list[tuple[float, float]] = []
-    for p in flat:
-        while len(lower) >= 2 and cross(lower[-2], lower[-1], p) <= 0:
-            lower.pop()
-        lower.append(p)
-    for p in reversed(flat):
-        while len(upper) >= 2 and cross(upper[-2], upper[-1], p) <= 0:
-            upper.pop()
-        upper.append(p)
-    hull = lower[:-1] + upper[:-1]
-    if len(hull) < 3:
-        raise ArchiveAPIError("a region with no area")
-    return [(x / cos_dec + ra0, dec) for x, dec in hull]
+    if len({(a, b) for a, b in zip(numbers[0::2], numbers[1::2], strict=True)}) < 3:
+        raise ArchiveAPIError(
+            f"MAST row {obs_id} has a polygon with fewer than 3 corners"
+        )
+    return corners_to_footprint(numbers)

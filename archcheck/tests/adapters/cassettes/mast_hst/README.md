@@ -15,6 +15,10 @@ invented.
   `TOP`. It has the same four rows, and it ends with
   `QUERY_STATUS = OVERFLOW`.
 - `tap_bad_column.xml`: the HTTP 400 body for a query naming a missing column.
+- `tap_idj554_28.692_-0.153.xml` (recorded 2026-12-22): WFC3/UVIS exposures
+  starting in a window round 2018-02-05 09:14 UTC at RA 28.6918, Dec -0.1530.
+  Five rows (`idj554bzq`, `idj554c1q`, `idj554c3q`, `idj554c5q`,
+  `idj554c7q`), each with ONE polygon in `s_region`.
 
 What the live service showed (2026-12-20):
 
@@ -49,3 +53,18 @@ An open question: `EXPEND - EXPSTART` is 376.06 s, about 1.06 s longer than
 times. archcheck uses the second. Both pass with the 1.0 s default
 tolerance, but a tighter tolerance for 250 would need a decision on which
 mid-time is right.
+
+Checked on 2026-12-22, for one footprint per CCD:
+
+- ACS/WFC `jffv42k6q`: `s_region` has two polygons. Polygon 1 has the same
+  centre as `SCI,2` of the `_flc` file (`CCDCHIP = 1`), and polygon 2 as
+  `SCI,1` (`CCDCHIP = 2`). Only this exposure was checked, so the adapter
+  uses the polygon's position as `ccd`, not a chip name.
+- WFC3/UVIS `idj554c5q`: a full frame, with `SCI,1` (`CCDCHIP = 2`) and
+  `SCI,2` (`CCDCHIP = 1`) in the `_flc` file. `s_region` has one polygon,
+  with the same centre as `SCI,1`. The other CCD has no polygon.
+- In samples of the adapter's query without the position condition, every
+  one of 400 ACS/WFC exposures had two polygons, and every one of 858
+  WFC3/UVIS exposures (2016 to 2023) had one. Only the Hubble Advanced
+  Products (`hst_` rows, which the query leaves out) had two polygons for
+  WFC3/UVIS.
