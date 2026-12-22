@@ -376,6 +376,13 @@ NOIRLab Astro Data Archive and Data Lab:
       offset positions and injected sources. Check pointing changes,
       bad pixels, blends and saturation. Keep the measurements separate
       from verdicts until there is an agreed review and calibration.
+- [ ] Hubble (250) trails (2026-12-21). Prototype `measure_flc` on branch
+      `archcheck/hst-image`. Follow [the plan](docs/hst-image-plan.md):
+      check the bad DQ bits against the ACS and WFC3 handbooks; measure
+      the SIP-only position error for WFC3/UVIS; run the validation study
+      (known asteroids from Kruk et al. 2022, blank sky, injected trails,
+      cosmic rays and hot pixels). Keep the measurements separate from
+      verdicts until there is an agreed review and calibration.
 
 - [ ] Move `STATION_TOLERANCES` into a versioned data file next to the
       registry, as a standard table that the MPC maintains (`README.md`

@@ -52,3 +52,32 @@ Offsets are zero-based and include the last byte.
 
 The stale release, invalid pixel values and invalid image type in the
 negative tests are deliberate changes to in-memory copies.
+
+## Hubble
+
+`data/hst/jfcpaoatq.npz` comes from the public ACS/WFC exposure
+`jfcpaoatq_flc.fits` (F814W, 91 s, 2025-06-22, 168,439,680 bytes), read
+from MAST by HTTP range on 2026-12-21 with `measure_flc`. It holds:
+
+- `h_<start>_<size>`: every header range that `measure_flc` read, byte for
+  byte (the primary header and the SCI, ERR and DQ headers of both CCDs);
+- `d_<start>_<size>_<bytes per pixel>`: the image rows that it read
+  (SCI, ERR and DQ of CCD 1, that is extension version 2), but only
+  columns `c0` to `c1`, which hold the whole stamp.
+
+The full rows are 4096 pixels wide. Storing them would take about 9 MB, so
+the replay in `test_hst_measurement.py` fills the other columns itself:
+NaN for SCI and ERR, and 1 (a bad pixel) for DQ. `measure_flc` never uses
+those columns, and a wrong use would show as an error. These filled
+values are the only invented part.
+
+The test position is the JPL Horizons astrometric position of
+(79184) 1993 KO3 as seen from Hubble (observer `@-48`), at
+EXPSTART + EXPTIME / 2 = 2025-06-22 00:11:17.987 UTC: RA 16.246249626°,
+Dec +1.964545970°. At EXPSTART and EXPSTART + EXPTIME, Horizons gives a
+trail 1.668 arcsec long at position angle 73.1°. The ephemeris only
+chose the test position. The trail and its flux come from the image.
+This case is one of HSTCheck's known-asteroid tests (Benn Johnson, MIT
+licence); the position here was computed again from Horizons.
+
+`test_trail.py` uses simulated noise, trails and hot pixels only.
