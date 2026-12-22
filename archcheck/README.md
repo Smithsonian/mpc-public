@@ -194,11 +194,59 @@ code that applies them is `archcheck/verdicts.py`.
     tolerance for each listed obscode. Every other obscode uses the defaults
     in `Settings` (1 s and 1 arcsec). The edge margin (rule 7) is the same for
     every obscode. X05 (Rubin LSSTCam) uses 0.1 arcsec and, for now, 0.3 s.
+    289 (Roman WFI) uses 2 s for now (rule 17).
 16. **Rubin's reported time** is `DiaSource.midpointMjdTai`, converted from
     TAI to UTC, as Rubin's guidance for submitters requires. The X05 time
     tolerance is **temporarily 0.3 s instead of 0.1 s**, because Rubin's own
     submissions seem to use a shutter-corrected time that differs by up to
     about 0.24 s. `TODO.md` says what this costs and when to undo it.
+17. **Roman's reported time is not yet defined, so 289 has a 2 s time
+    tolerance.** This is a temporary measure. The MPC decided on 2026-12-12
+    to keep it until the reported time for Roman is defined.
+
+    *The problem.* The Roman Wide Field Instrument does not open and close a
+    shutter. Each detector is reset, then read again and again while light
+    builds up ("up the ramp"). One read takes 3.16247 s
+    (`exposure_frame_time`). The archive gives a start time and an end time,
+    but no mid-time. Live rows and one file's own metadata (2026-12-12) show
+    that `start_time` is the start of the reset read, `end_time` is the end
+    of the last read, and `exposure_time` counts only the reads after the
+    reset. So there are three reasonable mid-times. For a 294 s exposure (93
+    reads after the reset):
+
+    | Mid-time | Seconds after `start_time` | From archcheck's |
+    | --- | --- | --- |
+    | `start_time` + `exposure_time` / 2 | 147.055 | -1.581 s |
+    | middle of `start_time` and `end_time` (**used by archcheck**) | 148.636 | 0 |
+    | middle of the reads after the reset, when light is collected | 150.217 | +1.581 s |
+
+    The difference is always half of one read, 1.581 s, whatever the length
+    of the exposure. A submitter who fits the ramp, or who uses
+    `effective_exposure_time`, can reasonably choose any of the three. The
+    MPC asks for the mid-time of the exposure, but has not said which one
+    for detectors read up the ramp. STScI has not said either (`TODO.md`,
+    section 3).
+
+    *Why 2 s.* With the default 1 s, an honest submitter who used either of
+    the other two mid-times would get REJECT / TIME_MISMATCH. 2 s lets all
+    three pass, with 0.42 s left for rounding and clock error. It is still
+    far less than half the shortest exposure (60 s), so a time reported at
+    the start or the end of the exposure is still rejected (START_TIME,
+    END_TIME).
+
+    *What it costs.* A time that is wrong by up to 2 s also passes, for
+    every 289 observation. On the sky that is about 1 mas for a distant
+    object moving 2 arcsec per hour, and about 20 mas for a main-belt
+    asteroid moving 10 mas per second. A Roman pixel is 110 mas.
+
+    *How to undo it.* When STScI has confirmed what `start_time` marks, and
+    the MPC has defined the reported time for Roman: set the 289 time
+    tolerance in `archcheck/config.py` back to 1 s or less; if the chosen
+    mid-time is not the middle of start and end, change the exposure length
+    that `mast_roman_wfi` gives the core, so that start + length / 2 is the
+    chosen mid-time; and change the test
+    `test_the_289_time_tolerance_covers_half_a_read`. The same question will
+    come up for JWST (274), whose detectors are also read up the ramp.
 
 ## Which archive is asked
 
@@ -237,6 +285,7 @@ and its cassette README say how the service behaves):
 | W84 (DECam) | CADC SSOIS (`cadc_ssois`) | fallback 2 | none: SSOIS tests containment itself | testing |
 | T14 (CFHT MegaCam) | CADC TAP, CAOM tables (`cadc_cfht`) | authoritative | mosaic outline polygon | testing |
 | X05 (Rubin LSSTCam) | Rubin PPDB, `ppdb.DiaSource` by `obsSubID` (`rubin_ppdb`; needs a Rubin token) | authoritative detection source | the detection's own position | testing |
+| 289 (Roman WFI) | MAST Mission Search API (`mast_roman_wfi`) | authoritative | each detector's outline | testing |
 
 Every source stays `testing` until there is a reviewed validation record and
 a period in shadow mode (see `TODO.md`). T14 is CFHT alone, so CADC can
@@ -257,6 +306,9 @@ X05 waits until the MPC has a Rubin service token and has told Rubin
 submitters that X05 observations must carry an `obsSubID`. Only
 `LSST-AP-DS-` IDs can be looked up. Real PPDB rows are restricted, so their
 tests read a private folder outside the repository.
+289 was checked against the live MAST service on 2026-12-12. It waits until
+the MPC has defined the reported time for Roman: the archive gives a start
+and an end time but no mid-time.
 
 ## Use
 
@@ -375,7 +427,6 @@ check the obscodes again before you register an adapter):
 | ATLAS (T05, T08, W68, M22) | PDS SBN ATLAS bundle | SBN CATCH; ADAM | |
 | Pan-STARRS1 (F51) | MAST PS1 DR2 | SBN CATCH; CADC SSOIS | 2009 to 2015 only; warp times are TAI |
 | ZTF (I41) | IRSA | ADAM | check whether `obsjd` is the exposure start |
-| Roman (obscode to confirm) | MAST | none yet | commissioning data public since Dec 8 2026 |
 | SkyMapper (Q55) | SkyMapper DR4 | MAST DR4 mirror; ADAM | |
 | ESO: VST/OmegaCAM, VISTA (309) | ESO TAP | | |
 | WISE/NEOWISE (C51) | IRSA | | static final release |
