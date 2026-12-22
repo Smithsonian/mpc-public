@@ -36,7 +36,7 @@ class Case:
 NSC = text("datalab_nsc/tap_fixture_227.525_-27.026.xml")
 SSOIS_TSV = text("cadc_ssois/fixed_227.525_-27.026.tsv")
 CFHT = text("cadc_cfht/tap_1605920_150.121_2.206.xml")
-MAST = text("mast_hst/tap_jffv42_162.413_10.931.xml")
+MAST = text("mast_hst/tap_jf560_112.126_26.105.xml")
 PPDB = text("rubin_ppdb/diasource_synthetic_three.xml")
 
 CASES = [
@@ -80,7 +80,7 @@ CASES = [
         "mast_hst",
         "250",
         FakeResponse(200, raw_text=MAST),
-        8,  # 4 exposures, one Exposure for each of their 2 CCD polygons
+        4,  # 2 exposures, one Exposure for each of their 2 CCD polygons
         FakeResponse(200, raw_text=text("mast_hst/tap_empty.xml")),
         FakeResponse(400, raw_text=text("mast_hst/tap_bad_column.xml")),
         FakeResponse(200, raw_text=MAST.replace('name="t_exptime"', 'name="texp"')),

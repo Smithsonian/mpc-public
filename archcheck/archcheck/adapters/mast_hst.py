@@ -15,10 +15,10 @@ What the live service showed (2026-12-20 and 2026-12-22; see the cassette
 README):
 
 * Each calibrated exposure (``_flt`` or ``_flc`` file, calibration level 2)
-  has its 9-character name as ``obs_id``, for example ``jffv42k6q``. Rows
+  has its 9-character name as ``obs_id``, for example ``jf560redq``. Rows
   whose ``obs_id`` starts with ``hst_`` are Hubble Advanced Products. They
   repeat the same exposures under longer names, so the query leaves them out.
-  Associations (``jffv42010``) are calibration level 3 and are left out too.
+  Associations (groups of exposures) are calibration level 3 and are left out too.
 * ``t_min`` is the exposure start as an MJD. It agrees with the ``EXPSTART``
   header keyword of the ``_flc`` file to 2 ms or better. ``EXPSTART`` is UTC,
   so the adapter declares START, UTC and MJD format. ``t_exptime`` equals the
@@ -30,7 +30,7 @@ README):
   Exposure for each polygon, at ``level = "detector"``, so a position in the
   gap between the CCDs is not covered. ``ccd`` is the polygon's position in
   ``s_region`` ("1" or "2"). It is not a chip name. In one ACS/WFC exposure
-  (``jffv42k6q``) polygon 1 is the chip with ``CCDCHIP = 1`` (``SCI,2`` in
+  (``jf560redq``) polygon 1 is the chip with ``CCDCHIP = 1`` (``SCI,2`` in
   the ``_flc`` file) and polygon 2 is ``CCDCHIP = 2`` (``SCI,1``). Only one
   exposure was checked, so the adapter does not rely on this.
 * For WFC3/UVIS, MAST gives ONE polygon for each exposure, even for a full
@@ -78,6 +78,9 @@ from archcheck.adapters.base import (
 from archcheck.adapters.tap import tap_query
 
 TAP_URL = "https://mast.stsci.edu/vo-tap/api/v0.1/caom/sync"
+# Frame names that may follow POLYGON. Any other word is not a frame, so it is
+# read as a number and fails (for example "nan" or "inf").
+FRAMES = frozenset({"ICRS", "FK5", "J2000"})
 COLUMNS = (
     "obs_id",
     "instrument_name",
@@ -233,12 +236,12 @@ def split_polygons(obs_id: str, text: str) -> list[str]:
 def polygon_footprint(obs_id: str, text: str) -> Footprint:
     """Turn one ``POLYGON [frame] ra1 dec1 ra2 dec2 ...`` into a footprint.
 
-    A frame name after ``POLYGON`` (for example ``ICRS``) is skipped. An odd
+    A frame name after ``POLYGON`` (one of ``FRAMES``) is skipped. An odd
     number of values, a value that is not a number, or fewer than 3 corners
     raises ArchiveAPIError.
     """
     values = text.split()[1:]
-    if values and values[0].isalpha():  # the frame, for example ICRS
+    if values and values[0].upper() in FRAMES:
         values = values[1:]
     if len(values) % 2:
         raise ArchiveAPIError(f"MAST row {obs_id} has an odd number of values")

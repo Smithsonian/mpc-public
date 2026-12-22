@@ -176,10 +176,16 @@ Hubble (250), `mast_hst` (2026-12-22):
       `EXPTIME` on a sample of exposures across years and both instruments
       (ACS/WFC and WFC3/UVIS), including CR-split and interrupted exposures,
       where `EXPEND - EXPSTART` can differ from `EXPTIME` by more than 1 s.
-      So far only 4 exposures from one visit have been checked.
+      So far only 2 exposures from one visit have been checked.
 - [ ] Before 250 may reject: count HST `calib_level = 2` rows in
       `ivoa.obscore` with NULL `s_ra` or `s_dec` (ACS/WFC, WFC3/UVIS),
       because the query would miss them without any error.
+- [ ] Before 250 may reject: for some ACS/WFC exposures, `s_ra` and `s_dec`
+      are not the centre of the field. In `jfcpaoatq` (2025-06-22, IC 1613,
+      a parallel exposure) they are 16.0854, 2.0579, about 0.17 degrees from
+      its CCDs. The search box on `s_ra` and `s_dec` (`FIELD_REACH_DEG`) then
+      does not return the exposure, with no error. Find out how common this
+      is, and how to select on the footprint instead.
 - [ ] Before 250 may reject: MAST gives only one polygon for each WFC3/UVIS
       exposure, even for a full frame with two CCDs (seen in every one of 858
       exposures sampled, 2016 to 2023; in `idj554c5q` it is the CCD with
