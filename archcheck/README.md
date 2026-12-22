@@ -51,9 +51,9 @@ A catalogue lookup is cheaper than a cutout.
 
 | Route | Answers | Status |
 | --- | --- | --- |
-| Exposure search. The archive returns exposures with footprints. | 1, 2 | In the core. First adapter: DECam (#122). |
-| Position lookup. The archive lists the images that contain a position. | 1, 2 | First adapter: SSOIS (#122), fallback only. |
-| Detection catalogue, asked by the ID that the submitter quotes. | 1, 2, 3 | First adapter: Rubin PPDB (#119). |
+| Exposure search (`exposure_search`). The archive returns exposures with footprints. | 1, 2 | In the core. First adapter: DECam (#122). |
+| Position lookup (`position_lookup`). The archive lists the images that contain a position. | 1, 2 | First adapter: SSOIS (#122), fallback only. |
+| Detection catalogue, asked by the ID that the submitter quotes (`detection_id`). | 1, 2, 3 | First adapter: Rubin PPDB (#119). |
 | Detection catalogue, asked by position and time. | 3 | Planned. |
 | Cutout of the image, then a measured peak. | 3 | Planned. |
 
@@ -237,6 +237,7 @@ and its cassette README say how the service behaves):
 | W84 (DECam) | CADC SSOIS (`cadc_ssois`) | fallback 2 | none: SSOIS tests containment itself | testing |
 | T14 (CFHT MegaCam) | CADC TAP, CAOM tables (`cadc_cfht`) | authoritative | mosaic outline polygon | testing |
 | X05 (Rubin LSSTCam) | Rubin PPDB, `ppdb.DiaSource` by `obsSubID` (`rubin_ppdb`; needs a Rubin token) | authoritative detection source | the detection's own position | testing |
+| 250 (Hubble Space Telescope) | MAST ObsCore, through TAP (`mast_hst`) | authoritative | each CCD's polygon | testing |
 
 Every source stays `testing` until there is a reviewed validation record and
 a period in shadow mode (see `TODO.md`). T14 is CFHT alone, so CADC can
@@ -252,6 +253,15 @@ or SITELLE, gets REJECT / NO_EXPOSURE. WIRCam cannot simply be added: a raw
 WIRCam file holds several separate exposures (for example five of 5 s over
 55 s), and CADC's one row for it gives neither their times nor the span.
 See `TODO.md`, section 2.
+
+250 is Hubble alone. `mast_hst` asks MAST for single calibrated exposures
+(calibration level 2) from ACS/WFC and WFC3/UVIS, the two Hubble cameras
+most used for asteroids. It leaves out associations and Hubble Advanced
+Products. Coverage starts on 2002-03-01, when ACS was installed. The adapter
+can confirm an observation but cannot reject one, because it does not ask
+for Hubble's other cameras (`covers_all_telescopes = false`). MAST also gives
+only one polygon for each WFC3/UVIS exposure, so a position on the other
+WFC3/UVIS CCD is not covered. See `TODO.md`, sections 2 and 6.
 
 X05 waits until the MPC has a Rubin service token and has told Rubin
 submitters that X05 observations must carry an `obsSubID`. Only
@@ -294,7 +304,10 @@ print(batch.counts, batch.n_archive_calls)
 Results are pydantic models. `result.model_dump_json()` gives the record to
 store. Each result records what was checked and how: the reported time and
 position, the tolerances, and the query window and region. So a stored result
-can be read without the submission.
+can be read without the submission. `answers` says which source decided, by
+which route, and how it answered each question: is there an exposure at the
+reported mid-time, does an exposure cover the position, and (for a detection
+source) did the archive measure a source there.
 
 To check an ADES submission file (PSV or XML) from the command line:
 
@@ -376,7 +389,7 @@ check the obscodes again before you register an adapter):
 | SkyMapper (Q55) | SkyMapper DR4 | MAST DR4 mirror; ADAM | |
 | ESO: VST/OmegaCAM, VISTA (309) | ESO TAP | | |
 | WISE/NEOWISE (C51) | IRSA | | static final release |
-| MAST: HST, JWST, TESS (250, 274, C57) | MAST CAOM/ObsCore TAP | | |
+| MAST: HST, JWST, TESS (250, 274, C57) | MAST CAOM/ObsCore TAP | | HST (250) now has an adapter (`mast_hst`, ACS/WFC and WFC3/UVIS) |
 | Gaia DR4 (258) | `sso_observation` table | | a table lookup, not an exposure search |
 
 For some surveys we found no public archive of single exposures: LS4, GOTO,

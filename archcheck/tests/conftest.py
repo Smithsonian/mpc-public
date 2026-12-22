@@ -15,7 +15,7 @@ import pytest
 
 from archcheck.adapters.base import ArchiveAdapter, HttpClient
 from archcheck.footprint import contains
-from archcheck.models import Exposure, Footprint
+from archcheck.models import Coverage, Exposure, Footprint
 from archcheck.registry import Registry, load_registry
 from archcheck.timing import ExposureTimes, exposure_times_many, start_utc_mjd
 
@@ -140,9 +140,9 @@ class RegionArchive(FakeArchive):
             e
             for e, t in zip(self.exposures, starts, strict=True)
             if window.start_mjd <= t <= window.end_mjd
-            and contains(e.footprint, region.ra_deg, region.dec_deg, region.radius_deg)[
-                0
-            ]
+            and contains(
+                e.coverage.footprint, region.ra_deg, region.dec_deg, region.radius_deg
+            )[0]
         ]
 
 
@@ -155,7 +155,10 @@ def mid_exposure(archive, mid_utc, center, radius_deg=1.0, exptime_s=30.0, eid="
         time_scale="UTC",
         time_convention="MID",
         exptime_s=exptime_s,
-        footprint=Footprint(kind="circle", center=center, radius_deg=radius_deg),
+        coverage=Coverage(
+            kind="area",
+            footprint=Footprint(kind="circle", center=center, radius_deg=radius_deg),
+        ),
     )
 
 

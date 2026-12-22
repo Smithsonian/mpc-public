@@ -14,12 +14,18 @@ this module.
     - a covering exposure was open at the reported time: REJECT / TIME_MISMATCH;
     - in every other case: REJECT / NO_EXPOSURE. There is no allowance for
       ingest lag (the delay before new data appear in the archive).
+* The questions are answered from the records that each route gives
+  (``models.Route``). Question 1 (exposure) uses the exposure's times.
+  Question 2 (coverage) uses its ``Coverage``: an area, with the edge margin,
+  or a point that the archive confirmed. A point counts only for a reported
+  position within the edge margin of it. Question 3 (signal) uses the
+  ``Detection``.
 * A detection source (for example the Rubin PPDB) is asked for the detection
   with the ID that the submitter quoted (ADES ``obsSubID``). It is judged
   like an exposure, with three differences:
     - only the detection with that ID can match, and only if the archive has
       not withdrawn it;
-    - its "footprint" is its position, and the reported position must lie
+    - its coverage is its position, and the reported position must lie
       within the obscode's detection tolerance of it
       (``Settings.detection_margin_for``);
     - if no detection matches: REJECT / NO_DETECTION. If the detection
@@ -38,7 +44,8 @@ this module.
   the reported time matches every possible true mid-time. For example, SSOIS
   gives 08:08:12 for a true mid-time anywhere from 08:08:12.0 to 08:08:13.0.
 * Each result records ``coverage_level`` from the matched exposure: "field"
-  or "detector".
+  or "detector". It also records ``answers``: how the deciding source
+  answered each question (``models.Answers``).
 
 A fallback can only be wrong by giving a false PASS. Each fallback's adapter
 must keep that risk small.
@@ -56,6 +63,9 @@ from archcheck.config import Settings
 from archcheck.executor import ExecutionResult, GroupEvidence, SourceAnswer
 from archcheck.footprint import angular_separation_deg, contains
 from archcheck.models import (
+    ROUTE_ANSWERS,
+    Answers,
+    Coverage,
     Decision,
     Exposure,
     ExposureMatch,
@@ -117,37 +127,52 @@ def best_match(
 ) -> ExposureMatch | None:
     """Return the covering exposure that best explains the reported time.
 
+    See :func:`assess`, which also says whether any exposure is at mid-time.
+    """
+    return assess(obs, timed, settings)[0]
+
+
+def assess(
+    obs: Observation, timed: Timed, settings: Settings
+) -> tuple[ExposureMatch | None, bool]:
+    """Answer questions 1 and 2 for one observation, from one source's exposures.
+
+    Return the covering exposure that best explains the reported time (or
+    None if no exposure covers the position), and whether any exposure's
+    mid-time matches the reported time, wherever it points.
+
     "Best" means the best time match (MID, then START, END, IN_WINDOW, OUTSIDE),
     then the smallest offset from the mid-time, then the exposure ID and CCD,
-    so the result does not depend on the order of the archive's rows. Return
-    None if no exposure covers the position.
+    so the result does not depend on the order of the archive's rows.
 
-    The exposures are sorted by time first. The footprint test, which costs
+    The exposures are sorted by time first. The coverage test, which costs
     more, then runs only until the first covering exposure is found. A MID
     match that is not certain for every possible true time (``_certain``) is
     passed over.
 
-    A detection (``source_id`` set) can only match the observation that quotes
-    its ID, and only within the obscode's detection tolerance. A withdrawn
-    exposure or detection never matches.
+    A detection can only match the observation that quotes its ID, and only
+    within the obscode's detection tolerance. A withdrawn detection never
+    matches.
     """
     reported_tai = utc_mjd_to_tai_mjd(obs.mjd_utc)
     time_tol = settings.time_tolerance_for(obs.obscode)
     ranked = []
     for exp, t in timed:
-        if exp.withdrawn or exp.source_id not in (None, obs.obs_sub_id):
+        det = exp.detection
+        if det is not None and (det.withdrawn or det.source_id != obs.obs_sub_id):
             continue
         match, offset = classify(reported_tai, t, time_tol)
         key = (_RANK[match], abs(offset), exp.exposure_id, exp.ccd or "")
         ranked.append((key, exp, t, match, offset))
     ranked.sort(key=lambda r: r[0])
+    at_mid = bool(ranked) and ranked[0][3] is TimeMatch.MID
     for _, exp, t, match, offset in ranked:
         margin = (
             settings.edge_margin_deg
-            if exp.source_id is None
+            if exp.detection is None
             else settings.detection_margin_for(obs.obscode)
         )
-        covered, edge = contains(exp.footprint, obs.ra_deg, obs.dec_deg, margin)
+        covered, edge = covers(exp.coverage, obs.ra_deg, obs.dec_deg, margin)
         if covered:
             candidate = ExposureMatch(
                 exposure=exp,
@@ -163,8 +188,37 @@ def best_match(
                 candidate, settings, obs.obscode
             ):
                 continue
-            return candidate
-    return None
+            return candidate, at_mid
+    return None, at_mid
+
+
+def covers(
+    coverage: Coverage, ra_deg: float, dec_deg: float, margin_deg: float
+) -> tuple[bool, float]:
+    """Question 2 for one exposure: (covered, signed distance from the edge).
+
+    An area covers the positions inside it, and within ``margin_deg`` of its
+    edge. A point covers only the positions within ``margin_deg`` of it. Its
+    "edge distance" is minus the distance to it.
+    """
+    if coverage.kind == "area":
+        assert coverage.footprint is not None  # checked by Coverage
+        return contains(coverage.footprint, ra_deg, dec_deg, margin_deg)
+    assert coverage.position is not None  # checked by Coverage
+    sep = angular_separation_deg(*coverage.position, ra_deg, dec_deg)
+    return sep <= margin_deg, -sep
+
+
+def _answers(answer: SourceAnswer, m: ExposureMatch | None, at_mid: bool) -> Answers:
+    """Record how one source answered each question for one observation."""
+    questions = ROUTE_ANSWERS[answer.route]
+    return Answers(
+        source=answer.entry.adapter,
+        route=answer.route,
+        exposure=at_mid,
+        coverage=m is not None,
+        signal=(m is not None) if "signal" in questions else None,
+    )
 
 
 def decide_group(
@@ -186,13 +240,13 @@ def decide_group(
     out = []
     if auth.exposures is not None:
         timed = with_times(auth)
-        if auth.detections:  # record the margin that was applied
+        if auth.route == "detection_id":  # record the margin that was applied
             stamp = {
                 **stamp,
                 "edge_margin_deg": settings.detection_margin_for(ev.group.obscode),
             }
         for obs in ev.group.observations:
-            m = best_match(obs, evidence_for(obs, auth, timed), settings)
+            m, at_mid = assess(obs, evidence_for(obs, auth, timed), settings)
             decision, reason = _REASON[m.time_match if m else TimeMatch.OUTSIDE]
             hint = ""
             if m and decision is Decision.REJECT:
@@ -201,11 +255,17 @@ def decide_group(
                     obs.mjd_utc,
                     settings.time_tolerance_for(obs.obscode),
                 )
-            if auth.detections and m is None:
+            detections = auth.route == "detection_id"
+            if detections and m is None:
                 reason = Reason.NO_DETECTION
                 hint = _detection_hint(obs, auth.exposures)
-            elif auth.detections and m and m.time_match is TimeMatch.OUTSIDE:
+            elif detections and m and m.time_match is TimeMatch.OUTSIDE:
                 reason = Reason.TIME_MISMATCH
+            elif m is None and at_mid:
+                hint = (
+                    "the archive has an exposure at the reported time, but it"
+                    " does not cover the reported position"
+                )
             if decision is Decision.REJECT and not auth.entry.covers_all_telescopes:
                 decision, reason = Decision.UNVERIFIED, Reason.INCONCLUSIVE
                 limited = (
@@ -222,7 +282,8 @@ def decide_group(
                     attempts=attempts,
                     decided_by=auth.entry.adapter,
                     match=m,
-                    coverage_level=m.exposure.coverage_level if m else None,
+                    coverage_level=m.exposure.coverage.level if m else None,
+                    answers=_answers(auth, m, at_mid),
                     hint=hint,
                 )
             )
@@ -242,7 +303,8 @@ def decide_group(
                     attempts=attempts,
                     decided_by=confirmed[0],
                     match=confirmed[1],
-                    coverage_level=confirmed[1].exposure.coverage_level,
+                    coverage_level=confirmed[1].exposure.coverage.level,
+                    answers=confirmed[2],
                     hint="confirmed by a fallback while the authoritative archive was unavailable",
                 )
             )
@@ -268,10 +330,10 @@ def _detection_hint(obs: Observation, exposures: Sequence[Exposure]) -> str:
     found = [e for e in exposures if e.source_id == obs.obs_sub_id]
     if not found:
         return f"the archive has no detection with ID {obs.obs_sub_id}"
-    live = [e for e in found if not e.withdrawn]
+    live = [e for e in found if e.detection and not e.detection.withdrawn]
     if not live:
         return f"the archive has withdrawn detection {obs.obs_sub_id}"
-    center = live[0].footprint.center or (float("nan"), float("nan"))
+    center = live[0].coverage.position or (float("nan"), float("nan"))
     sep = angular_separation_deg(center[0], center[1], obs.ra_deg, obs.dec_deg)
     return (
         f"detection {obs.obs_sub_id} is {sep * 3600:.2f} arcsec"
@@ -283,12 +345,12 @@ def _confirm(
     obs: Observation,
     fallbacks: Sequence[tuple[SourceAnswer, Timed]],
     settings: Settings,
-) -> tuple[str, ExposureMatch] | None:
+) -> tuple[str, ExposureMatch, Answers] | None:
     """Return the first fallback whose best match is a certain MID match, or None."""
     for answer, timed in fallbacks:
-        m = best_match(obs, evidence_for(obs, answer, timed), settings)
+        m, at_mid = assess(obs, evidence_for(obs, answer, timed), settings)
         if m and m.time_match is TimeMatch.MID and _certain(m, settings, obs.obscode):
-            return answer.entry.adapter, m
+            return answer.entry.adapter, m, _answers(answer, m, at_mid)
     return None
 
 

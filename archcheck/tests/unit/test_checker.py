@@ -22,7 +22,7 @@ from archcheck.adapters.base import (
 )
 from archcheck.config import Settings, Tolerances
 from archcheck.footprint import angular_separation_deg
-from archcheck.models import Exposure, Footprint
+from archcheck.models import Coverage, Exposure, Footprint
 from archcheck.registry import Registry
 
 CODE = "T01"  # a placeholder obscode
@@ -44,7 +44,7 @@ CHIP_EXPOSURE = Exposure(
     time_scale="UTC",
     time_convention="MID",
     exptime_s=90.0,
-    footprint=CHIP,
+    coverage=Coverage(kind="area", footprint=CHIP),
 )
 NEAR_EDGE = (10.1, 10.2 + 5.0 * ARCSEC)
 CHIP_CENTRE = (10.1, 10.1)
@@ -197,9 +197,16 @@ def test_recorded_match_does_not_depend_on_archive_row_order():
     [
         {"time_native": "2017-08-16T09:58:45.000"},
         {"exptime_s": 60.0},
-        {"footprint": Footprint(kind="circle", center=(200.0, 10.0), radius_deg=1.0)},
+        {
+            "coverage": Coverage(
+                kind="area",
+                footprint=Footprint(
+                    kind="circle", center=(200.0, 10.0), radius_deg=1.0
+                ),
+            )
+        },
     ],
-    ids=["time", "exposure time", "footprint"],
+    ids=["time", "exposure time", "coverage"],
 )
 @pytest.mark.parametrize("order", [1, -1], ids=["good row first", "bad row first"])
 def test_rows_for_one_exposure_that_disagree_are_an_api_error(field, order):
@@ -249,7 +256,10 @@ def test_fallbacks_are_still_asked_for_every_group():
     everywhere = CHIP_EXPOSURE.model_copy(
         update={
             "archive": "fallback",
-            "footprint": Footprint(kind="circle", center=(0.0, 0.0), radius_deg=180.0),
+            "coverage": Coverage(
+                kind="area",
+                footprint=Footprint(kind="circle", center=(0.0, 0.0), radius_deg=180.0),
+            ),
         }
     )
     fallback = FakeArchive("fallback", [everywhere], obscodes=(CODE,))
@@ -276,7 +286,10 @@ def test_one_timeout_fails_only_its_own_group():
     # UNVERIFIED.
     everywhere = CHIP_EXPOSURE.model_copy(
         update={
-            "footprint": Footprint(kind="circle", center=(0.0, 0.0), radius_deg=180.0)
+            "coverage": Coverage(
+                kind="area",
+                footprint=Footprint(kind="circle", center=(0.0, 0.0), radius_deg=180.0),
+            )
         }
     )
     archive = OneTimeout("archive", [everywhere], obscodes=(CODE,))
@@ -322,6 +335,7 @@ class PointLookup(ArchiveAdapter):
     obscodes = frozenset({CODE})
     time_scale = "UTC"
     time_convention = "MID"
+    route = "position_lookup"
     max_region_deg = 1e-6
 
     def __init__(self, contained):
@@ -340,9 +354,7 @@ class PointLookup(ArchiveAdapter):
             exposure_id="image-1",
             time_native=MID,
             exptime_s=90.0,
-            footprint=Footprint(
-                kind="circle", center=(region.ra_deg, region.dec_deg), radius_deg=0.0
-            ),
+            coverage=self.point(region.ra_deg, region.dec_deg),
         )
 
 
@@ -651,10 +663,59 @@ def test_result_records_position_tolerances_window_and_region():
     assert r.query_region.radius_deg >= r.edge_margin_deg
 
 
+ELSEWHERE = (200.0, 10.0)  # far from CENTER
+
+
+@pytest.mark.parametrize(
+    ("time", "position", "decision", "answers"),
+    [
+        (MID, INSIDE, Decision.PASS, (True, True)),
+        (MID, ELSEWHERE, Decision.REJECT, (True, False)),
+        ("2017-08-16T09:58:27.000", INSIDE, Decision.REJECT, (False, True)),
+        ("2017-08-16T12:00:00.000", ELSEWHERE, Decision.REJECT, (False, False)),
+    ],
+    ids=["pass", "right time, wrong place", "start time", "nothing"],
+)
+def test_result_records_the_answer_to_each_question(time, position, decision, answers):
+    res = one_archive([mid_exposure("archive", MID, CENTER)]).check_observation(
+        CODE, time, *position, now=NOW
+    )
+    assert res.decision is decision
+    a = res.answers
+    assert (a.source, a.route, a.signal) == ("archive", "exposure_search", None)
+    assert (a.exposure, a.coverage) == answers
+
+
+def test_the_hint_says_when_an_exposure_at_that_time_points_elsewhere():
+    res = one_archive([mid_exposure("archive", MID, CENTER)]).check_observation(
+        CODE, MID, *ELSEWHERE, now=NOW
+    )
+    assert res.reason is Reason.NO_EXPOSURE
+    assert "does not cover the reported position" in res.hint
+
+
+def test_answers_name_the_fallback_that_confirmed_and_are_empty_when_unverified():
+    down = failing("archive", SourceUnavailable("503"))
+    fallback = FakeArchive(
+        "fallback", [mid_exposure("fallback", MID, CENTER)], obscodes=(CODE,)
+    )
+    c = Checker(
+        registry=WITH_FALLBACK, adapters={"archive": down, "fallback": fallback}
+    )
+    passed = c.check_observation(CODE, MID, *INSIDE, now=NOW)
+    assert (passed.decision, passed.answers.source) == (Decision.PASS, "fallback")
+    unverified = c.check_observation(CODE, MID, *ELSEWHERE, now=NOW)
+    assert (unverified.decision, unverified.answers) == (Decision.UNVERIFIED, None)
+
+
 @pytest.mark.parametrize("level", ["field", "detector"])
 def test_result_records_the_coverage_level_of_the_match(level):
     exposure = mid_exposure("archive", MID, CENTER).model_copy(
-        update={"coverage_level": level}
+        update={
+            "coverage": mid_exposure("archive", MID, CENTER).coverage.model_copy(
+                update={"level": level}
+            )
+        }
     )
     c = one_archive([exposure])
     assert c.check_observation(CODE, MID, *INSIDE, now=NOW).coverage_level == level
@@ -696,7 +757,9 @@ class BadRows(ArchiveAdapter):
             exposure_id="x",
             time_native=MID,
             exptime_s=90.0,
-            footprint=Footprint(kind="polygon", vertices=((1, 1), (1, 1), (1, 1))),
+            coverage=self.area(
+                Footprint(kind="polygon", vertices=((1, 1), (1, 1), (1, 1)))
+            ),
         )
 
 

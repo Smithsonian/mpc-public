@@ -9,7 +9,7 @@ Published rate limit: per account, 1000 TAP requests a minute and 12
                       2026-12-09). This adapter sends 1 request a second, one
                       at a time.
 
-This is a detection source (``lookup = "id"``). It does not search by time
+This is a detection source (``route = "detection_id"``). It does not search by time
 and sky. Rubin submissions quote, for each observation, the ID of the
 detection it was measured from, in the ADES field ``obsSubID``. For
 detections from Alert Production difference images, the ID has the form
@@ -64,8 +64,8 @@ from typing import Any, ClassVar
 from archcheck.adapters.base import (
     ArchiveAdapter,
     ArchiveAPIError,
+    Detection,
     Exposure,
-    Footprint,
     SkyRegion,
     TimeWindow,
 )
@@ -112,7 +112,7 @@ class RubinPpdbAdapter(ArchiveAdapter):
     time_convention = "MID"
     time_format = "mjd"
 
-    lookup = "id"
+    route = "detection_id"
     credential_name: ClassVar[str] = "rubin"
     # 200 IDs a query keeps the URL near 4,200 characters.
     max_rows_per_query: ClassVar[int] = 201
@@ -163,15 +163,12 @@ class RubinPpdbAdapter(ArchiveAdapter):
             ccd=None if _missing(row["detector"]) else str(row["detector"]),
             time_native=repr(float(row["midpointMjdTai"])),
             exptime_s=0.0 if _missing(exptime) else float(exptime),
-            footprint=Footprint(
-                kind="circle",
-                center=(float(row["ra"]), float(row["dec"])),
-                radius_deg=0.0,
-            ),
             # A detection is a measured position on one detector.
-            coverage_level="detector",
-            source_id=f"{ID_PREFIX}{int(row['diaSourceId'])}",
-            withdrawn=not _missing(row["timeWithdrawnMjdTai"]),
+            coverage=self.point(float(row["ra"]), float(row["dec"]), level="detector"),
+            detection=Detection(
+                source_id=f"{ID_PREFIX}{int(row['diaSourceId'])}",
+                withdrawn=not _missing(row["timeWithdrawnMjdTai"]),
+            ),
             extra={
                 c: (None if _missing(row[c]) else row[c])
                 for c in ("band", "psfFlux", "psfFluxErr", "raErr", "decErr")
