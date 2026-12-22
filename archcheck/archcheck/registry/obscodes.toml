@@ -136,3 +136,22 @@ coverage_start     = "2025-05-01"
 coverage_end       = "open"
 docs_url           = "https://sdm-schemas.lsst.io/apdb.html"
 contact            = "https://community.lsst.org/"
+
+# 250 (Hubble Space Telescope). PROTOTYPE from HSTCheck, not reviewed by the
+# MPC. MAST is Hubble's official archive. The adapter covers ACS/WFC and
+# WFC3/UVIS only, so observations with other instruments are not confirmed.
+[[source]]
+obscode            = "250"
+adapter            = "mast_hst"
+role               = "authoritative"
+priority           = 0
+# The times were checked against the EXPSTART and EXPTIME header keywords of
+# four _flc files on 2026-12-20. It stays "testing" until the MPC reviews it.
+status             = "testing"
+# MAST holds every Hubble exposure, but the adapter asks only for ACS/WFC
+# and WFC3/UVIS. So it confirms and never rejects.
+covers_all_telescopes = false
+coverage_start     = "2002-03-01"
+coverage_end       = "open"
+docs_url           = "https://mast.stsci.edu/vo-tap/"
+contact            = "archive@stsci.edu"

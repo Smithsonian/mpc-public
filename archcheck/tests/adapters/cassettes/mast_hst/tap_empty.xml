@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Produced with MAST VOTable encoder version 1.0 -->
+<VOTABLE version="1.4" xmlns="http://www.ivoa.net/xml/VOTable/v1.3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.ivoa.net/xml/VOTable/v1.3 http://www.ivoa.net/xml/VOTable/v1.3">
+<RESOURCE type="results">
+<INFO name="QUERY_STATUS" value="OK"/>
+<INFO name="QUERY" value="SELECT DISTINCT TOP 2000 obs_id, instrument_name, t_min, t_max, t_exptime, s_region, target_name FROM ivoa.obscore WHERE obs_collection = 'HST' AND dataproduct_type = 'image' AND calib_level = 2 AND instrument_name IN ('ACS/WFC', 'WFC3/UVIS') AND obs_id NOT LIKE 'hst%' AND t_min BETWEEN 60729.49578864 AND 60729.99717752889 AND s_dec BETWEEN 10.8310847 AND 11.0310847 AND s_ra BETWEEN 162.31136627127336 AND 162.51513112872664"/>
+<TABLE>
+<FIELD name="obs_id" datatype="char" arraysize="*" unit="n.n" ucd="meta.id">
+<DESCRIPTION>internal dataset identifier</DESCRIPTION></FIELD>
+<FIELD name="instrument_name" datatype="char" arraysize="*" unit="n.n" ucd="meta.id;instr">
+<DESCRIPTION>instrument name</DESCRIPTION></FIELD>
+<FIELD name="t_min" datatype="double" unit="d" ucd="time.start;obs.exposure">
+<DESCRIPTION>observation start mjd</DESCRIPTION></FIELD>
+<FIELD name="t_max" datatype="double" unit="d" ucd="time.end;obs.exposure">
+<DESCRIPTION>observation end mjd</DESCRIPTION></FIELD>
+<FIELD name="t_exptime" datatype="double" unit="s" ucd="time.duration;obs.exposure">
+<DESCRIPTION>total exposure time</DESCRIPTION></FIELD>
+<FIELD name="s_region" datatype="char" arraysize="*" unit="n.n" ucd="pos.outline;obs.field">
+<DESCRIPTION>region bounded by observation</DESCRIPTION></FIELD>
+<FIELD name="target_name" datatype="char" arraysize="*" unit="n.n" ucd="meta.id;src">
+<DESCRIPTION>name of target</DESCRIPTION></FIELD>
+<DATA>
+<TABLEDATA>
+</TABLEDATA>
+</DATA>
+</TABLE>
+</RESOURCE>
+</VOTABLE>
