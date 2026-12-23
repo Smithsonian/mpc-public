@@ -137,6 +137,14 @@ PSF. The best PSF width is reported for people to read. HSTCheck's
 experience (width limits about 1.8 to 2.0 pixels FWHM) is a starting point
 for the validation study, not a threshold.
 
+**Shape from SEP.** Beside the trail fit, `imaging/shape.py` reports the
+moments of the SEP source at the reported position (major and minor axes,
+elongation, number of pixels, brightest pixel's share of the flux). They
+need no model. The minor axis plays the same part as the width: a cosmic
+ray is narrower than the PSF. Elongation and the number of pixels mostly
+measure how far the object moved, so a slow asteroid looks like a cosmic
+ray on them; they are reported but should not be used alone.
+
 **First test (21 December 2026).** On ACS/WFC exposure `jfcpaoatq`
 (F814W, 91 s), at the JPL Horizons position of (79184) 1993 KO3 seen from
 Hubble, the prototype found a trail 1.675 arcsec long at position angle
@@ -183,9 +191,26 @@ medians in noise units did not allow for different depths and filters.
 - **Cosmic rays and hot pixels**, chosen from `DQ` flags and from
   differences between exposures of the same visit, to measure how well
   the width separates them.
-- **HSTCheck's benchmark cases**, if Benn Johnson sends them, as labelled
+- **HSTCheck's benchmark cases** (received 22 December 2026), as labelled
   data. Their positions for known asteroids should come from an
-  ephemeris, not from a measurement on the image.
+  ephemeris, not from a measurement on the image. Only three asteroids
+  have ephemeris positions.
+
+**First experiment (23 December 2026, not a validation).** On the 129
+usable rows of HSTCheck's cases (49 MB of stamps read with `measure_flc`):
+
+- Most rows labelled "cosmic ray" (40 of 44) or "hot pixel" (22 of 40)
+  are saturated stars or bleed columns, with a peak above 20,000 e and
+  unusable pixels at the position. They test the bad-pixel rule, not the
+  shape measures.
+- 266 genuine cosmic rays were taken from the same stamps: pixels flagged
+  4096 or 8192, usable, above 5 sigma, not saturated, at least 40 pixels
+  from the reported position. Against the 41 asteroid rows, the area under
+  the ROC curve was 0.89 for the trail width, 0.95 for SEP's minor axis,
+  0.94 for SEP's number of pixels and 0.97 for SEP's elongation. These
+  asteroids are bright (median S/N 157), which favours the last two.
+
+The scripts and full results are outside the repository, with the MPC.
 
 Only after this, propose thresholds, for the MPC to decide.
 

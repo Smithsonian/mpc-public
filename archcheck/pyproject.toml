@@ -20,6 +20,7 @@ dependencies = [
     "pydantic>=2",
     "pyvo>=1.10.0",
     "requests>=2.32",
+    "sep>=1.4",
 ]
 
 [project.scripts]
@@ -58,7 +59,7 @@ plugins = ["pydantic.mypy"]
 exclude = ["tests/"]
 
 [[tool.mypy.overrides]]
-module = ["astropy.*", "photutils.*", "pyvo.*", "requests.*"]
+module = ["astropy.*", "photutils.*", "pyvo.*", "requests.*", "sep.*"]
 ignore_missing_imports = true
 
 [dependency-groups]
