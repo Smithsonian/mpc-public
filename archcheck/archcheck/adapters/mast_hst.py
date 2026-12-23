@@ -44,11 +44,20 @@ README):
 * A polygon may start with a frame name (``POLYGON ICRS ra1 dec1 ...``). The
   frame name is skipped.
 * The service refuses ``INTERSECTS`` ("Unsupported ADQL feature"). So the
-  query selects on the field centre (``s_ra``, ``s_dec``) inside a box. The box
-  is the region made larger by ``FIELD_REACH_DEG``, which is more than the
-  distance from the centre to the farthest corner of any ACS/WFC or
-  WFC3/UVIS frame. So every exposure whose field touches the region is
-  returned.
+  query selects on ``s_ra``, ``s_dec`` inside a box: the region made larger
+  by ``FIELD_REACH_DEG``. ``s_ra``, ``s_dec`` is not always the centre of the
+  field. For a parallel exposure it can be the prime target: in ``jfcpaoatq``
+  (IC 1613) it is about 0.21 degrees from the farthest corner of the CCDs.
+  In samples of 3,000 WFC3/UVIS exposures each from 2010, 2018 and 2024,
+  1 to 2% had a corner more than 0.1 degrees away, and none more than 0.13
+  (2026-12-22). ``FIELD_REACH_DEG`` is 0.3, more than all of these.
+* Calibration frames (darks, biases, lamp flats) are in the table too, with
+  the position and outline of wherever Hubble pointed. They hold no image of
+  the sky, so they must never confirm an observation. ObsCore has no column
+  that marks them, so the query leaves them out by ``target_name``
+  (``CALIBRATION_TARGETS``; about 32,000 exposures on 2026-12-22). Their rows
+  whose ``s_ra``, ``s_dec`` is 0, 0 are left out with them. ``ANY`` is not a
+  calibration target: it is a pure-parallel exposure of the sky.
 * MAST ends every answer to a query without ``TOP`` with a second
   ``QUERY_STATUS`` of ``OVERFLOW``, even an answer with no rows. With ``TOP``
   in the query, it says ``OVERFLOW`` only when its own limit of 100,000 rows
@@ -91,11 +100,21 @@ COLUMNS = (
     "target_name",
 )
 INSTRUMENTS = ("ACS/WFC", "WFC3/UVIS")
-# The farthest corner of an ACS/WFC frame is about 0.04 degrees from its
-# centre (WFC3/UVIS: about 0.032). A subarray is smaller, and its s_ra and
-# s_dec are the subarray's own centre, so it is inside these distances too.
-# 0.1 degrees leaves a wide margin.
-FIELD_REACH_DEG = 0.1
+# How far a CCD corner can be from s_ra, s_dec. The farthest corner of an
+# ACS/WFC frame is about 0.04 degrees from its centre (WFC3/UVIS: about
+# 0.032), but s_ra, s_dec is not always the centre: the largest distance
+# found is about 0.21 degrees (jfcpaoatq; see the module docstring).
+FIELD_REACH_DEG = 0.3
+# target_name of calibration frames, which hold no image of the sky
+# (checked on MAST, 2026-12-22). "ANY" (pure parallels) is sky, so it stays.
+CALIBRATION_TARGETS = (
+    "BIAS",
+    "DARK",
+    "DARK-NM",
+    "DEUTERIUM",
+    "EARTH-CALIB",
+    "TUNGSTEN",
+)
 # Units that MAST declares for the time columns (checked live, 2026-12-20).
 UNITS = {"t_min": "d", "t_exptime": "s"}
 # At most this many polygons (CCDs) in one s_region.
@@ -134,6 +153,9 @@ class MastHstAdapter(ArchiveAdapter):
             "calib_level = 2",
             "instrument_name IN (" + ", ".join(f"'{i}'" for i in INSTRUMENTS) + ")",
             "obs_id NOT LIKE 'hst%'",
+            "target_name NOT IN ("
+            + ", ".join(f"'{t}'" for t in CALIBRATION_TARGETS)
+            + ")",
             f"t_min BETWEEN {window.start_mjd!r} AND {window.end_mjd!r}",
             *box.adql("s_ra", "s_dec"),
         ]
@@ -174,6 +196,11 @@ class MastHstAdapter(ArchiveAdapter):
         obs_id = row["obs_id"]
         if not obs_id:
             raise ArchiveAPIError("MAST row has no obs_id")
+        if row["target_name"] in CALIBRATION_TARGETS:
+            # The query leaves these out, so this means it did not work.
+            raise ArchiveAPIError(
+                f"MAST row {obs_id} is a calibration frame ({row['target_name']})"
+            )
         try:
             start = float(row["t_min"])  # a VOTable double
             exptime = float(row["t_exptime"])

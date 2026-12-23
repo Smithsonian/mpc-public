@@ -19,8 +19,9 @@ from conftest import (
 )
 
 from archcheck import Checker, Decision, Reason
-from archcheck.adapters.base import ArchiveAPIError, ResultTruncated
+from archcheck.adapters.base import ArchiveAPIError, ResultTruncated, radec_box
 from archcheck.adapters.mast_hst import (
+    CALIBRATION_TARGETS,
     FIELD_REACH_DEG,
     MastHstAdapter,
     polygon_footprint,
@@ -140,6 +141,10 @@ def test_query_is_bounded_in_time_sky_and_rows():
     assert f"t_min BETWEEN {sent.start_mjd!r} AND {sent.end_mjd!r}" in q
     assert f"s_dec BETWEEN {DEC - FIELD_REACH_DEG!r} AND {DEC + FIELD_REACH_DEG!r}" in q
     assert "calib_level = 2" in q and "obs_id NOT LIKE 'hst%'" in q
+    assert (
+        "target_name NOT IN ('BIAS', 'DARK', 'DARK-NM', 'DEUTERIUM', 'EARTH-CALIB',"
+        " 'TUNGSTEN')" in q
+    )
     assert "INTERSECTS" not in q  # MAST refuses it
 
 
@@ -166,6 +171,61 @@ def test_answer_that_reaches_top_is_truncated():
 def test_answer_below_top_is_not_truncated():
     a, _ = mast(FakeResponse(200, raw_text=ANSWER))
     a.max_rows_per_query = 6  # TOP is 3; 2 rows become 4 Exposures
+    assert len(a.find_exposures("250", WINDOW, POINT)) == 4
+
+
+# jfcpaoatq (ACS/WFC, 2025-06-22, a parallel to IC 1613), read from MAST on
+# 2026-12-22: its s_ra, s_dec is the prime target, far from its own CCDs.
+PARALLEL_CENTRE = (16.08538958333, 2.057905555556)
+PARALLEL_REGION = (
+    "POLYGON 16.246768535284527 2.0044327984149066 16.26368171034145"
+    " 1.9509466534345439 16.23813613611415 1.940295768858743 16.221222248384397"
+    " 1.993781654601757 16.246768535284527 2.0044327984149066 POLYGON"
+    " 16.273523156978094 2.015700911484274 16.291350487639235 1.9618142630628777"
+    " 16.264842299545833 1.9509945135378333 16.247014222428096 2.0048808768212503"
+    " 16.273523156978094 2.015700911484274"
+)
+
+
+def test_search_box_reaches_a_parallel_whose_centre_is_off_its_ccds():
+    # A position at any CCD corner of jfcpaoatq must find the exposure, so its
+    # s_ra, s_dec must be inside the box around that position.
+    ra0, dec0 = PARALLEL_CENTRE
+    corners = []
+    for part in split_polygons("jfcpaoatq", PARALLEL_REGION):
+        corners += polygon_footprint("jfcpaoatq", part).vertices
+    for ra, dec in corners:
+        box = radec_box(
+            SkyRegion(ra_deg=ra, dec_deg=dec, radius_deg=0.0), FIELD_REACH_DEG
+        )
+        assert box.dec_lo <= dec0 <= box.dec_hi
+        assert any(lo <= ra0 <= hi for lo, hi in box.ra_ranges)
+    # With the earlier reach of 0.1 degrees, the farthest corner missed it.
+    ra, dec = max(corners, key=lambda c: abs(c[0] - ra0))
+    old = radec_box(SkyRegion(ra_deg=ra, dec_deg=dec, radius_deg=0.0), 0.1)
+    assert not any(lo <= ra0 <= hi for lo, hi in old.ra_ranges)
+
+
+@pytest.mark.parametrize("target", CALIBRATION_TARGETS)
+def test_calibration_frame_raises_rather_than_confirming(target):
+    # The query leaves calibration frames out. A dark has the outline of where
+    # Hubble pointed but no image of the sky, so if one comes back anyway it
+    # must not confirm an observation.
+    a, _ = mast(
+        FakeResponse(
+            200, raw_text=ANSWER.replace("<TD>J0728+2607</TD>", f"<TD>{target}</TD>", 1)
+        )
+    )
+    with pytest.raises(ArchiveAPIError, match="calibration frame"):
+        a.find_exposures("250", WINDOW, POINT)
+
+
+def test_pure_parallel_target_any_is_sky():
+    a, _ = mast(
+        FakeResponse(
+            200, raw_text=ANSWER.replace("<TD>J0728+2607</TD>", "<TD>ANY</TD>")
+        )
+    )
     assert len(a.find_exposures("250", WINDOW, POINT)) == 4
 
 
