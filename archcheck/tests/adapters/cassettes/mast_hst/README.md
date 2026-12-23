@@ -73,7 +73,8 @@ Checked on 2026-12-22, for one footprint per CCD:
 
 A finding from 2026-12-22: for ACS/WFC exposure `jfcpaoatq` (IC 1613, a
 parallel exposure), MAST gives `s_ra`, `s_dec` = 16.0854, 2.0579. That is about
-0.17 degrees from its CCDs (polygons near 16.25, 1.98). So the adapter's search
-box on the field centre does not return this exposure for a position on its
-CCDs. The adapter then reports no exposure. That is safe while 250 cannot
-reject, but see `TODO.md`. This exposure is not used in the tests.
+0.17 degrees from its CCDs (polygons near 16.25, 1.98). With the earlier
+`FIELD_REACH_DEG` of 0.1, the search box did not return this exposure for a
+position on its CCDs. `FIELD_REACH_DEG` is now 0.3 (see the module
+docstring). This exposure is used in the tests only for its `s_ra`, `s_dec`
+and outline, which were read from MAST on 2026-12-22.
