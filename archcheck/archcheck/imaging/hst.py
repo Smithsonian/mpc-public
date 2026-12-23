@@ -31,6 +31,7 @@ from pydantic import BaseModel, ConfigDict
 
 from archcheck.adapters.base import MAX_RANGE_BYTES, ArchiveAPIError, HttpClient
 from archcheck.footprint import angular_separation_deg
+from archcheck.imaging.shape import SourceShape, measure_shape
 from archcheck.imaging.trail import REACH_WIDTHS, WIDTHS_PX, TrailFit, measure_trail
 
 MAST_HOST = "mast.stsci.edu"
@@ -78,6 +79,7 @@ class HstMeasurement(BaseModel):
     length_arcsec: float
     position_angle_deg: float
     fit: TrailFit
+    shape: SourceShape
 
 
 def _read(http: HttpClient, url: str, start: int, size: int) -> bytes:
@@ -275,6 +277,14 @@ def measure_flc(
         search_px=search_px,
         max_length_px=max_length_px,
     )
+    shape = measure_shape(
+        data,
+        error,
+        usable,
+        x=x - (cx - half),
+        y=y - (cy - half),
+        background=fit.background,
+    )
     if (r0, r1, c0, c1) != (cy - half, cy + half, cx - half, cx + half):
         fit = fit.model_copy(update={"flags": (*fit.flags, "off_detector")})
 
@@ -309,4 +319,5 @@ def measure_flc(
         length_arcsec=3600 * angular_separation_deg(ra1, dec1, ra2, dec2),
         position_angle_deg=math.degrees(math.atan2(east, north)) % 180,
         fit=fit,
+        shape=shape,
     )

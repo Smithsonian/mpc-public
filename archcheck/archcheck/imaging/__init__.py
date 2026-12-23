@@ -10,12 +10,14 @@ from archcheck.imaging.tess import (
     find_reference,
     measure_ffi,
 )
+from archcheck.imaging.shape import SourceShape, measure_shape
 from archcheck.imaging.trail import TrailFit, measure_trail, trail_template
 
 __all__ = [
     "HstMeasurement",
     "PointSourceFit",
     "PrfModel",
+    "SourceShape",
     "TessDifference",
     "TessMeasurement",
     "TrailFit",
@@ -25,6 +27,7 @@ __all__ = [
     "load_prf",
     "measure_ffi",
     "measure_flc",
+    "measure_shape",
     "measure_trail",
     "trail_template",
 ]

@@ -77,6 +77,12 @@ def test_known_asteroid():
     assert m.fit.flagged_fraction > 0.9
     # Warm and hot pixels (bits 64 and 16) lie under a few trail pixels.
     assert 0.0 < m.fit.bad_fraction < 0.1
+    # SEP sees one long source along the fitted trail, about as wide as the
+    # PSF: not the sharp, narrow shape of a cosmic ray.
+    assert m.shape.found
+    assert m.shape.elongation > 5
+    assert m.shape.b_px == pytest.approx(1.54, abs=0.05)
+    assert abs((m.shape.theta_deg - m.fit.angle_deg + 90) % 180 - 90) < 3
 
 
 def test_position_off_both_ccds():
