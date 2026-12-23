@@ -297,7 +297,7 @@ in section 2.
 | 2 | P0 | Science | Part B must compare with the same sky in other images. A single-image fit cannot separate the asteroid from stars. |
 | 3 | P1 | Science | Check motion during the exposure before treating a source as a point source. 30-minute images of main-belt asteroids are often trailed by more than half a pixel. |
 | 4 | P1 | Validation | No Part A test uses an independently reported time from a sector that was correct when first released (Sector 20 or later). Find real C57 reports there. |
-| 5 | P1 | Measurement | The fit uses only 1/9-pixel positions. Interpolate the PRF and fit the position continuously. |
+| 5 | P1 | Measurement | The fit uses only 1/9-pixel positions. Interpolate the PRF and fit the position continuously. **Done 2026-12-23** (photutils `ImagePSF`, astropy fit). |
 | 6 | P2 | Design | TESS code in the shared core (section 3, items 1-5). |
 | 7 | P2 | Robustness | One failed inversion fails the whole group. Mark only that observation UNVERIFIED. |
 | 8 | P2 | Completeness | Search original releases for Sectors 2-6 and 8-19 too. |

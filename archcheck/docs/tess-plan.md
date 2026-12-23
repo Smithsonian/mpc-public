@@ -90,9 +90,10 @@ signal.
    to be measured (perhaps 0.2 pixel), report "trailed" and do not fit a
    point source. With no tracklet the motion is unknown: say so, and fit,
    but flag that the point-source shape is an assumption.
-2. **Continuous position.** Interpolate the PRF between its 1/9-pixel
-   samples and fit the position continuously. A bright source half-way
-   between samples now gives χ²/dof of about 280 from this alone.
+2. **Continuous position. [Done, 2026-12-23]** photutils interpolates
+   the PRF between its 1/9-pixel samples and astropy fits the position
+   continuously. A bright source half-way between samples gave χ²/dof of
+   about 280 from the grid alone; it now gives about 2.
 3. **Report, do not decide.** A flux and its formal error, and the fit
    diagnostics. Stars in the stamp dominate the χ² (Paolicchi: about 270 on
    every day, with or without the asteroid), so the formal S/N is not a

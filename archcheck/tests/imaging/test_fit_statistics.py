@@ -77,15 +77,41 @@ def test_blank_sky_rarely_gives_a_large_signal(prf, sigma):
     assert snr.max() < 5.0
 
 
-def test_a_bright_source_between_samples_gives_a_large_chi2(prf, sigma):
-    # KNOWN LIMITATION, recorded here so a fix can be measured. The fit only
-    # tries positions on the 1/9-pixel grid of the PRF samples. A bright
-    # source half-way between two samples (1/18 pixel, about 1.2 arcsec)
-    # leaves residuals of many standard deviations, even with no noise.
+def test_a_bright_source_between_samples_is_fitted(prf, sigma):
+    # The fit used to try only positions on the 1/9-pixel grid of the PRF
+    # samples, and this source gave a reduced chi-square of about 280. Now
+    # photutils interpolates the PRF and the position is fitted continuously.
+    # The truth here is a linear average of two samples, while photutils
+    # interpolates with a spline, so chi-square is a little above 1.
     y, x = np.indices((7, 7)) - 3
     cols = 58 + 9 * x - 0.5
     left = prf.samples[58 + 9 * y, np.floor(cols).astype(int)]
     right = prf.samples[58 + 9 * y, np.floor(cols).astype(int) + 1]
     image = 25000.0 * (left + right) / 2 + 230.0
     fit = fit_point_source(image, sigma, x_offset=0.0, y_offset=0.0, prf=prf)
-    assert fit.reduced_chi2 > 50.0
+    assert fit.reduced_chi2 < 3.0
+    assert fit.flux == pytest.approx(25000.0, rel=0.002)
+    assert fit.x_offset == pytest.approx(1 / 18, abs=0.003)
+
+
+@pytest.mark.parametrize("flux", [2000.0, 20000.0])
+def test_bright_sources_off_the_grid_give_unit_pulls(prf, sigma, flux):
+    # Sources at continuous positions, made with the same photutils
+    # interpolation. With the 1/9-pixel grid the pulls had a spread of 3
+    # (2000 e/s) and 31 (20000 e/s).
+    from photutils.psf import ImagePSF
+
+    rng = np.random.default_rng(14)
+    y, x = np.indices((7, 7)) - 3
+    model = ImagePSF(prf.samples, oversampling=9)
+    pulls, chi2 = [], []
+    for _ in range(150):
+        dx, dy = rng.uniform(-0.5, 0.5, 2)
+        sky = 230.0 + 0.5 * x
+        image = flux * model.evaluate(x, y, 1.0, dx, dy) + sky + rng.normal(0.0, sigma)
+        fit = fit_point_source(image, sigma, x_offset=0.0, y_offset=0.0, prf=prf)
+        pulls.append((fit.flux - flux) / fit.flux_error)
+        chi2.append(fit.reduced_chi2)
+    assert abs(np.mean(pulls)) < 0.25
+    assert 0.8 < np.std(pulls) < 1.25
+    assert 0.8 < np.median(chi2) < 1.2

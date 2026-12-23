@@ -60,8 +60,8 @@ def test_named_file():
     assert (m.expected_x, m.expected_y) == pytest.approx(
         (129.8378655, 1180.697188), abs=0.00001
     )
-    assert m.offset_arcsec == pytest.approx(1.99731, abs=0.001)
-    assert m.fit.flux == pytest.approx(25467.88, abs=0.01)
+    assert m.offset_arcsec == pytest.approx(1.1517, abs=0.05)
+    assert m.fit.flux == pytest.approx(25567.99, abs=0.5)
     assert m.fit.reduced_chi2 > 1000
     assert TessMeasurement.model_validate_json(m.model_dump_json()) == m
 
