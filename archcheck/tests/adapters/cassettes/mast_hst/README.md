@@ -84,7 +84,8 @@ Checked on 2026-12-22, for one footprint per CCD:
 `s_ra`, `s_dec` is not always the centre of the field. For the ACS/WFC
 parallel exposure `jfcpaoatq` it is the prime target, IC 1613 (16.0854,
 2.0579), 0.23 degrees from its farthest CCD corner. In samples of 3,000
-WFC3/UVIS exposures each from 2010, 2018 and 2024, 1 to 2% had a corner more
+exposures each from 2010, 2018 and 2024 (all WFC3/UVIS: see the query
+below), 1 to 2% had a corner more
 than 0.1 degrees from `s_ra`, `s_dec` (at most 0.13). A sky box on `s_ra`,
 `s_dec` would need a margin that holds for every exposure. Leaving the sky
 condition out avoids that, and it is cheap: the same query without a sky
@@ -121,7 +122,11 @@ NOT LIKE 'hst%'`.
 
 ```sql
 -- samples for the distance from s_ra, s_dec to the CCD corners
--- (computed outside the database), for t0 = 55197, 58119, 60310:
+-- (computed outside the database), for t0 = 55197, 58119, 60310.
+-- This asked for both instruments, but with no ORDER BY the service
+-- returned only WFC3/UVIS rows. So these are not random samples, and
+-- the same query may return other rows another time; add
+-- AND instrument_name = 'ACS/WFC' to sample ACS/WFC.
 SELECT DISTINCT TOP 3000 obs_id, instrument_name, s_ra, s_dec, s_region
   FROM ivoa.obscore WHERE SEL AND t_min BETWEEN t0 AND t0 + 365
 -- timing without a sky condition:
@@ -137,5 +142,12 @@ SELECT COUNT(*) AS n FROM ivoa.obscore WHERE SEL AND target_name <> UPPER(target
 SELECT target_name, intenttype, COUNT(*) AS n FROM dbo.allpointing
   WHERE obs_collection = 'HST' AND instrument_name IN ('ACS/WFC', 'WFC3/UVIS')
     AND calib_level = 2 AND intenttype = 'calibration'
+  GROUP BY target_name, intenttype
+-- and the other way round (only ANY came back, as science):
+SELECT target_name, intenttype, COUNT(*) AS n FROM dbo.allpointing
+  WHERE obs_collection = 'HST' AND instrument_name IN ('ACS/WFC', 'WFC3/UVIS')
+    AND calib_level = 2 AND intenttype = 'science'
+    AND target_name IN ('BIAS', 'DARK', 'DARK-NM', 'DEUTERIUM', 'EARTH-CALIB',
+                        'TUNGSTEN', 'ANY')
   GROUP BY target_name, intenttype
 ```

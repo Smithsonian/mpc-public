@@ -58,13 +58,17 @@ README):
   the position and outline of wherever Hubble pointed. They hold no image of
   the sky, so they must never confirm an observation. ObsCore has no column
   that marks them, so the query leaves them out by ``target_name``
-  (``CALIBRATION_TARGETS``; about 32,000 exposures on 2026-12-22). MAST's
-  CAOM table ``dbo.allpointing`` gives these exposures ``intenttype =
-  'calibration'``, and it gives that intent to no other ``target_name``
-  (2026-12-22). ``ANY`` is not a calibration target: it is a pure-parallel
-  exposure of the sky. No row has a NULL or empty ``target_name``; ``NOT IN``
-  would leave such a row out, which can only miss an exposure, never confirm
-  a wrong one.
+  (``CALIBRATION_TARGETS``; about 32,000 exposures on 2026-12-22). In MAST's
+  CAOM table ``dbo.allpointing``, the exposures with ``intenttype =
+  'calibration'`` have five of these names (``BIAS``, ``DARK``, ``DARK-NM``,
+  ``DEUTERIUM``, ``TUNGSTEN``) and no others, and no exposure with one of the
+  six names has ``intenttype = 'science'``. ``EARTH-CALIB`` (Earth flats) was
+  found in ``ivoa.obscore`` only. ``ANY`` is not a calibration target: it is
+  a pure-parallel exposure of the sky.
+* No row has a NULL or empty ``target_name`` (2026-12-22). ``NOT IN`` leaves
+  a NULL one out, which can only miss an exposure, never confirm a wrong
+  one. An empty one would pass ``NOT IN``, so the adapter raises
+  ArchiveAPIError for a row with no ``target_name``.
 * MAST ends every answer to a query without ``TOP`` with a second
   ``QUERY_STATUS`` of ``OVERFLOW``, even an answer with no rows. With ``TOP``
   in the query, it says ``OVERFLOW`` only when its own limit of 100,000 rows
@@ -198,6 +202,9 @@ class MastHstAdapter(ArchiveAdapter):
         if not obs_id:
             raise ArchiveAPIError("MAST row has no obs_id")
         target = str(row["target_name"] or "").strip().upper()
+        if not target:
+            # Without a name, a calibration frame cannot be told from the sky.
+            raise ArchiveAPIError(f"MAST row {obs_id} has no target_name")
         if target in CALIBRATION_TARGETS:
             # The query leaves these out, so this means it did not work.
             raise ArchiveAPIError(

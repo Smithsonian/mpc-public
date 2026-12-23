@@ -207,6 +207,10 @@ Before 250 may reject (also):
       position on the other CCD is then not covered, and would get
       NO_EXPOSURE. Find out from MAST whether this is intended, or add the
       second CCD from another source.
+- [ ] Check that every exposure with a name in `CALIBRATION_TARGETS` is a
+      calibration frame, so that no exposure of the sky is left out. In
+      `dbo.allpointing` none of them has `intenttype = 'science'`
+      (2026-12-22), but that table does not hold every exposure.
 - [ ] Check that no science exposure is missing from `ivoa.obscore`, or has
       no `s_region`. The query no longer uses `s_ra`, `s_dec`, so a missing
       or wrong centre does not matter.
