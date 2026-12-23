@@ -3,7 +3,7 @@
 <VOTABLE version="1.4" xmlns="http://www.ivoa.net/xml/VOTable/v1.3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.ivoa.net/xml/VOTable/v1.3 http://www.ivoa.net/xml/VOTable/v1.3">
 <RESOURCE type="results">
 <INFO name="QUERY_STATUS" value="OK"/>
-<INFO name="QUERY" value="SELECT DISTINCT TOP 1000 obs_id, instrument_name, t_min, t_max, t_exptime, s_region, target_name FROM ivoa.obscore WHERE obs_collection = 'HST' AND dataproduct_type = 'image' AND calib_level = 2 AND instrument_name IN ('ACS/WFC', 'WFC3/UVIS') AND obs_id NOT LIKE 'hst%' AND t_min BETWEEN 58154.35535466435 AND 58154.416743553236 AND s_dec BETWEEN -0.253 AND -0.05299999999999999 AND s_ra BETWEEN 28.591799025079258 AND 28.791800974920744"/>
+<INFO name="QUERY" value="SELECT DISTINCT TOP 1000 obs_id, instrument_name, t_min, t_max, t_exptime, s_region, target_name FROM ivoa.obscore WHERE obs_collection = 'HST' AND dataproduct_type = 'image' AND calib_level = 2 AND instrument_name IN ('ACS/WFC', 'WFC3/UVIS') AND obs_id NOT LIKE 'hst%' AND target_name NOT IN ('BIAS', 'DARK', 'DARK-NM', 'DEUTERIUM', 'EARTH-CALIB', 'TUNGSTEN') AND t_min BETWEEN 58154.35535466435 AND 58154.416743553236"/>
 <TABLE>
 <FIELD name="obs_id" datatype="char" arraysize="*" unit="n.n" ucd="meta.id">
 <DESCRIPTION>internal dataset identifier</DESCRIPTION></FIELD>

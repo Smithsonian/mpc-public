@@ -170,34 +170,48 @@ Development credentials:
 - [ ] Replace the personal Rubin token used in development with an MPC
       service token before it expires (in March 2027).
 
-Hubble (250), `mast_hst` (2026-12-22):
+Hubble (250), `mast_hst` (2026-12-22). Two lists, because a source that
+only confirms still needs every confirmation to be right; rejecting needs, as
+well, that no real exposure is missed.
+
+Before 250 may be switched on (to confirm):
 
 - [ ] Compare `t_min` and `t_exptime` with `EXPSTART`, `EXPEND` and
       `EXPTIME` on a sample of exposures across years and both instruments
       (ACS/WFC and WFC3/UVIS), including CR-split and interrupted exposures,
       where `EXPEND - EXPSTART` can differ from `EXPTIME` by more than 1 s.
-      So far only 2 exposures from one visit have been checked.
-- [ ] Before 250 may reject: check that no science exposure has a NULL
-      `s_ra` or `s_dec`, or one of 0, 0, because the query would miss it
-      without any error. In samples of 9,000 WFC3/UVIS exposures
-      (2026-12-22) none had a NULL centre, and every row with 0, 0 was a
-      calibration frame, which the query leaves out. ACS/WFC has not been
-      sampled.
-- [ ] Before 250 may reject: check that `FIELD_REACH_DEG` (0.3) is always
-      enough. `s_ra`, `s_dec` is not always the centre of the field: in
-      `jfcpaoatq` (2025-06-22, a parallel to IC 1613) it is about 0.21
-      degrees from the farthest CCD corner. Samples so far cover only
-      WFC3/UVIS (9,000 exposures, at most 0.13 degrees). Sample ACS/WFC,
-      especially parallels.
-- [ ] Before 250 may reject: check that `CALIBRATION_TARGETS` lists every
-      `target_name` of a calibration frame (found on 2026-12-22: `BIAS`,
-      `DARK`, `DARK-NM`, `DEUTERIUM`, `EARTH-CALIB`, `TUNGSTEN`).
-- [ ] Before 250 may reject: MAST gives only one polygon for each WFC3/UVIS
-      exposure, even for a full frame with two CCDs (seen in every one of 858
-      exposures sampled, 2016 to 2023; in `idj554c5q` it is the CCD with
-      `CCDCHIP = 2`). A position on the other CCD is then not covered, and
-      would get NO_EXPOSURE. Find out from MAST whether this is intended, or
-      add the second CCD from another source.
+      So far only 2 exposures from one visit have been checked. A wrong
+      time can confirm a wrong observation.
+- [ ] Check that `CALIBRATION_TARGETS` lists every `target_name` of a
+      calibration frame. A dark or a lamp flat has an outline but no image
+      of the sky, so an unlisted one could confirm an observation. Found on
+      2026-12-22: `BIAS`, `DARK`, `DARK-NM`, `DEUTERIUM`, `EARTH-CALIB`,
+      `TUNGSTEN`. In MAST's `dbo.allpointing`, every exposure with
+      `intenttype = 'calibration'` has one of these names (`EARTH-CALIB` is
+      not in that table). Check again with more of the table, and with
+      instruments added later.
+- [ ] Check that the CCD outlines are not larger than the CCDs, against the
+      `_flc` headers of a sample of exposures (so far only their centres
+      were compared, for one ACS/WFC and one WFC3/UVIS exposure). Too large an outline can confirm
+      a position that is off the CCD.
+- [ ] Measure how often a bad row (for example an `s_region` that is not one
+      or two polygons) appears. The query asks for every exposure in its
+      time window, so one bad row makes every observation in that window
+      UNVERIFIED. None of 9,000 rows sampled on 2026-12-22 was bad.
+
+Before 250 may reject (also):
+
+- [ ] MAST gives only one polygon for each WFC3/UVIS exposure, even for a
+      full frame with two CCDs (seen in every one of 858 exposures sampled,
+      2016 to 2023; in `idj554c5q` it is the CCD with `CCDCHIP = 2`). A
+      position on the other CCD is then not covered, and would get
+      NO_EXPOSURE. Find out from MAST whether this is intended, or add the
+      second CCD from another source.
+- [ ] Check that no science exposure is missing from `ivoa.obscore`, or has
+      no `s_region`. The query no longer uses `s_ra`, `s_dec`, so a missing
+      or wrong centre does not matter.
+- [ ] Cover the other Hubble imagers (section 6), so that
+      `covers_all_telescopes` can become true.
 
 ## 3. Questions for outside groups
 
