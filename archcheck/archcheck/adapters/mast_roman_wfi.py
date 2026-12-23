@@ -91,6 +91,9 @@ from archcheck.adapters.base import (
 )
 
 SEARCH_URL = "https://mast.stsci.edu/search/roman_wfi/api/v0.1/search"
+# Frame names that may follow POLYGON. Any other word is not a frame, so it is
+# read as a number and fails (for example "nan" or "inf").
+FRAMES = frozenset({"ICRS", "FK5", "J2000"})
 # From a detector's centre to its corner: 4088 pixels of 0.11 arcsec on a
 # side give a half-diagonal of 318 arcsec (0.088 deg).
 DETECTOR_REACH_DEG = 0.09
@@ -215,14 +218,15 @@ class MastRomanWfiAdapter(ArchiveAdapter):
 def parse_s_region(text: str) -> Footprint:
     """Turn ``POLYGON ICRS ra1 dec1 ra2 dec2 ...`` into a polygon footprint.
 
-    The frame name (``ICRS``) may be absent. Any other shape raises
+    The frame name (one of ``FRAMES``) may be absent. Any other shape, or a
+    word after ``POLYGON`` that is neither a frame name nor a number, raises
     ArchiveAPIError.
     """
     words = text.split()
     if not words or words[0].upper() != "POLYGON":
         raise ArchiveAPIError(f"outline is not a polygon: {text[:60]!r}")
     numbers = words[1:]
-    if numbers and numbers[0].isalpha():  # the frame, for example ICRS
+    if numbers and numbers[0].upper() in FRAMES:
         numbers = numbers[1:]
     try:
         values = [float(n) for n in numbers]
