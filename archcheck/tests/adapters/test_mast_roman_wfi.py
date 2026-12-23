@@ -245,8 +245,10 @@ def test_a_row_that_cannot_be_read_raises_rather_than_dropping(change):
         "POLYGON 10.0 20.0 10.1 20.0 10.1 20.1 10.0 20.1",
         "polygon icrs 10.0 20.0 10.1 20.0 10.1 20.1 10.0 20.1",
         "POLYGON ICRS 10.0 20.0 10.1 20.0 10.1 20.1 10.0 20.1 10.0 20.0",
+        "POLYGON FK5 10.0 20.0 10.1 20.0 10.1 20.1 10.0 20.1",
+        "POLYGON J2000 10.0 20.0 10.1 20.0 10.1 20.1 10.0 20.1",
     ],
-    ids=["with frame", "no frame", "lower case", "closed ring"],
+    ids=["with frame", "no frame", "lower case", "closed ring", "FK5", "J2000"],
 )
 def test_outline_forms_that_are_read(text):
     fp = parse_s_region(text)
@@ -263,8 +265,26 @@ def test_outline_forms_that_are_read(text):
         "POLYGON ICRS 10.0 20.0 10.1 north 10.1 20.1",
         "POLYGON ICRS 10.0 20.0 10.0 20.0 10.0 20.0",
         "",
+        # A word that is not a frame name is never skipped, even if it is all
+        # letters. With "nan" skipped, these six numbers would make a wrong
+        # outline without any error.
+        "POLYGON nan 10.0 20.0 10.1 20.0 10.1 20.1",
+        "POLYGON inf 10.0 20.0 10.1 20.0 10.1 20.1",
+        "POLYGON NaN 10.0 20.0 10.1 20.0 10.1 20.1",
+        "POLYGON GALACTIC 10.0 20.0 10.1 20.0 10.1 20.1 10.0 20.1",
     ],
-    ids=["circle", "odd count", "two corners", "not a number", "no area", "empty"],
+    ids=[
+        "circle",
+        "odd count",
+        "two corners",
+        "not a number",
+        "no area",
+        "empty",
+        "nan first",
+        "inf first",
+        "NaN first",
+        "other frame",
+    ],
 )
 def test_outlines_that_are_refused(text):
     with pytest.raises(ArchiveAPIError):
