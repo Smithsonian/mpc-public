@@ -230,6 +230,16 @@ def test_calibration_frame_raises_rather_than_confirming(target):
         a.find_exposures("250", WINDOW, POINT)
 
 
+@pytest.mark.parametrize("empty", ["<TD></TD>", "<TD/>", "<TD>   </TD>"])
+def test_row_without_target_name_raises(empty):
+    # An empty name passes NOT IN, and a calibration frame could hide behind it.
+    a, _ = mast(
+        FakeResponse(200, raw_text=ANSWER.replace("<TD>J0728+2607</TD>", empty, 1))
+    )
+    with pytest.raises(ArchiveAPIError, match="no target_name"):
+        a.find_exposures("250", WINDOW, POINT)
+
+
 def test_calibration_check_ignores_case_and_spaces():
     a, _ = mast(
         FakeResponse(
@@ -407,6 +417,19 @@ def test_official_answer_decides(time, pos, decision, reason):
     c, _ = checker([FakeResponse(200, raw_text=ANSWER)])
     r = c.check_observation("250", time, *pos, now=NOW)
     assert (r.decision, r.reason) == (decision, reason)
+
+
+def test_bad_row_elsewhere_in_the_window_makes_it_unverified_never_rejected():
+    # The query has no sky condition, so a bad row anywhere on the sky in the
+    # same window spoils the whole answer (TODO.md). Here the first row, a
+    # WFC3/UVIS prime exposure 0.2 degrees away, has an outline that is not a
+    # polygon. The jfcpaoatq observation is then UNVERIFIED, never REJECT.
+    assert PARALLEL.index("ifcpaoasq") < PARALLEL.index("<TD>POLYGON")
+    bad = PARALLEL.replace("<TD>POLYGON", "<TD>CIRCLE", 1)
+    c, _ = checker([FakeResponse(200, raw_text=bad)])
+    r = c.check_observation("250", PARALLEL_MID, *PARALLEL_POS, now=NOW)
+    assert r.decision == Decision.UNVERIFIED
+    assert r.reason == Reason.API_ERROR
 
 
 def test_observations_far_apart_in_one_window_share_one_query():
