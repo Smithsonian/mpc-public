@@ -55,7 +55,9 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy archcheck
 5. Never drop a row without telling anyone. Raise an error instead.
 6. All HTTP goes through `self.http`. No `requests`, `httpx`, `urllib`, sockets, threads or sleeps in adapters.
 7. Every query is bounded by a time window, a sky region and a row limit. A detection source
-   (`route = "detection_id"`) is bounded instead by its list of IDs and a row limit. Send the row limit to the
+   (`route = "detection_id"`) is bounded instead by its list of IDs and a row limit. An archive of one
+   spacecraft (so far only `mast_hst`) may be bounded by time and the row limit alone, if measured answers
+   for its longest window stay far below the row limit; its docstring must give the measurements. Send the row limit to the
    archive explicitly (for TAP, `MAXREC`). Many services also stop at a lower limit of their own, and
    their answer then looks complete. So detect every sign of a cut-off answer (for TAP, `QUERY_STATUS`
    `OVERFLOW`) and raise `ResultTruncated`. Missing rows reject real data.

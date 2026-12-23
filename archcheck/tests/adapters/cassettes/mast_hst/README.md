@@ -1,32 +1,40 @@
 # mast_hst cassettes
 
 Recorded live from MAST's TAP service
-(`https://mast.stsci.edu/vo-tap/api/v0.1/caom/sync`) on 2026-12-22. The
-adapter's own `build_query` made each query, so every `QUERY` line shows
-`SELECT DISTINCT TOP 1000`, which is what the adapter sends now. (An earlier
-set of recordings, made on 2026-12-20, used `TOP 2000`. They were replaced.)
-Nothing in these files is invented.
+(`https://mast.stsci.edu/vo-tap/api/v0.1/caom/sync`). The query files
+(`tap_*` except `tap_bad_column.xml`) were recorded on 2026-12-23 with the
+adapter's own `build_query`, so each `QUERY` line is what the adapter sends
+now: `SELECT DISTINCT TOP 1000`, the calibration targets left out, and no sky
+condition. Each answer therefore holds every exposure in its time window,
+anywhere on the sky. (Earlier recordings, with `TOP 2000` or with a sky box,
+were replaced.) Nothing in these files is invented. The file names give the
+position used in the tests.
 
-- `tap_jf560_112.126_26.105.xml`: calibrated ACS/WFC exposures starting in a
-  window round 2024-09-14 05:48 UTC at RA 112.125867059, Dec 26.104515196.
+- `tap_jf560_112.126_26.105.xml`: every calibrated ACS/WFC and WFC3/UVIS
+  exposure starting in a window round 2024-09-14 05:48 UTC. The tests use
+  RA 112.125867059, Dec 26.104515196.
   This is the position of asteroid (327962) 2007 EJ151 in `jf560redq`, from
   JPL Horizons (observer: Hubble, `@-48`; astrometric) at EXPSTART + EXPTIME / 2
   = 2024-09-14 05:51:01.130 UTC. Two rows: `jf560redq` and `jf560reeq`, each
-  337 s, target `J0728+2607`.
-- `tap_empty.xml`: the same position 2 days earlier; no rows.
+  337 s, target `J0728+2607`. No other exposure started in this window.
+- `tap_empty.xml`: a window on 2021-06-24, while Hubble was in safe mode
+  (no science from 13 June to 16 July 2021); no rows.
 - `tap_without_top.xml`: the same query as the first file, but without
   `TOP`. It has the same two rows, and it ends with
   `QUERY_STATUS = OVERFLOW`.
 - `tap_bad_column.xml`: the HTTP 400 body for a query naming a missing column.
-- `tap_idj554_28.692_-0.153.xml` (recorded 2026-12-22): WFC3/UVIS exposures
-  starting in a window round 2018-02-05 09:14 UTC at RA 28.6918, Dec -0.1530.
-  Five rows (`idj554bzq`, `idj554c1q`, `idj554c3q`, `idj554c5q`,
-  `idj554c7q`), each with ONE polygon in `s_region`.
+- `tap_idj554_28.692_-0.153.xml`: every exposure starting in a window round
+  2018-02-05 09:14 UTC (the tests use RA 28.6918, Dec -0.1530). Five rows (`idj554bzq`, `idj554c1q`, `idj554c3q`, `idj554c5q`,
+  `idj554c7q`), all WFC3/UVIS, each with ONE polygon in `s_region`.
+- `tap_jfcpaoatq_16.291_1.962.xml`: every exposure starting in a window round
+  2025-06-22 00:10 UTC. Eight rows: four WFC3/UVIS exposures of the prime
+  program (`ifcpao...`) and four ACS/WFC parallels (`jfcpao...`). The tests
+  use a position on CCD polygon 2 of `jfcpaoatq` (see below).
 
 What the live service showed (2026-12-20):
 
-- MAST refuses `INTERSECTS` ("Unsupported ADQL feature"). So the adapter
-  selects on the field centre (`s_ra`, `s_dec`) inside a larger box.
+- MAST refuses `INTERSECTS` ("Unsupported ADQL feature"). The adapter has no
+  sky condition at all (see below).
 - Every answer to a query without `TOP` ends with a second `QUERY_STATUS`
   of `OVERFLOW`. This happens with any `MAXREC`, with no `MAXREC`, and with
   no rows at all. With `TOP` in the query there is no `OVERFLOW`, unless the
@@ -71,10 +79,63 @@ Checked on 2026-12-22, for one footprint per CCD:
   Products (`hst_` rows, which the query leaves out) had two polygons for
   WFC3/UVIS.
 
-A finding from 2026-12-22: for ACS/WFC exposure `jfcpaoatq` (IC 1613, a
-parallel exposure), MAST gives `s_ra`, `s_dec` = 16.0854, 2.0579. That is about
-0.17 degrees from its CCDs (polygons near 16.25, 1.98). With the earlier
-`FIELD_REACH_DEG` of 0.1, the search box did not return this exposure for a
-position on its CCDs. `FIELD_REACH_DEG` is now 0.3 (see the module
-docstring). This exposure is used in the tests only for its `s_ra`, `s_dec`
-and outline, which were read from MAST on 2026-12-22.
+## Why the query has no sky condition (2026-12-22)
+
+`s_ra`, `s_dec` is not always the centre of the field. For the ACS/WFC
+parallel exposure `jfcpaoatq` it is the prime target, IC 1613 (16.0854,
+2.0579), 0.23 degrees from its farthest CCD corner. In samples of 3,000
+WFC3/UVIS exposures each from 2010, 2018 and 2024, 1 to 2% had a corner more
+than 0.1 degrees from `s_ra`, `s_dec` (at most 0.13). A sky box on `s_ra`,
+`s_dec` would need a margin that holds for every exposure. Leaving the sky
+condition out avoids that, and it is cheap: the same query without a sky
+condition, timed on 2026-12-22 at three dates (2010-07-27, 2018-07-15,
+2024-09-14):
+
+| Window | Exposures | Time |
+|---|---|---|
+| 1 hour | 1 to 8 | 0.3 to 0.9 s |
+| 1 day (`max_window_days`) | 31 to 110 | about 1 s |
+| 7 days | 169 to 336 | about 1 s |
+
+All are far below the 1,000-row limit.
+
+## Calibration frames (2026-12-22)
+
+About 32,000 calibration exposures are in `ivoa.obscore` with the outline of
+wherever Hubble pointed (for example `j8johchsq`, `DARK`). Rows whose `s_ra`,
+`s_dec` is 0, 0 (about 30,000 more) are all calibration frames too. No row
+in the adapter's selection has a NULL, empty or lower-case `target_name`.
+In MAST's CAOM table `dbo.allpointing`, the exposures with `intenttype =
+'calibration'` have exactly these target names: `DARK`, `TUNGSTEN`, `BIAS`,
+`DEUTERIUM`, `DARK-NM`. `EARTH-CALIB` (Earth flats) was found in
+`ivoa.obscore`. `ANY` is a pure-parallel exposure of the sky, not a
+calibration frame.
+
+## Queries used for these numbers
+
+Run on `https://mast.stsci.edu/vo-tap/api/v0.1/caom/sync` with
+`REQUEST=doQuery`, `LANG=ADQL`, `FORMAT=csv`. `SEL` stands for the adapter's
+conditions: `obs_collection = 'HST' AND dataproduct_type = 'image' AND
+calib_level = 2 AND instrument_name IN ('ACS/WFC', 'WFC3/UVIS') AND obs_id
+NOT LIKE 'hst%'`.
+
+```sql
+-- samples for the distance from s_ra, s_dec to the CCD corners
+-- (computed outside the database), for t0 = 55197, 58119, 60310:
+SELECT DISTINCT TOP 3000 obs_id, instrument_name, s_ra, s_dec, s_region
+  FROM ivoa.obscore WHERE SEL AND t_min BETWEEN t0 AND t0 + 365
+-- timing without a sky condition:
+SELECT DISTINCT TOP 1000 obs_id, instrument_name, t_min, t_max, t_exptime,
+       s_region, target_name
+  FROM ivoa.obscore WHERE SEL AND target_name NOT IN (...) AND t_min BETWEEN a AND b
+-- calibration frames, and missing names:
+SELECT target_name, COUNT(DISTINCT obs_id) AS n FROM ivoa.obscore
+  WHERE SEL AND s_ra = 0 AND s_dec = 0 GROUP BY target_name
+SELECT COUNT(*) AS n FROM ivoa.obscore WHERE SEL AND target_name IS NULL
+SELECT COUNT(*) AS n FROM ivoa.obscore WHERE SEL AND target_name = ''
+SELECT COUNT(*) AS n FROM ivoa.obscore WHERE SEL AND target_name <> UPPER(target_name)
+SELECT target_name, intenttype, COUNT(*) AS n FROM dbo.allpointing
+  WHERE obs_collection = 'HST' AND instrument_name IN ('ACS/WFC', 'WFC3/UVIS')
+    AND calib_level = 2 AND intenttype = 'calibration'
+  GROUP BY target_name, intenttype
+```
