@@ -16,6 +16,7 @@ requires-python = ">=3.12"
 dependencies = [
     "astropy>=7.0",
     "numpy>=1.26",
+    "photutils>=3.0",
     "pydantic>=2",
     "pyvo>=1.10.0",
     "requests>=2.32",
@@ -57,7 +58,7 @@ plugins = ["pydantic.mypy"]
 exclude = ["tests/"]
 
 [[tool.mypy.overrides]]
-module = ["astropy.*", "pyvo.*", "requests.*"]
+module = ["astropy.*", "photutils.*", "pyvo.*", "requests.*"]
 ignore_missing_imports = true
 
 [dependency-groups]

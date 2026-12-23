@@ -54,20 +54,23 @@ def test_point_source_at_metis(prf):
     result = fit_point_source(a, e, x_offset=X - 130, y_offset=Y - 1181, prf=prf)
     assert result.flags == ()
     assert result.prf_files == prf.files
-    assert result.x_offset == pytest.approx(-1 / 9)
-    assert result.y_offset == pytest.approx(-2 / 9)
+    # The position is fitted continuously, so it is no longer on the 1/9-pixel
+    # grid. Tolerances allow for small differences between platforms.
+    assert result.x_offset == pytest.approx(-0.14838, abs=0.002)
+    assert result.y_offset == pytest.approx(-0.24941, abs=0.002)
     assert result.offset_px < 0.1
-    assert result.flux == pytest.approx(25467.88, abs=0.01)
-    assert result.flux_error == pytest.approx(15.68778, abs=0.00001)
+    assert result.flux == pytest.approx(25567.99, abs=0.5)
+    assert result.flux_error == pytest.approx(15.7229, abs=0.001)
     assert result.snr == pytest.approx(result.flux / result.flux_error)
-    assert result.forced_flux == pytest.approx(25282.594, abs=0.01)
-    assert result.background == pytest.approx(229.142, abs=0.001)
+    # The forced fit is exact at the reported position: no search, no grid.
+    assert result.forced_flux == pytest.approx(25468.109, abs=0.01)
+    assert result.background == pytest.approx(228.513, abs=0.01)
     assert result.reduced_chi2 == pytest.approx(result.chi2 / 43)
     # Changing the uncertainty scale leaves the position and flux unchanged.
     scaled = fit_point_source(a, 2 * e, x_offset=X - 130, y_offset=Y - 1181, prf=prf)
-    assert scaled.flux == pytest.approx(result.flux)
-    assert scaled.flux_error == pytest.approx(2 * result.flux_error)
-    assert scaled.chi2 == pytest.approx(result.chi2 / 4)
+    assert scaled.flux == pytest.approx(result.flux, rel=1e-5)
+    assert scaled.flux_error == pytest.approx(2 * result.flux_error, rel=1e-5)
+    assert scaled.chi2 == pytest.approx(result.chi2 / 4, rel=1e-4)
 
 
 def test_off_centre_flags():

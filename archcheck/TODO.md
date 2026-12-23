@@ -418,7 +418,7 @@ NOIRLab Astro Data Archive and Data Lab:
         Surveys publish coadded catalogues only.) The general route is to
         download one CCD (image, weight, mask) from the NOIRLab archive,
         `/api/retrieve/<md5>/?hdus=N`, and measure it here. That needs a
-        new dependency (for example SEP or photutils): ask first. Legacy
+        measurement here; photutils is now a dependency (2026-12-23). Legacy
         Surveys DR11 `ccds_annotated` gives a depth for each CCD up to
         2024-09, in its footprint only.
       - Proprietary data: each program has a release delay, mostly 0, 180,

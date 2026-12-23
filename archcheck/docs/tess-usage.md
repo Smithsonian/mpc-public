@@ -135,16 +135,21 @@ uncertainties, then keeps a 7 × 7 stamp. It interpolates up to four
 MAST pixel response functions (PRFs) at this detector location. The
 initial research experiment used unweighted fits. This implementation
 weights the fit by the inverse variance of each pixel and includes a
-sloping background. The forced flux uses the closest 1/9-pixel sample
-to the reported position. The free fit searches one pixel either side
-of that sample along each axis. The fitted position is quantised. A
-small offset does not imply astrometry of that precision.
+sloping background. photutils interpolates the PRF between its
+1/9-pixel samples. The forced flux is fitted exactly at the reported
+position. The free fit tries positions up to one pixel either side along
+each axis, on a grid of 1/4 pixel, then astropy fits the position
+continuously from the best of them. The flux and its error are the exact
+weighted least-squares values at the fitted position.
 
 | Target | Release | Fitted offset | Fitted flux (electrons/s) | Reduced chi-square |
 | --- | ---: | ---: | ---: | ---: |
-| Metis, predicted | 100 | 2.00″ | 25,468 | 1,225 |
+| Metis, predicted | 100 | 1.15″ | 25,568 | 1,017 |
 | Juno, predicted | 102 | 0.13″ | 28,551 | 269 |
 | Paolicchi, reported position on a reprocessed image | 42 | 1.62″ | 131 | 289 |
+
+The Metis row was measured with the current fit. The Juno and Paolicchi
+rows were measured with the earlier fit on the 1/9-pixel grid.
 
 **Inspect residuals, DQUALITY and fit flags before using a measurement.**
 The table shows why a close fit alone is insufficient. The formal errors

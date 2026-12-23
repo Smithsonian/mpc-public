@@ -20,7 +20,10 @@ its local background in a single TESS FFI"). The overall review is in
   bytes each) and interpolates them bilinearly in detector position.
 - `fit_point_source` fits a PRF and a tilted plane by weighted least
   squares, at 19 × 19 trial positions in steps of 1/9 pixel, and keeps the
-  best. It also reports a "forced" flux at the reported position.
+  best. It also reports a "forced" flux at the reported position. (This
+  review describes that version. Since 2026-12-23 the PRF is interpolated
+  by photutils and the position is fitted continuously; see "Position
+  grid" below.)
 - Nothing in it changes a `Checker` decision.
 
 ## Checks of the method
@@ -57,8 +60,11 @@ are now tests (`tests/imaging/test_fit_statistics.py`).
 half-way between two 1/9-pixel samples (1/18 pixel, about 1.2 arcsec
 off the grid) gives χ²/dof of 281 with no other error. At half a pixel off
 it gives 484. So the 1/9-pixel grid alone inflates χ² for bright sources,
-and limits position accuracy to about ±1.2 arcsec. This is recorded as a
-known limitation in the new tests.
+and limits position accuracy to about ±1.2 arcsec. This was recorded as a
+known limitation in the tests. **Fixed 2026-12-23:** with photutils'
+`ImagePSF` and a continuous position fit, the same source gives χ²/dof of
+about 2, and simulated sources of 2,000 and 20,000 e/s at random positions
+give flux pulls with a spread of 1 (it was 3 and 31).
 
 **Stationary stars. [Experiment]** At Paolicchi's reported position
 (RA 325.34599°, Dec −42.50835°), in reprocessed images of camera 1, CCD 1,
