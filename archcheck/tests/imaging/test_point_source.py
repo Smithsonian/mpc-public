@@ -120,3 +120,23 @@ def test_masked_and_uncentred_pixels(prf):
         )
     with pytest.raises(ValueError, match="shape"):
         fit_point_source(a[:6], e, x_offset=0, y_offset=0, prf=prf)
+
+
+@pytest.mark.parametrize("total,ok", [(80.978, True), (81.05, True), (80.9, False)])
+def test_prf_files_may_lose_light_off_their_grid(total, ok):
+    # Some MAST PRF files sum to 80.978: light falls off the edge of the grid.
+    from archcheck.imaging.prf import _PRIMARY_BYTES, _samples
+
+    url = (
+        FOLDER + "start_s0004/cam3_ccd4/tess2019107181902-prf-3-4-row1025-col0045.fits"
+    )
+    data = make_client(transport).request_range(url, 0, _PRIMARY_BYTES)
+    image = np.frombuffer(data, dtype=">f8", offset=2880, count=117**2)
+    scaled = (image * (total / image.sum())).astype(">f8").tobytes()
+    data = data[:2880] + scaled + data[2880 + len(scaled) :]
+    header = {"TELESCOP": "TESS", "DATATYPE": "PRF"}
+    if ok:
+        assert _samples(data, header).sum() == pytest.approx(total)
+    else:
+        with pytest.raises(ArchiveAPIError, match="normalization"):
+            _samples(data, header)
