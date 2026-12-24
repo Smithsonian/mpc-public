@@ -63,7 +63,7 @@ Measured on `jffv42k6q_flc.fits` (ACS/WFC, 168,439,680 bytes) on
 - The layout is: a primary header (no data); then `SCI`, `ERR`, `DQ` for
   extension version 1 (`CCDCHIP` 2), then the same for version 2
   (`CCDCHIP` 1); then small tables (`HDRLET`, `WCSCORR`, `WCSDVARR`,
-  `D2IMARR`). Each image is 4096 by 2048 pixels. `SCI` and `ERR` are 32-bit
+  `D2IMARR`). Each image is 4096 pixels wide, with 2048 rows for ACS/WFC and 2051 for WFC3/UVIS. `SCI` and `ERR` are 32-bit
   floats, `DQ` is 16-bit integers.
 - So archcheck can read the headers one by one (each about 6 to 23 kB),
   find the CCD that holds the position, and then read only the rows it
@@ -222,7 +222,7 @@ Only after this, propose thresholds, for the MPC to decide.
 3. ACS/WFC and WFC3/UVIS only, as in the proposed MAST adapter. WFPC2,
    ACS/HRC and WFC3/IR have different files and pixels.
 4. Subarray exposures: smaller images; the prototype rejects sizes other
-   than 4096 by 2048 until they are tested.
+   than full frame until they are tested.
 5. Curved trails: a straight template loses some signal. Measure how much
    on real cases, then decide whether a curved template is needed.
 6. Whether, and how, to use the submitter's tracklet (direction and

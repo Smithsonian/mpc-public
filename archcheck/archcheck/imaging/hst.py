@@ -40,7 +40,10 @@ FLC_URL = (
 )
 # The instruments and detectors whose _flc files this module understands.
 DETECTORS = {"ACS": "WFC", "WFC3": "UVIS"}
-_WIDTH, _HEIGHT = 4096, 2048
+_WIDTH = 4096
+# Rows of one CCD's image in an _flc file. WFC3/UVIS images have 2051 rows,
+# found by the validation study (B1, 24 December 2026).
+HEIGHTS = {"ACS": 2048, "WFC3": 2051}
 _BLOCK = 2880
 # DQ bits 4096 and 8192 mark pixels that differ between exposures of a visit.
 # Cosmic rays get them, and so do moving objects, so they do not make a
@@ -116,8 +119,8 @@ def _data_size(h: fits.Header) -> int:
     return (n + _BLOCK - 1) // _BLOCK * _BLOCK
 
 
-def _check_image(h: fits.Header, name: str, extver: int) -> None:
-    """Refuse an extension that is not the expected 4096 by 2048 image."""
+def _check_image(h: fits.Header, name: str, extver: int, height: int) -> None:
+    """Refuse an extension that is not the expected full-frame image."""
     expected = {
         "XTENSION": "IMAGE",
         "EXTNAME": name,
@@ -125,7 +128,7 @@ def _check_image(h: fits.Header, name: str, extver: int) -> None:
         "BITPIX": 16 if name == "DQ" else -32,
         "NAXIS": 2,
         "NAXIS1": _WIDTH,
-        "NAXIS2": _HEIGHT,
+        "NAXIS2": height,
         "PCOUNT": 0,
         "GCOUNT": 1,
     }
@@ -226,19 +229,20 @@ def measure_flc(
         if k in primary and not str(primary[k]).startswith("CLEAR")
     )
 
+    height = HEIGHTS[instrument]
     # Walk SCI, ERR and DQ of each CCD until one holds the position.
     chosen = None
     for extver in (1, 2):
         exts = {}
         for name in ("SCI", "ERR", "DQ"):
             h, length = _header(client, url, offset)
-            _check_image(h, name, extver)
+            _check_image(h, name, extver, height)
             exts[name] = (h, offset + length)
             offset += length + _data_size(h)
         sci = exts["SCI"][0]
         wcs = _sky_wcs(sci)
         xy = _pixel(wcs, ra_deg, dec_deg)
-        if xy and -0.5 <= xy[0] < _WIDTH - 0.5 and -0.5 <= xy[1] < _HEIGHT - 0.5:
+        if xy and -0.5 <= xy[0] < _WIDTH - 0.5 and -0.5 <= xy[1] < height - 0.5:
             chosen = (extver, exts, wcs, xy)
             break
     if chosen is None:
@@ -250,7 +254,7 @@ def measure_flc(
     search_px = search_arcsec / scale
     half = math.ceil(max_length_px / 2 + search_px + REACH_WIDTHS * max(WIDTHS_PX) + 2)
     cx, cy = round(x), round(y)
-    r0, r1 = max(0, cy - half), min(_HEIGHT - 1, cy + half)
+    r0, r1 = max(0, cy - half), min(height - 1, cy + half)
     c0, c1 = max(0, cx - half), min(_WIDTH - 1, cx + half)
     size = 2 * half + 1
     data = np.zeros((size, size))
