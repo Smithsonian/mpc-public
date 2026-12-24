@@ -1,0 +1,1316 @@
+{
+ "AH10299": {
+  "chord_arcsec": 4.318569334741921,
+  "chord_pa_deg": 128.35567674179708,
+  "mid_to_chord_centre_arcsec": 0.16630102794998555,
+  "chord_centre_deg": [
+   120.232290278,
+   36.069078486500004
+  ]
+ },
+ "AH10340": {
+  "chord_arcsec": 5.10044906198987,
+  "chord_pa_deg": 123.4760665412216,
+  "mid_to_chord_centre_arcsec": 0.15751581202469686,
+  "chord_centre_deg": [
+   163.594915636,
+   -11.774541250999999
+  ]
+ },
+ "AH10351": {
+  "chord_arcsec": 5.055069417163403,
+  "chord_pa_deg": 148.3313846330053,
+  "mid_to_chord_centre_arcsec": 0.015176358069247145,
+  "chord_centre_deg": [
+   185.643026046,
+   8.1849024235
+  ]
+ },
+ "AH10352": {
+  "chord_arcsec": 4.618649878916808,
+  "chord_pa_deg": 154.79880674226808,
+  "mid_to_chord_centre_arcsec": 0.15667660888288734,
+  "chord_centre_deg": [
+   184.138935496,
+   13.024474457
+  ]
+ },
+ "AH10349": {
+  "chord_arcsec": 7.788536247468997,
+  "chord_pa_deg": 128.7797753618095,
+  "mid_to_chord_centre_arcsec": 0.11484244069844281,
+  "chord_centre_deg": [
+   187.510345867,
+   10.7771020655
+  ]
+ },
+ "AH10353": {
+  "chord_arcsec": 4.302675057208988,
+  "chord_pa_deg": 145.10307653326169,
+  "mid_to_chord_centre_arcsec": 0.11456863689833918,
+  "chord_centre_deg": [
+   184.14081074450002,
+   13.020513985000001
+  ]
+ },
+ "AH10382": {
+  "chord_arcsec": 3.2273776649570864,
+  "chord_pa_deg": 71.76072729799579,
+  "mid_to_chord_centre_arcsec": 0.03506140449195058,
+  "chord_centre_deg": [
+   296.6569011285,
+   -19.598460455
+  ]
+ },
+ "AH10383": {
+  "chord_arcsec": 3.974061285109844,
+  "chord_pa_deg": 162.8523063598609,
+  "mid_to_chord_centre_arcsec": 0.19792759795692813,
+  "chord_centre_deg": [
+   342.1985358015,
+   -20.7551957425
+  ]
+ },
+ "AH10429": {
+  "chord_arcsec": 6.762401452691886,
+  "chord_pa_deg": 120.79945735625336,
+  "mid_to_chord_centre_arcsec": 0.4634651736848627,
+  "chord_centre_deg": [
+   49.78588901,
+   -0.0198871915
+  ]
+ },
+ "AH10387": {
+  "chord_arcsec": 7.836171703566519,
+  "chord_pa_deg": 97.13143093216415,
+  "mid_to_chord_centre_arcsec": 0.0832945170079067,
+  "chord_centre_deg": [
+   137.23680722999998,
+   14.561068144
+  ]
+ },
+ "AH10420": {
+  "chord_arcsec": 13.323844292307932,
+  "chord_pa_deg": 116.93785699207676,
+  "mid_to_chord_centre_arcsec": 0.699487734018674,
+  "chord_centre_deg": [
+   157.603128759,
+   5.43243161
+  ]
+ },
+ "AH10448": {
+  "chord_arcsec": 6.1057990621486224,
+  "chord_pa_deg": 111.05816607172255,
+  "mid_to_chord_centre_arcsec": 0.23233568665148088,
+  "chord_centre_deg": [
+   150.4346689545,
+   1.9023959365
+  ]
+ },
+ "AH10513": {
+  "chord_arcsec": 1.4700962879726465,
+  "chord_pa_deg": 66.88731079418568,
+  "mid_to_chord_centre_arcsec": 0.023459774360987427,
+  "chord_centre_deg": [
+   149.81430360099998,
+   2.743925676
+  ]
+ },
+ "AH10472": {
+  "chord_arcsec": 6.078760623857547,
+  "chord_pa_deg": 109.6135818361966,
+  "mid_to_chord_centre_arcsec": 0.1071247748943175,
+  "chord_centre_deg": [
+   149.9391386575,
+   1.858646034
+  ]
+ },
+ "AH10516": {
+  "chord_arcsec": 3.8030462798910682,
+  "chord_pa_deg": 101.35482475915356,
+  "mid_to_chord_centre_arcsec": 0.13407404334017456,
+  "chord_centre_deg": [
+   149.7379806255,
+   2.7040177735
+  ]
+ },
+ "AH10306": {
+  "chord_arcsec": 23.434692895328887,
+  "chord_pa_deg": 141.16739259801727,
+  "mid_to_chord_centre_arcsec": 0.7821781574792132,
+  "chord_centre_deg": [
+   186.560608459,
+   12.5731036595
+  ]
+ },
+ "AH10537": {
+  "chord_arcsec": 1.5960382593975317,
+  "chord_pa_deg": 153.74324705113438,
+  "mid_to_chord_centre_arcsec": 0.11421622324493734,
+  "chord_centre_deg": [
+   150.1746396865,
+   2.7980949319999997
+  ]
+ },
+ "AH10540": {
+  "chord_arcsec": 5.5675045749900205,
+  "chord_pa_deg": 116.58539825304338,
+  "mid_to_chord_centre_arcsec": 0.06907567325643854,
+  "chord_centre_deg": [
+   149.6434624675,
+   1.727795956
+  ]
+ },
+ "AH10543": {
+  "chord_arcsec": 1.4654317148744207,
+  "chord_pa_deg": 131.91724210274984,
+  "mid_to_chord_centre_arcsec": 0.08713127604668634,
+  "chord_centre_deg": [
+   149.589638569,
+   2.850003012
+  ]
+ },
+ "AH10590": {
+  "chord_arcsec": 5.691050910840015,
+  "chord_pa_deg": 96.02968183309869,
+  "mid_to_chord_centre_arcsec": 0.10863386684331991,
+  "chord_centre_deg": [
+   31.5868755345,
+   16.105693355
+  ]
+ },
+ "AH10548": {
+  "chord_arcsec": 7.320748064133212,
+  "chord_pa_deg": 121.65791213399558,
+  "mid_to_chord_centre_arcsec": 0.06573012843813966,
+  "chord_centre_deg": [
+   149.550911505,
+   2.6876767565
+  ]
+ },
+ "AH10573": {
+  "chord_arcsec": 9.704786713361536,
+  "chord_pa_deg": 69.67557218680162,
+  "mid_to_chord_centre_arcsec": 0.06725702324571484,
+  "chord_centre_deg": [
+   14.7731510205,
+   15.622102044
+  ]
+ },
+ "AH10599": {
+  "chord_arcsec": 3.8162504345715087,
+  "chord_pa_deg": 114.95410291388495,
+  "mid_to_chord_centre_arcsec": 0.21916276232281376,
+  "chord_centre_deg": [
+   312.0433104325,
+   -40.164997278499996
+  ]
+ },
+ "AH10606": {
+  "chord_arcsec": 2.159870909387521,
+  "chord_pa_deg": 61.74792149044784,
+  "mid_to_chord_centre_arcsec": 0.0860747634877698,
+  "chord_centre_deg": [
+   14.305137691,
+   14.747608415
+  ]
+ },
+ "AH10598": {
+  "chord_arcsec": 6.836394110975728,
+  "chord_pa_deg": 87.0369164836366,
+  "mid_to_chord_centre_arcsec": 0.1842125008109003,
+  "chord_centre_deg": [
+   312.05187831800004,
+   -40.166508514
+  ]
+ },
+ "AH10607": {
+  "chord_arcsec": 2.3078912199670247,
+  "chord_pa_deg": 62.45114293003441,
+  "mid_to_chord_centre_arcsec": 0.08344192446548046,
+  "chord_centre_deg": [
+   14.30530704,
+   14.7484383305
+  ]
+ },
+ "AH10623": {
+  "chord_arcsec": 5.382496429561807,
+  "chord_pa_deg": 113.57808821267946,
+  "mid_to_chord_centre_arcsec": 0.20936602439816646,
+  "chord_centre_deg": [
+   325.100225082,
+   -23.7056607535
+  ]
+ },
+ "AH10628": {
+  "chord_arcsec": 4.936506730894671,
+  "chord_pa_deg": 89.38205100782572,
+  "mid_to_chord_centre_arcsec": 0.13556671494118472,
+  "chord_centre_deg": [
+   30.791839383,
+   -0.47880583649999997
+  ]
+ },
+ "AH10646": {
+  "chord_arcsec": 2.8479845138364657,
+  "chord_pa_deg": 177.00883499304948,
+  "mid_to_chord_centre_arcsec": 0.23296557969013945,
+  "chord_centre_deg": [
+   114.38372162900001,
+   32.2948894725
+  ]
+ },
+ "AH10641": {
+  "chord_arcsec": 5.256106051797926,
+  "chord_pa_deg": 122.24387927283406,
+  "mid_to_chord_centre_arcsec": 0.0804902458525146,
+  "chord_centre_deg": [
+   192.127957189,
+   -5.8762967905
+  ]
+ },
+ "AH10653": {
+  "chord_arcsec": 3.032715464739498,
+  "chord_pa_deg": 116.74753520180502,
+  "mid_to_chord_centre_arcsec": 0.14000590282661038,
+  "chord_centre_deg": [
+   54.6846990895,
+   15.531146255
+  ]
+ },
+ "AH10724": {
+  "chord_arcsec": 2.6339933283863046,
+  "chord_pa_deg": 66.59122279678755,
+  "mid_to_chord_centre_arcsec": 0.05262706551015592,
+  "chord_centre_deg": [
+   334.006375613,
+   -17.651805366
+  ]
+ },
+ "AH10729": {
+  "chord_arcsec": 4.5335719137238835,
+  "chord_pa_deg": 105.99592204496373,
+  "mid_to_chord_centre_arcsec": 0.03246317314300135,
+  "chord_centre_deg": [
+   187.363064987,
+   1.8596137075
+  ]
+ },
+ "AH10683": {
+  "chord_arcsec": 7.748826873553617,
+  "chord_pa_deg": 63.10438627229133,
+  "mid_to_chord_centre_arcsec": 0.08493291028873769,
+  "chord_centre_deg": [
+   50.452239679,
+   16.8895175405
+  ]
+ },
+ "AH10769": {
+  "chord_arcsec": 8.868384860963015,
+  "chord_pa_deg": 32.78121506593334,
+  "mid_to_chord_centre_arcsec": 1.0315201908300395,
+  "chord_centre_deg": [
+   16.127352544,
+   2.1924427465000003
+  ]
+ },
+ "AH10786": {
+  "chord_arcsec": 9.90209084336624,
+  "chord_pa_deg": 88.26647714599721,
+  "mid_to_chord_centre_arcsec": 0.46425900707114315,
+  "chord_centre_deg": [
+   0.8227189054999999,
+   16.096459813
+  ]
+ },
+ "AH10845": {
+  "chord_arcsec": 3.172222299072339,
+  "chord_pa_deg": 83.12988657193694,
+  "mid_to_chord_centre_arcsec": 0.08049591770274524,
+  "chord_centre_deg": [
+   34.3554389825,
+   -5.2212132535
+  ]
+ },
+ "AH10801": {
+  "chord_arcsec": 6.15983706621286,
+  "chord_pa_deg": 93.67771853842746,
+  "mid_to_chord_centre_arcsec": 0.3978710747296159,
+  "chord_centre_deg": [
+   13.8910557525,
+   -0.3554348965
+  ]
+ },
+ "AH10806": {
+  "chord_arcsec": 7.675390452657968,
+  "chord_pa_deg": 115.994185391619,
+  "mid_to_chord_centre_arcsec": 0.48294976887486674,
+  "chord_centre_deg": [
+   164.237836838,
+   -3.756676711
+  ]
+ },
+ "AH10890": {
+  "chord_arcsec": 7.6978143528133325,
+  "chord_pa_deg": 111.44094807523999,
+  "mid_to_chord_centre_arcsec": 0.039662111961145004,
+  "chord_centre_deg": [
+   206.80300488999998,
+   -11.662646762000001
+  ]
+ },
+ "AH10909": {
+  "chord_arcsec": 5.370481391693678,
+  "chord_pa_deg": 76.94319576772766,
+  "mid_to_chord_centre_arcsec": 0.34116592195258777,
+  "chord_centre_deg": [
+   126.0257255295,
+   28.0996357305
+  ]
+ },
+ "AH10902": {
+  "chord_arcsec": 12.290978947366842,
+  "chord_pa_deg": 72.6526704299813,
+  "mid_to_chord_centre_arcsec": 0.5731787339606643,
+  "chord_centre_deg": [
+   0.6287781585,
+   15.995524688
+  ]
+ },
+ "AH10990": {
+  "chord_arcsec": 6.028579918563882,
+  "chord_pa_deg": 136.0799763979683,
+  "mid_to_chord_centre_arcsec": 0.5849448324518691,
+  "chord_centre_deg": [
+   173.208086562,
+   -0.5199792295
+  ]
+ },
+ "AH11030": {
+  "chord_arcsec": 3.119160389080812,
+  "chord_pa_deg": 134.86428027146576,
+  "mid_to_chord_centre_arcsec": 0.08590050833506328,
+  "chord_centre_deg": [
+   168.98021131200002,
+   1.474839159
+  ]
+ },
+ "AH10900": {
+  "chord_arcsec": 15.507125304607998,
+  "chord_pa_deg": 66.82589410952724,
+  "mid_to_chord_centre_arcsec": 0.6600256824458371,
+  "chord_centre_deg": [
+   0.6456104985,
+   16.003744808500002
+  ]
+ },
+ "AH10937": {
+  "chord_arcsec": 11.003851694154982,
+  "chord_pa_deg": 112.56017208587458,
+  "mid_to_chord_centre_arcsec": 0.4990794312228297,
+  "chord_centre_deg": [
+   139.046869087,
+   29.8077546305
+  ]
+ },
+ "AH11031": {
+  "chord_arcsec": 3.813147178233318,
+  "chord_pa_deg": 116.48270885453373,
+  "mid_to_chord_centre_arcsec": 0.11741271837660869,
+  "chord_centre_deg": [
+   168.992509009,
+   1.493520655
+  ]
+ },
+ "AH11027": {
+  "chord_arcsec": 6.278176627518138,
+  "chord_pa_deg": 94.77932929241511,
+  "mid_to_chord_centre_arcsec": 0.15284615450946942,
+  "chord_centre_deg": [
+   292.954337054,
+   -26.594595935
+  ]
+ },
+ "AH11033": {
+  "chord_arcsec": 3.7664594425388223,
+  "chord_pa_deg": 24.668717667593853,
+  "mid_to_chord_centre_arcsec": 0.07767354306779638,
+  "chord_centre_deg": [
+   52.431714645999996,
+   -2.1870379455
+  ]
+ },
+ "AH11056": {
+  "chord_arcsec": 11.858876447807859,
+  "chord_pa_deg": 92.87701443710961,
+  "mid_to_chord_centre_arcsec": 0.4782128945880919,
+  "chord_centre_deg": [
+   170.0178885405,
+   6.672871666000001
+  ]
+ },
+ "AH11057": {
+  "chord_arcsec": 11.854854316661896,
+  "chord_pa_deg": 92.92586573005988,
+  "mid_to_chord_centre_arcsec": 0.47809225369997466,
+  "chord_centre_deg": [
+   170.00610397900002,
+   6.675171554
+  ]
+ },
+ "AH11064": {
+  "chord_arcsec": 17.063342169483427,
+  "chord_pa_deg": 116.80220542944599,
+  "mid_to_chord_centre_arcsec": 0.8316835924336771,
+  "chord_centre_deg": [
+   169.994417167,
+   6.70094498
+  ]
+ },
+ "AH11075": {
+  "chord_arcsec": 9.289162816529977,
+  "chord_pa_deg": 77.52929524074561,
+  "mid_to_chord_centre_arcsec": 0.8327739545542051,
+  "chord_centre_deg": [
+   311.71791342949996,
+   -12.872572362
+  ]
+ },
+ "AH11066": {
+  "chord_arcsec": 15.77260720766895,
+  "chord_pa_deg": 105.96061400184128,
+  "mid_to_chord_centre_arcsec": 0.5286600323385245,
+  "chord_centre_deg": [
+   169.98432566300002,
+   6.707301081500001
+  ]
+ },
+ "AH11079": {
+  "chord_arcsec": 11.874683831139386,
+  "chord_pa_deg": 113.71637022684807,
+  "mid_to_chord_centre_arcsec": 0.8520815546245927,
+  "chord_centre_deg": [
+   311.7119883055,
+   -12.8469493825
+  ]
+ },
+ "AH11080": {
+  "chord_arcsec": 13.848781170576899,
+  "chord_pa_deg": 116.12704046495773,
+  "mid_to_chord_centre_arcsec": 1.5768741648517395,
+  "chord_centre_deg": [
+   311.714248189,
+   -12.871957583499999
+  ]
+ },
+ "AH11091": {
+  "chord_arcsec": 5.1862233899323815,
+  "chord_pa_deg": 115.53257372173692,
+  "mid_to_chord_centre_arcsec": 0.02854187810236051,
+  "chord_centre_deg": [
+   190.0860279945,
+   3.1311617435
+  ]
+ },
+ "AH11087": {
+  "chord_arcsec": 11.566686842429755,
+  "chord_pa_deg": 115.80760928561962,
+  "mid_to_chord_centre_arcsec": 0.8974559460323835,
+  "chord_centre_deg": [
+   311.695272021,
+   -12.842442251000001
+  ]
+ },
+ "AH11092": {
+  "chord_arcsec": 5.477981740452563,
+  "chord_pa_deg": 110.07246649702297,
+  "mid_to_chord_centre_arcsec": 0.06441219450054582,
+  "chord_centre_deg": [
+   190.0903371995,
+   3.1292178895
+  ]
+ },
+ "AH11085": {
+  "chord_arcsec": 13.148877097416493,
+  "chord_pa_deg": 109.91547117223725,
+  "mid_to_chord_centre_arcsec": 0.8659922137454904,
+  "chord_centre_deg": [
+   311.687701662,
+   -12.840493940999998
+  ]
+ },
+ "AH11097": {
+  "chord_arcsec": 4.266500907250191,
+  "chord_pa_deg": 83.56507873714793,
+  "mid_to_chord_centre_arcsec": 0.08233056557964254,
+  "chord_centre_deg": [
+   197.6700677035,
+   -3.120217846
+  ]
+ },
+ "AH11105": {
+  "chord_arcsec": 1.939390247928212,
+  "chord_pa_deg": 17.13625887194749,
+  "mid_to_chord_centre_arcsec": 0.05372169040315231,
+  "chord_centre_deg": [
+   336.4108165315,
+   -4.965321305
+  ]
+ },
+ "AH11127": {
+  "chord_arcsec": 2.436452809345193,
+  "chord_pa_deg": 17.339782317620916,
+  "mid_to_chord_centre_arcsec": 1.6251928526146389,
+  "chord_centre_deg": [
+   155.433173786,
+   18.072809091499998
+  ]
+ },
+ "AH11111": {
+  "chord_arcsec": 3.8184245730102933,
+  "chord_pa_deg": 73.7344821767746,
+  "mid_to_chord_centre_arcsec": 0.07691349654038596,
+  "chord_centre_deg": [
+   351.8254360145,
+   -2.0021696495
+  ]
+ },
+ "AH11099": {
+  "chord_arcsec": 4.489064595055212,
+  "chord_pa_deg": 97.06673722763408,
+  "mid_to_chord_centre_arcsec": 0.09511924669184955,
+  "chord_centre_deg": [
+   197.755091483,
+   -3.204585567
+  ]
+ },
+ "AH11188": {
+  "chord_arcsec": 5.4996647953590445,
+  "chord_pa_deg": 126.35910242225883,
+  "mid_to_chord_centre_arcsec": 0.26979316599326103,
+  "chord_centre_deg": [
+   16.026186197999998,
+   2.2046516675000003
+  ]
+ },
+ "AH11222": {
+  "chord_arcsec": 2.504056221133027,
+  "chord_pa_deg": 87.71587084211131,
+  "mid_to_chord_centre_arcsec": 0.10184820253058023,
+  "chord_centre_deg": [
+   5.1081613285,
+   15.672216768999998
+  ]
+ },
+ "AH11213": {
+  "chord_arcsec": 6.693837541294029,
+  "chord_pa_deg": 102.95450142341359,
+  "mid_to_chord_centre_arcsec": 0.20867552851424445,
+  "chord_centre_deg": [
+   149.71755918,
+   2.5309520695
+  ]
+ },
+ "AH11145": {
+  "chord_arcsec": 9.363478436396218,
+  "chord_pa_deg": 64.9809384918055,
+  "mid_to_chord_centre_arcsec": 0.7767060935866087,
+  "chord_centre_deg": [
+   177.4092229505,
+   22.371854791
+  ]
+ },
+ "AH11132": {
+  "chord_arcsec": 11.027313091524434,
+  "chord_pa_deg": 121.41604785404381,
+  "mid_to_chord_centre_arcsec": 0.7998225478306928,
+  "chord_centre_deg": [
+   109.2943835295,
+   37.8087269175
+  ]
+ },
+ "AH11238": {
+  "chord_arcsec": 5.327014337010811,
+  "chord_pa_deg": 99.09730848851746,
+  "mid_to_chord_centre_arcsec": 0.13423190115177053,
+  "chord_centre_deg": [
+   69.5512774865,
+   26.167731024
+  ]
+ },
+ "AH11253": {
+  "chord_arcsec": 4.096318860008042,
+  "chord_pa_deg": 77.65980387065257,
+  "mid_to_chord_centre_arcsec": 0.07716238726503614,
+  "chord_centre_deg": [
+   162.610448518,
+   12.356677310999999
+  ]
+ },
+ "AH11255": {
+  "chord_arcsec": 3.7031898006674653,
+  "chord_pa_deg": 136.88275951401994,
+  "mid_to_chord_centre_arcsec": 0.07837843123589462,
+  "chord_centre_deg": [
+   161.6850325025,
+   12.738495994
+  ]
+ },
+ "AH11260": {
+  "chord_arcsec": 3.546536692445458,
+  "chord_pa_deg": 85.40384488900114,
+  "mid_to_chord_centre_arcsec": 0.18060760880103185,
+  "chord_centre_deg": [
+   8.792854182,
+   1.209704469
+  ]
+ },
+ "AH11285": {
+  "chord_arcsec": 3.3126200140634463,
+  "chord_pa_deg": 114.9112270193122,
+  "mid_to_chord_centre_arcsec": 0.055860516298741635,
+  "chord_centre_deg": [
+   224.3330162125,
+   -19.2254374665
+  ]
+ },
+ "AH11223": {
+  "chord_arcsec": 12.558771126106267,
+  "chord_pa_deg": 111.6629343532016,
+  "mid_to_chord_centre_arcsec": 1.0853550432876273,
+  "chord_centre_deg": [
+   40.0347444815,
+   -1.6370737119999998
+  ]
+ },
+ "AH11336": {
+  "chord_arcsec": 5.4296744668339185,
+  "chord_pa_deg": 70.6374383417786,
+  "mid_to_chord_centre_arcsec": 0.08493017054591157,
+  "chord_centre_deg": [
+   40.0220656825,
+   -1.656741842
+  ]
+ },
+ "AH11328": {
+  "chord_arcsec": 6.806742106657213,
+  "chord_pa_deg": 5.769133230487796,
+  "mid_to_chord_centre_arcsec": 0.47382305299538485,
+  "chord_centre_deg": [
+   210.021106758,
+   14.543971993500001
+  ]
+ },
+ "AH11329": {
+  "chord_arcsec": 6.970766705304287,
+  "chord_pa_deg": 115.65854768002146,
+  "mid_to_chord_centre_arcsec": 0.08648508130625722,
+  "chord_centre_deg": [
+   212.7046073775,
+   -10.137849228
+  ]
+ },
+ "AH11279": {
+  "chord_arcsec": 12.965515530882262,
+  "chord_pa_deg": 110.10654901570409,
+  "mid_to_chord_centre_arcsec": 0.6938555654657845,
+  "chord_centre_deg": [
+   151.757471292,
+   16.077120137
+  ]
+ },
+ "AH11387": {
+  "chord_arcsec": 2.820613392232588,
+  "chord_pa_deg": 80.90388323296943,
+  "mid_to_chord_centre_arcsec": 0.06652193260175425,
+  "chord_centre_deg": [
+   42.560350088,
+   12.8935682165
+  ]
+ },
+ "AH11379": {
+  "chord_arcsec": 6.94047535122414,
+  "chord_pa_deg": 93.66034809544816,
+  "mid_to_chord_centre_arcsec": 0.08819406762273083,
+  "chord_centre_deg": [
+   187.03940768450002,
+   12.8094170195
+  ]
+ },
+ "AH11399": {
+  "chord_arcsec": 5.944204650913858,
+  "chord_pa_deg": 66.7980843465279,
+  "mid_to_chord_centre_arcsec": 0.09735518329943574,
+  "chord_centre_deg": [
+   41.11696928,
+   19.1678990195
+  ]
+ },
+ "AH11416": {
+  "chord_arcsec": 4.2624703770071735,
+  "chord_pa_deg": 58.318352557263964,
+  "mid_to_chord_centre_arcsec": 0.06522733506976619,
+  "chord_centre_deg": [
+   349.9646585395,
+   0.639574316
+  ]
+ },
+ "AH11452": {
+  "chord_arcsec": 4.108424943720164,
+  "chord_pa_deg": 82.66967189953375,
+  "mid_to_chord_centre_arcsec": 0.06331820283840288,
+  "chord_centre_deg": [
+   357.8982940205,
+   26.4426090845
+  ]
+ },
+ "AH11434": {
+  "chord_arcsec": 6.1616435730590045,
+  "chord_pa_deg": 42.94624215572745,
+  "mid_to_chord_centre_arcsec": 0.9034511329441942,
+  "chord_centre_deg": [
+   16.1372655775,
+   2.145119313
+  ]
+ },
+ "AH11439": {
+  "chord_arcsec": 6.1029829560398925,
+  "chord_pa_deg": 46.12440560533571,
+  "mid_to_chord_centre_arcsec": 0.6477796000301091,
+  "chord_centre_deg": [
+   16.1243073985,
+   2.1831033824999997
+  ]
+ },
+ "AH11478": {
+  "chord_arcsec": 4.693147040721173,
+  "chord_pa_deg": 117.63696442208008,
+  "mid_to_chord_centre_arcsec": 0.04230440460208671,
+  "chord_centre_deg": [
+   219.3829782485,
+   -15.023399005
+  ]
+ },
+ "AH11481": {
+  "chord_arcsec": 3.410661870775777,
+  "chord_pa_deg": 173.51015171628785,
+  "mid_to_chord_centre_arcsec": 0.08504771272152162,
+  "chord_centre_deg": [
+   27.8162133255,
+   22.5971120595
+  ]
+ },
+ "AH11454": {
+  "chord_arcsec": 7.492865671372082,
+  "chord_pa_deg": 92.16494424563473,
+  "mid_to_chord_centre_arcsec": 0.030773229477951868,
+  "chord_centre_deg": [
+   44.351879646,
+   12.943941935
+  ]
+ },
+ "AH11813": {
+  "chord_arcsec": 4.911598696666464,
+  "chord_pa_deg": 122.52098688736606,
+  "mid_to_chord_centre_arcsec": 0.08335278223842474,
+  "chord_centre_deg": [
+   149.848827126,
+   2.0347993055
+  ]
+ },
+ "AH11868": {
+  "chord_arcsec": 3.824226740418864,
+  "chord_pa_deg": 95.87532930480924,
+  "mid_to_chord_centre_arcsec": 0.042342202407762174,
+  "chord_centre_deg": [
+   186.157155514,
+   7.365943296
+  ]
+ },
+ "AH11345": {
+  "chord_arcsec": 15.106789477712189,
+  "chord_pa_deg": 114.60601063526467,
+  "mid_to_chord_centre_arcsec": 1.082399040443408,
+  "chord_centre_deg": [
+   150.0486057785,
+   2.3071695070000002
+  ]
+ },
+ "AH11871": {
+  "chord_arcsec": 4.60362407895799,
+  "chord_pa_deg": 112.8833831192596,
+  "mid_to_chord_centre_arcsec": 0.11430777220028498,
+  "chord_centre_deg": [
+   149.932658267,
+   4.153314674
+  ]
+ },
+ "AH11872": {
+  "chord_arcsec": 4.437710280310323,
+  "chord_pa_deg": 126.64976075980462,
+  "mid_to_chord_centre_arcsec": 0.07323224729290795,
+  "chord_centre_deg": [
+   149.94579982550002,
+   4.147468073000001
+  ]
+ },
+ "AH11945": {
+  "chord_arcsec": 3.608064767586789,
+  "chord_pa_deg": 166.3960132959077,
+  "mid_to_chord_centre_arcsec": 0.16368768123157523,
+  "chord_centre_deg": [
+   135.879571877,
+   31.662866318
+  ]
+ },
+ "AH11929": {
+  "chord_arcsec": 6.402681408249412,
+  "chord_pa_deg": 40.236297029233754,
+  "mid_to_chord_centre_arcsec": 0.9507913999326177,
+  "chord_centre_deg": [
+   16.127198667,
+   2.1860477265
+  ]
+ },
+ "AH11908": {
+  "chord_arcsec": 7.123163739268901,
+  "chord_pa_deg": 66.5149494958092,
+  "mid_to_chord_centre_arcsec": 0.12754756338702558,
+  "chord_centre_deg": [
+   221.7241854025,
+   8.45124493
+  ]
+ },
+ "AH11930": {
+  "chord_arcsec": 6.130611178041548,
+  "chord_pa_deg": 46.578833939337954,
+  "mid_to_chord_centre_arcsec": 0.6486461149398397,
+  "chord_centre_deg": [
+   16.1218138965,
+   2.1739377945
+  ]
+ },
+ "AH12045": {
+  "chord_arcsec": 3.4186720065822915,
+  "chord_pa_deg": 49.66563359059899,
+  "mid_to_chord_centre_arcsec": 0.05478678263163135,
+  "chord_centre_deg": [
+   8.049610736,
+   18.144869042
+  ]
+ },
+ "AH12146": {
+  "chord_arcsec": 4.732771939999062,
+  "chord_pa_deg": 132.83365593680978,
+  "mid_to_chord_centre_arcsec": 0.08031899257124549,
+  "chord_centre_deg": [
+   181.66805696149999,
+   2.1440084
+  ]
+ },
+ "AH12178": {
+  "chord_arcsec": 5.6273296003304765,
+  "chord_pa_deg": 114.29330477649933,
+  "mid_to_chord_centre_arcsec": 0.11956116817993247,
+  "chord_centre_deg": [
+   123.93641189350001,
+   21.9873730395
+  ]
+ },
+ "AH12203": {
+  "chord_arcsec": 4.68852137766893,
+  "chord_pa_deg": 132.67858451995895,
+  "mid_to_chord_centre_arcsec": 0.39177040442453875,
+  "chord_centre_deg": [
+   143.741376598,
+   17.0412806965
+  ]
+ },
+ "AH12231": {
+  "chord_arcsec": 5.096460909294649,
+  "chord_pa_deg": 43.65016767302532,
+  "mid_to_chord_centre_arcsec": 0.5651323635096055,
+  "chord_centre_deg": [
+   40.045808674,
+   -1.6137080455000001
+  ]
+ },
+ "AH12179": {
+  "chord_arcsec": 7.927678789680946,
+  "chord_pa_deg": 96.5598784832134,
+  "mid_to_chord_centre_arcsec": 0.22106920311856054,
+  "chord_centre_deg": [
+   123.9499867835,
+   21.9834002545
+  ]
+ },
+ "AH12320": {
+  "chord_arcsec": 4.346315221937172,
+  "chord_pa_deg": 165.50206264665283,
+  "mid_to_chord_centre_arcsec": 0.45896645132142083,
+  "chord_centre_deg": [
+   150.14179143700002,
+   2.3565944785
+  ]
+ },
+ "AH12352": {
+  "chord_arcsec": 4.727654936741958,
+  "chord_pa_deg": 61.677223765566296,
+  "mid_to_chord_centre_arcsec": 0.050434145435649134,
+  "chord_centre_deg": [
+   306.38876085600003,
+   -23.21480123
+  ]
+ },
+ "AH12366": {
+  "chord_arcsec": 3.7922599708727476,
+  "chord_pa_deg": 51.74342005033151,
+  "mid_to_chord_centre_arcsec": 0.04612009408927812,
+  "chord_centre_deg": [
+   349.965993418,
+   0.6405072700000001
+  ]
+ },
+ "AH12409": {
+  "chord_arcsec": 2.553273526684869,
+  "chord_pa_deg": 89.92107356413234,
+  "mid_to_chord_centre_arcsec": 0.057252101020501815,
+  "chord_centre_deg": [
+   50.44373714100001,
+   16.8622751545
+  ]
+ },
+ "AH12373": {
+  "chord_arcsec": 10.06518263078806,
+  "chord_pa_deg": 71.86481692773219,
+  "mid_to_chord_centre_arcsec": 0.16076418374093351,
+  "chord_centre_deg": [
+   50.450924553,
+   16.8968016215
+  ]
+ },
+ "AH12404": {
+  "chord_arcsec": 8.74076323570352,
+  "chord_pa_deg": 68.70603502009087,
+  "mid_to_chord_centre_arcsec": 0.11253539937902679,
+  "chord_centre_deg": [
+   50.422336110500005,
+   16.892657622999998
+  ]
+ },
+ "AH12463": {
+  "chord_arcsec": 5.233930070638362,
+  "chord_pa_deg": 65.24794340239539,
+  "mid_to_chord_centre_arcsec": 0.04343623978684263,
+  "chord_centre_deg": [
+   358.4410987645,
+   2.530988419
+  ]
+ },
+ "AH12465": {
+  "chord_arcsec": 3.581828015448649,
+  "chord_pa_deg": 126.91782923883936,
+  "mid_to_chord_centre_arcsec": 0.020121214855111206,
+  "chord_centre_deg": [
+   173.695233841,
+   11.031771576499999
+  ]
+ },
+ "AH12389": {
+  "chord_arcsec": 15.728612018590605,
+  "chord_pa_deg": 93.1593306791402,
+  "mid_to_chord_centre_arcsec": 0.611135887302328,
+  "chord_centre_deg": [
+   172.8050011055,
+   2.2326585305
+  ]
+ },
+ "AH12466": {
+  "chord_arcsec": 3.581828015448649,
+  "chord_pa_deg": 126.91782923883936,
+  "mid_to_chord_centre_arcsec": 0.020121214855111206,
+  "chord_centre_deg": [
+   173.695233841,
+   11.031771576499999
+  ]
+ },
+ "AH12459": {
+  "chord_arcsec": 11.553419963868782,
+  "chord_pa_deg": 123.49083371002516,
+  "mid_to_chord_centre_arcsec": 0.7593616574676721,
+  "chord_centre_deg": [
+   143.114488985,
+   21.454140726
+  ]
+ },
+ "AH12480": {
+  "chord_arcsec": 4.367277165093768,
+  "chord_pa_deg": 81.91034577761988,
+  "mid_to_chord_centre_arcsec": 0.059894647163364435,
+  "chord_centre_deg": [
+   40.431136284,
+   -8.3836520315
+  ]
+ },
+ "AH12471": {
+  "chord_arcsec": 8.912563829580817,
+  "chord_pa_deg": 107.522957123925,
+  "mid_to_chord_centre_arcsec": 0.0660132577670507,
+  "chord_centre_deg": [
+   144.17449825900002,
+   30.314642679499997
+  ]
+ },
+ "AH12484": {
+  "chord_arcsec": 6.791661676074379,
+  "chord_pa_deg": 23.25087728280383,
+  "mid_to_chord_centre_arcsec": 0.4797795322415734,
+  "chord_centre_deg": [
+   39.9140710955,
+   -1.5063446644999998
+  ]
+ },
+ "AH10014": {
+  "chord_arcsec": 5.190550406240947,
+  "chord_pa_deg": 113.96347249985517,
+  "mid_to_chord_centre_arcsec": 0.03744870311124513,
+  "chord_centre_deg": [
+   152.2833210335,
+   7.2047441795000005
+  ]
+ },
+ "AH10000": {
+  "chord_arcsec": 5.003829499272559,
+  "chord_pa_deg": 85.81130950749528,
+  "mid_to_chord_centre_arcsec": 0.19826930962223552,
+  "chord_centre_deg": [
+   146.73229086249998,
+   10.096924384000001
+  ]
+ },
+ "AH10023": {
+  "chord_arcsec": 4.860750325888708,
+  "chord_pa_deg": 109.2925222873591,
+  "mid_to_chord_centre_arcsec": 0.21229764894392741,
+  "chord_centre_deg": [
+   128.831732424,
+   24.9399957465
+  ]
+ },
+ "AH10083": {
+  "chord_arcsec": 4.253956685020662,
+  "chord_pa_deg": 69.87857471886255,
+  "mid_to_chord_centre_arcsec": 0.42096407007952824,
+  "chord_centre_deg": [
+   58.162824596,
+   24.782951682
+  ]
+ },
+ "AH10085": {
+  "chord_arcsec": 0.2936698493751015,
+  "chord_pa_deg": 78.4823893343667,
+  "mid_to_chord_centre_arcsec": 0.00730206116439158,
+  "chord_centre_deg": [
+   57.6910880785,
+   25.046541051
+  ]
+ },
+ "AH10087": {
+  "chord_arcsec": 4.847638010775078,
+  "chord_pa_deg": 60.54544934209141,
+  "mid_to_chord_centre_arcsec": 0.1376739924491116,
+  "chord_centre_deg": [
+   57.0414504425,
+   25.8266558275
+  ]
+ },
+ "AH10086": {
+  "chord_arcsec": 6.854976070500417,
+  "chord_pa_deg": 70.42345755880956,
+  "mid_to_chord_centre_arcsec": 0.46233636116753035,
+  "chord_centre_deg": [
+   57.055552526499994,
+   25.8266703165
+  ]
+ },
+ "AH10090": {
+  "chord_arcsec": 2.3256313181119745,
+  "chord_pa_deg": 95.92845546076099,
+  "mid_to_chord_centre_arcsec": 0.04838413451220992,
+  "chord_centre_deg": [
+   56.1775769835,
+   25.233784486
+  ]
+ },
+ "AH10031": {
+  "chord_arcsec": 16.40259415335659,
+  "chord_pa_deg": 114.00114984390778,
+  "mid_to_chord_centre_arcsec": 1.1391475351962743,
+  "chord_centre_deg": [
+   152.075537231,
+   12.383817951000001
+  ]
+ },
+ "AH10116": {
+  "chord_arcsec": 6.550192352995247,
+  "chord_pa_deg": 88.96301295214076,
+  "mid_to_chord_centre_arcsec": 0.15150255034302984,
+  "chord_centre_deg": [
+   197.74881450950002,
+   -3.2022852815
+  ]
+ },
+ "AH10132": {
+  "chord_arcsec": 4.387124368442076,
+  "chord_pa_deg": 34.89757760820595,
+  "mid_to_chord_centre_arcsec": 0.07303510823905124,
+  "chord_centre_deg": [
+   150.97143283,
+   29.004226149
+  ]
+ },
+ "AH10128": {
+  "chord_arcsec": 4.719613630000356,
+  "chord_pa_deg": 132.01942421091704,
+  "mid_to_chord_centre_arcsec": 0.19884335249686405,
+  "chord_centre_deg": [
+   150.624853223,
+   20.4967904975
+  ]
+ },
+ "AH10119": {
+  "chord_arcsec": 8.5222825552105,
+  "chord_pa_deg": 94.70317912085292,
+  "mid_to_chord_centre_arcsec": 0.11207379076836284,
+  "chord_centre_deg": [
+   246.7124919105,
+   -24.550856787999997
+  ]
+ },
+ "AH10112": {
+  "chord_arcsec": 10.011452258580645,
+  "chord_pa_deg": 82.79452959785601,
+  "mid_to_chord_centre_arcsec": 0.8093036396157753,
+  "chord_centre_deg": [
+   311.5928773545,
+   -12.857797298000001
+  ]
+ },
+ "AH10142": {
+  "chord_arcsec": 3.274503515642095,
+  "chord_pa_deg": 64.91607693619993,
+  "mid_to_chord_centre_arcsec": 0.06770372919500682,
+  "chord_centre_deg": [
+   16.9498113775,
+   1.0844914010000002
+  ]
+ },
+ "AH10247": {
+  "chord_arcsec": 4.343671074162544,
+  "chord_pa_deg": 80.2010879836429,
+  "mid_to_chord_centre_arcsec": 0.1481748191390556,
+  "chord_centre_deg": [
+   348.681196387,
+   4.557466569
+  ]
+ },
+ "AH10244": {
+  "chord_arcsec": 1.9693114378293033,
+  "chord_pa_deg": 90.70292479557351,
+  "mid_to_chord_centre_arcsec": 0.10097086506626672,
+  "chord_centre_deg": [
+   227.337589283,
+   -11.3149097505
+  ]
+ },
+ "AH10156": {
+  "chord_arcsec": 10.980492285524639,
+  "chord_pa_deg": 83.66338522130732,
+  "mid_to_chord_centre_arcsec": 0.1749124324137776,
+  "chord_centre_deg": [
+   247.890953803,
+   -24.45919205
+  ]
+ },
+ "AH10252": {
+  "chord_arcsec": 0.9329522680020634,
+  "chord_pa_deg": 172.90858502057347,
+  "mid_to_chord_centre_arcsec": 0.6826683267732743,
+  "chord_centre_deg": [
+   172.939906666,
+   2.2546319885
+  ]
+ },
+ "AH10251": {
+  "chord_arcsec": 4.774946533002821,
+  "chord_pa_deg": 119.00198088841506,
+  "mid_to_chord_centre_arcsec": 0.09686602571034453,
+  "chord_centre_deg": [
+   211.3250966605,
+   -3.0040940904999998
+  ]
+ },
+ "AH10208": {
+  "chord_arcsec": 12.613178733514843,
+  "chord_pa_deg": 166.1468270210479,
+  "mid_to_chord_centre_arcsec": 1.107772941649498,
+  "chord_centre_deg": [
+   205.37433374900002,
+   -3.357527113
+  ]
+ },
+ "AH10254": {
+  "chord_arcsec": 5.133685553178638,
+  "chord_pa_deg": 76.86815742075696,
+  "mid_to_chord_centre_arcsec": 0.21071207871007283,
+  "chord_centre_deg": [
+   296.462638712,
+   -14.892715229
+  ]
+ },
+ "AH10276": {
+  "chord_arcsec": 4.950766471978521,
+  "chord_pa_deg": 70.61070126925875,
+  "mid_to_chord_centre_arcsec": 0.09002813467803507,
+  "chord_centre_deg": [
+   346.5869452695,
+   -5.110716012999999
+  ]
+ },
+ "AH11610": {
+  "chord_arcsec": 1.7545630669888095,
+  "chord_pa_deg": 41.75678266934065,
+  "mid_to_chord_centre_arcsec": 0.1441636231402804,
+  "chord_centre_deg": [
+   350.7031217005,
+   -0.979777848
+  ]
+ },
+ "AH11649": {
+  "chord_arcsec": 5.388950797971557,
+  "chord_pa_deg": 94.18301723172601,
+  "mid_to_chord_centre_arcsec": 0.12868552909564304,
+  "chord_centre_deg": [
+   211.651933616,
+   -5.452093222
+  ]
+ },
+ "AH11655": {
+  "chord_arcsec": 2.238485651924845,
+  "chord_pa_deg": 83.97850076059329,
+  "mid_to_chord_centre_arcsec": 0.04988342945059164,
+  "chord_centre_deg": [
+   341.5024717,
+   -11.002480155
+  ]
+ },
+ "AH12446": {
+  "chord_arcsec": 9.11152807119802,
+  "chord_pa_deg": 83.4954903448563,
+  "mid_to_chord_centre_arcsec": 0.6544268272264269,
+  "chord_centre_deg": [
+   263.24545952050005,
+   -13.074731008499999
+  ]
+ }
+}
