@@ -356,3 +356,79 @@ def _forced(
     bad = 1.0 - float(np.sum(k * k * ok[sl])) / float(np.sum(k * k))
     marked = float(np.sum(k * mark[sl]))
     return num / den, error, num / den / error, bad, marked
+
+
+class ForcedTrail(BaseModel):
+    """One trail template of fixed shape, fitted at one fixed centre."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", allow_inf_nan=False)
+
+    flux: float
+    flux_error: float
+    snr: float
+    background: float
+    background_rms: float
+    bad_fraction: float
+    flagged_fraction: float
+    flags: tuple[str, ...]
+
+
+def forced_trail(
+    data: ArrayLike,
+    error: ArrayLike,
+    usable: ArrayLike,
+    *,
+    x: float,
+    y: float,
+    length_px: float,
+    angle_deg: float,
+    width_px: float = NOMINAL_WIDTH_PX,
+    flagged: ArrayLike | None = None,
+) -> ForcedTrail:
+    """Fit one trail of given length, angle and width centred at (x, y).
+
+    The background and the weights are those of measure_trail. There is no
+    search, so for independent pixel errors the S/N of noise alone has a
+    spread of 1. Unusable pixels (usable False) get zero weight.
+    """
+    d = np.asarray(data, dtype=float)
+    e = np.asarray(error, dtype=float)
+    ok = np.asarray(usable, dtype=bool)
+    mark = (
+        np.zeros(d.shape, dtype=bool)
+        if flagged is None
+        else np.asarray(flagged, dtype=bool)
+    )
+    if (
+        d.ndim != 2
+        or e.shape != d.shape
+        or ok.shape != d.shape
+        or mark.shape != d.shape
+    ):
+        raise ValueError("data, error and masks must be 2-D arrays of one shape")
+    if not (length_px >= 0 and width_px > 0):
+        raise ValueError("length must be >= 0 and width > 0")
+    need = length_px / 2 + REACH_WIDTHS * width_px + 2
+    ny, nx = d.shape
+    if not (
+        x - need >= 0 and y - need >= 0 and x + need <= nx - 1 and y + need <= ny - 1
+    ):
+        raise ValueError("the stamp is too small for this template")
+    ok = ok & np.isfinite(d) & np.isfinite(e) & (e > 0)
+    background, rms = _background(d, ok)
+    w = np.where(ok, 1.0 / np.where(ok, e, 1.0) ** 2, 0.0)
+    resid = np.where(ok, d - background, 0.0)
+    flux, flux_error, snr, bad, marked = _forced(
+        resid, w, ok, mark, length_px, angle_deg, width_px, x, y
+    )
+    flags = ("bad_pixels",) if bad > 0.2 else ()
+    return ForcedTrail(
+        flux=flux,
+        flux_error=flux_error,
+        snr=snr,
+        background=background,
+        background_rms=rms,
+        bad_fraction=bad,
+        flagged_fraction=marked,
+        flags=flags,
+    )

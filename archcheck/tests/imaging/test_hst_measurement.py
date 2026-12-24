@@ -11,7 +11,13 @@ import pytest
 from conftest import FakeResponse, make_client
 
 from archcheck.adapters.base import ArchiveAPIError
-from archcheck.imaging.hst import FLC_URL, HstMeasurement, measure_flc
+from archcheck.imaging.hst import (
+    FLC_URL,
+    HstMeasurement,
+    forced_flc,
+    measure_flc,
+    rate_difference_snr,
+)
 
 DATA = np.load(Path(__file__).parent / "data" / "hst" / "jfcpaoatq.npz")
 OBS = "jfcpaoatq"
@@ -38,6 +44,23 @@ def body(start, size):
     raise AssertionError(f"no recorded bytes for {start}+{size}")
 
 
+def body_within(start, size):
+    """Bytes inside recorded image ranges, for a request they cover."""
+    pieces = sorted(
+        (int(a), int(n))
+        for _, a, n, _item in (k.split("_") for k in DATA.files if k.startswith("d_"))
+    )
+    out, at = b"", start
+    for a, n in pieces:
+        if a <= at < a + n:
+            take = min(a + n, start + size) - at
+            out += body(a, n)[at - a : at - a + take]
+            at += take
+            if at == start + size:
+                return out
+    raise AssertionError(f"no recorded bytes for {start}+{size}")
+
+
 def replay(damage=None, blank=False):
     def transport(method, url, **kwargs):
         assert method == "GET"
@@ -48,9 +71,12 @@ def replay(damage=None, blank=False):
         try:
             data = body(a, b - a + 1)
         except AssertionError:
-            if not blank:
-                raise
-            data = b" " * (b - a + 1)
+            try:
+                data = body_within(a, b - a + 1)
+            except AssertionError:
+                if not blank:
+                    raise
+                data = b" " * (b - a + 1)
         if damage:
             data = damage(a, data)
         return FakeResponse(206, data, {"Content-Range": f"bytes {interval}/{SIZE}"})
@@ -166,3 +192,53 @@ def test_image_heights_follow_the_instrument():
         _check_image(_image_header(2051), "SCI", 1, HEIGHTS["ACS"])
     with pytest.raises(ArchiveAPIError, match="NAXIS2"):
         _check_image(_image_header(1024), "SCI", 1, HEIGHTS["WFC3"])
+
+
+def test_forced_trail_at_the_ephemeris():
+    m = measure_flc(OBS, RA, DEC, http=replay())
+    f = forced_flc(
+        OBS, RA, DEC, length_arcsec=LENGTH, position_angle_deg=PA, http=replay()
+    )
+    assert (f.instrument, f.filters, f.ccdchip) == ("ACS", ("F814W",), 1)
+    # The sky length and direction become this exposure's pixel trail.
+    assert f.length_px == pytest.approx(LENGTH / m.pixel_scale_arcsec, rel=0.02)
+    assert abs((f.angle_deg - m.fit.angle_deg + 90) % 180 - 90) < 1.5
+    assert f.fit.snr > 100
+    # At the searched trail's own centre, length, direction and width, the
+    # forced fit gives the search's flux. At the ephemeris (1 pixel away)
+    # with the nominal width it collects less of it.
+    same = forced_flc(
+        OBS,
+        m.fitted_ra_deg,
+        m.fitted_dec_deg,
+        length_arcsec=m.length_arcsec,
+        position_angle_deg=m.position_angle_deg,
+        width_px=m.fit.width_px,
+        http=replay(),
+    )
+    assert same.fit.flux == pytest.approx(m.fit.flux, rel=0.02)
+    assert 0.7 * m.fit.flux < f.fit.flux < m.fit.flux
+    assert f.rate == pytest.approx(f.fit.flux / 91.0)
+    assert f.rate_error == pytest.approx(f.fit.flux_error / 91.0)
+    # Against itself the difference is zero; a stamp 3 arcsec away, with no
+    # asteroid, is far below the asteroid.
+    assert rate_difference_snr(f, f) == 0.0
+    away = forced_flc(
+        OBS,
+        RA,
+        DEC + 3 / 3600,
+        length_arcsec=LENGTH,
+        position_angle_deg=PA,
+        http=replay(),
+    )
+    assert rate_difference_snr(f, away) > 50
+    assert abs(away.fit.snr) < 10
+
+
+def test_forced_trail_refuses_bad_input():
+    with pytest.raises(ValueError, match="length_arcsec"):
+        forced_flc(OBS, RA, DEC, length_arcsec=40, position_angle_deg=PA)
+    with pytest.raises(ValueError, match="not on either CCD"):
+        forced_flc(
+            OBS, RA, DEC + 0.2, length_arcsec=1, position_angle_deg=0, http=replay()
+        )

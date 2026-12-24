@@ -21,6 +21,7 @@ they are in the header.
 
 import math
 import warnings
+from dataclasses import dataclass
 
 import numpy as np
 from astropy.io import fits
@@ -32,7 +33,15 @@ from pydantic import BaseModel, ConfigDict
 from archcheck.adapters.base import MAX_RANGE_BYTES, ArchiveAPIError, HttpClient
 from archcheck.footprint import angular_separation_deg
 from archcheck.imaging.shape import SourceShape, measure_shape
-from archcheck.imaging.trail import REACH_WIDTHS, WIDTHS_PX, TrailFit, measure_trail
+from archcheck.imaging.trail import (
+    NOMINAL_WIDTH_PX,
+    REACH_WIDTHS,
+    WIDTHS_PX,
+    ForcedTrail,
+    TrailFit,
+    forced_trail,
+    measure_trail,
+)
 
 MAST_HOST = "mast.stsci.edu"
 FLC_URL = (
@@ -178,30 +187,35 @@ def _rows(
     return np.frombuffer(raw, dtype=dtype).reshape(r1 - r0 + 1, _WIDTH).astype(float)
 
 
-def measure_flc(
-    obs_id: str,
-    ra_deg: float,
-    dec_deg: float,
-    *,
-    max_length_arcsec: float = 8.0,
-    search_arcsec: float = 1.0,
-    http: HttpClient | None = None,
-) -> HstMeasurement:
-    """Measure the best trail near an ICRS position in one Hubble exposure.
+@dataclass(frozen=True)
+class _Opened:
+    """One _flc file, its headers, and the CCD that holds a position."""
 
-    obs_id is the 9-character exposure name, for example "jfcpaoatq". The
-    reported position is taken as the centre of the trail, that is, the
-    position at mid-exposure. No designation, orbit, ephemeris or rate of
-    motion is used. This diagnostic never changes a decision.
-    """
+    client: HttpClient
+    url: str
+    obs_id: str
+    instrument: str
+    detector: str
+    filters: tuple[str, ...]
+    expstart: float
+    expend: float
+    exptime: float
+    height: int
+    extver: int
+    exts: dict[str, tuple[fits.Header, int]]
+    wcs: WCS
+    x: float
+    y: float
+
+
+def _open(
+    obs_id: str, ra_deg: float, dec_deg: float, http: HttpClient | None
+) -> _Opened:
+    """Read the headers of one _flc file and find the CCD with the position."""
     if not (len(obs_id) == 9 and obs_id.isalnum() and obs_id.islower()):
         raise ValueError("expected a 9-character lower-case exposure name")
     if not (0 <= ra_deg < 360 and -90 <= dec_deg <= 90):
         raise ValueError("expected an ICRS position in degrees")
-    if not (0 < max_length_arcsec <= 30 and 0 <= search_arcsec <= 5):
-        raise ValueError(
-            "max_length_arcsec must be in (0, 30], search_arcsec in [0, 5]"
-        )
     client = http or HttpClient(allowed_hosts=frozenset({MAST_HOST}))
     url = FLC_URL.format(obs_id)
 
@@ -231,7 +245,6 @@ def measure_flc(
 
     height = HEIGHTS[instrument]
     # Walk SCI, ERR and DQ of each CCD until one holds the position.
-    chosen = None
     for extver in (1, 2):
         exts = {}
         for name in ("SCI", "ERR", "DQ"):
@@ -239,35 +252,85 @@ def measure_flc(
             _check_image(h, name, extver, height)
             exts[name] = (h, offset + length)
             offset += length + _data_size(h)
-        sci = exts["SCI"][0]
-        wcs = _sky_wcs(sci)
+        wcs = _sky_wcs(exts["SCI"][0])
         xy = _pixel(wcs, ra_deg, dec_deg)
         if xy and -0.5 <= xy[0] < _WIDTH - 0.5 and -0.5 <= xy[1] < height - 0.5:
-            chosen = (extver, exts, wcs, xy)
-            break
-    if chosen is None:
-        raise ValueError(f"the position is not on either CCD of {obs_id}")
-    extver, exts, wcs, (x, y) = chosen
+            return _Opened(
+                client=client,
+                url=url,
+                obs_id=obs_id,
+                instrument=str(instrument),
+                detector=str(primary["DETECTOR"]),
+                filters=filters,
+                expstart=expstart,
+                expend=expend,
+                exptime=exptime,
+                height=height,
+                extver=extver,
+                exts=exts,
+                wcs=wcs,
+                x=xy[0],
+                y=xy[1],
+            )
+    raise ValueError(f"the position is not on either CCD of {obs_id}")
+
+
+def _stamp(
+    op: _Opened, half: int
+) -> tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.int64], bool]:
+    """Data, error and DQ of a square stamp centred on the position.
+
+    Pixels off the CCD get DQ 1 (unusable). The last value says whether
+    the stamp reaches off the CCD.
+    """
+    cx, cy = round(op.x), round(op.y)
+    r0, r1 = max(0, cy - half), min(op.height - 1, cy + half)
+    c0, c1 = max(0, cx - half), min(_WIDTH - 1, cx + half)
+    size = 2 * half + 1
+    data = np.zeros((size, size))
+    error = np.ones((size, size))
+    dq = np.full((size, size), 1, dtype=np.int64)
+    ys = slice(r0 - (cy - half), r1 - (cy - half) + 1)
+    xs = slice(c0 - (cx - half), c1 - (cx - half) + 1)
+    client, url = op.client, op.url
+    data[ys, xs] = _rows(client, url, op.exts["SCI"][1], ">f4", r0, r1)[:, c0 : c1 + 1]
+    error[ys, xs] = _rows(client, url, op.exts["ERR"][1], ">f4", r0, r1)[:, c0 : c1 + 1]
+    dq_h, dq_at = op.exts["DQ"]
+    raw_dq = _rows(client, url, dq_at, ">i2", r0, r1)[:, c0 : c1 + 1]
+    dq[ys, xs] = (raw_dq + float(dq_h.get("BZERO", 0))).astype(np.int64) & 0xFFFF
+    off = (r0, r1, c0, c1) != (cy - half, cy + half, cx - half, cx + half)
+    return data, error, dq, off
+
+
+def measure_flc(
+    obs_id: str,
+    ra_deg: float,
+    dec_deg: float,
+    *,
+    max_length_arcsec: float = 8.0,
+    search_arcsec: float = 1.0,
+    http: HttpClient | None = None,
+) -> HstMeasurement:
+    """Measure the best trail near an ICRS position in one Hubble exposure.
+
+    obs_id is the 9-character exposure name, for example "jfcpaoatq". The
+    reported position is taken as the centre of the trail, that is, the
+    position at mid-exposure. No designation, orbit, ephemeris or rate of
+    motion is used. This diagnostic never changes a decision.
+    """
+    if not (0 < max_length_arcsec <= 30 and 0 <= search_arcsec <= 5):
+        raise ValueError(
+            "max_length_arcsec must be in (0, 30], search_arcsec in [0, 5]"
+        )
+    op = _open(obs_id, ra_deg, dec_deg, http)
+    wcs, x, y = op.wcs, op.x, op.y
 
     scale = float(np.mean(proj_plane_pixel_scales(wcs))) * 3600
     max_length_px = max_length_arcsec / scale
     search_px = search_arcsec / scale
     half = math.ceil(max_length_px / 2 + search_px + REACH_WIDTHS * max(WIDTHS_PX) + 2)
+    data, error, dq, off = _stamp(op, half)
     cx, cy = round(x), round(y)
-    r0, r1 = max(0, cy - half), min(height - 1, cy + half)
-    c0, c1 = max(0, cx - half), min(_WIDTH - 1, cx + half)
-    size = 2 * half + 1
-    data = np.zeros((size, size))
-    error = np.ones((size, size))
-    dq = np.full((size, size), 1, dtype=np.int64)  # off the CCD: unusable
-    ys = slice(r0 - (cy - half), r1 - (cy - half) + 1)
-    xs = slice(c0 - (cx - half), c1 - (cx - half) + 1)
-    sci_h, sci_at = exts["SCI"]
-    data[ys, xs] = _rows(client, url, sci_at, ">f4", r0, r1)[:, c0 : c1 + 1]
-    error[ys, xs] = _rows(client, url, exts["ERR"][1], ">f4", r0, r1)[:, c0 : c1 + 1]
-    dq_h, dq_at = exts["DQ"]
-    raw_dq = _rows(client, url, dq_at, ">i2", r0, r1)[:, c0 : c1 + 1]
-    dq[ys, xs] = (raw_dq + float(dq_h.get("BZERO", 0))).astype(np.int64) & 0xFFFF
 
     usable = (dq & ~CR_BITS) == 0
     flagged = (dq & CR_BITS) != 0
@@ -289,7 +352,7 @@ def measure_flc(
         y=y - (cy - half),
         background=fit.background,
     )
-    if (r0, r1, c0, c1) != (cy - half, cy + half, cx - half, cx + half):
+    if off:
         fit = fit.model_copy(update={"flags": (*fit.flags, "off_detector")})
 
     fx, fy = x + fit.x_offset, y + fit.y_offset
@@ -306,14 +369,14 @@ def measure_flc(
     north = math.radians(dec2 - dec1)
     return HstMeasurement(
         exposure_id=obs_id,
-        instrument=str(instrument),
-        detector=str(primary["DETECTOR"]),
-        filters=filters,
-        ccdchip=int(sci_h["CCDCHIP"]),
-        extver=extver,
-        expstart_mjd=expstart,
-        expend_mjd=expend,
-        exptime_s=exptime,
+        instrument=op.instrument,
+        detector=op.detector,
+        filters=op.filters,
+        ccdchip=int(op.exts["SCI"][0]["CCDCHIP"]),
+        extver=op.extver,
+        expstart_mjd=op.expstart,
+        expend_mjd=op.expend,
+        exptime_s=op.exptime,
         pixel_scale_arcsec=scale,
         expected_x=x,
         expected_y=y,
@@ -325,3 +388,116 @@ def measure_flc(
         fit=fit,
         shape=shape,
     )
+
+
+class HstForced(BaseModel):
+    """A trail of fixed shape, fitted at a fixed position in one exposure.
+
+    rate and rate_error are the flux and its error divided by EXPTIME, in
+    electrons per second, so that exposures of different lengths compare.
+    length_px and angle_deg are the trail on this exposure's detector.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid", allow_inf_nan=False)
+
+    exposure_id: str
+    instrument: str
+    filters: tuple[str, ...]
+    ccdchip: int
+    expstart_mjd: float
+    exptime_s: float
+    x: float
+    y: float
+    length_px: float
+    angle_deg: float
+    width_px: float
+    fit: ForcedTrail
+    rate: float
+    rate_error: float
+    flags: tuple[str, ...]
+
+
+def _sky_offset(
+    ra: float, dec: float, pa_deg: float, dist_arcsec: float
+) -> tuple[float, float]:
+    """The position dist_arcsec from (ra, dec) at position angle pa_deg."""
+    d, p = math.radians(dist_arcsec / 3600), math.radians(pa_deg)
+    d0, r0 = math.radians(dec), math.radians(ra)
+    d1 = math.asin(
+        math.sin(d0) * math.cos(d) + math.cos(d0) * math.sin(d) * math.cos(p)
+    )
+    r1 = r0 + math.atan2(
+        math.sin(p) * math.sin(d) * math.cos(d0),
+        math.cos(d) - math.sin(d0) * math.sin(d1),
+    )
+    return math.degrees(r1) % 360, math.degrees(d1)
+
+
+def forced_flc(
+    obs_id: str,
+    ra_deg: float,
+    dec_deg: float,
+    *,
+    length_arcsec: float,
+    position_angle_deg: float,
+    width_px: float = NOMINAL_WIDTH_PX,
+    http: HttpClient | None = None,
+) -> HstForced:
+    """Fit a trail of given sky length and direction centred at a position.
+
+    The trail runs length_arcsec along position_angle_deg (east of north)
+    through the ICRS position, which is its centre. Its pixel length and
+    angle come from this exposure's WCS. There is no search, so the S/N is
+    that of one fixed template. Use it in a second exposure of the same
+    sky, after the object has moved on, to measure what is fixed there.
+    This diagnostic never changes a decision.
+    """
+    if not (0 <= length_arcsec <= 30 and 0 < width_px <= 3):
+        raise ValueError("length_arcsec must be in [0, 30], width_px in (0, 3]")
+    op = _open(obs_id, ra_deg, dec_deg, http)
+    ends = [
+        _sky_offset(ra_deg, dec_deg, position_angle_deg, s * length_arcsec / 2)
+        for s in (-1, 1)
+    ]
+    p1, p2 = (_pixel(op.wcs, ra, dec) for ra, dec in ends)
+    if p1 is None or p2 is None:
+        raise ArchiveAPIError(f"{obs_id}: unusable WCS at the trail's ends")
+    (x1, y1), (x2, y2) = p1, p2
+    length_px = math.hypot(x2 - x1, y2 - y1)
+    angle = math.degrees(math.atan2(y2 - y1, x2 - x1)) % 180
+    half = math.ceil(length_px / 2 + REACH_WIDTHS * max(width_px, 1.0) + 12)
+    data, error, dq, off = _stamp(op, half)
+    cx, cy = round(op.x), round(op.y)
+    fit = forced_trail(
+        data,
+        error,
+        (dq & ~CR_BITS) == 0,
+        flagged=(dq & CR_BITS) != 0,
+        x=op.x - (cx - half),
+        y=op.y - (cy - half),
+        length_px=length_px,
+        angle_deg=angle,
+        width_px=width_px,
+    )
+    return HstForced(
+        exposure_id=obs_id,
+        instrument=op.instrument,
+        filters=op.filters,
+        ccdchip=int(op.exts["SCI"][0]["CCDCHIP"]),
+        expstart_mjd=op.expstart,
+        exptime_s=op.exptime,
+        x=op.x,
+        y=op.y,
+        length_px=length_px,
+        angle_deg=angle,
+        width_px=width_px,
+        fit=fit,
+        rate=fit.flux / op.exptime,
+        rate_error=fit.flux_error / op.exptime,
+        flags=(*fit.flags, "off_detector") if off else fit.flags,
+    )
+
+
+def rate_difference_snr(a: HstForced, b: HstForced) -> float:
+    """(a.rate - b.rate) over their combined error, for two exposures."""
+    return (a.rate - b.rate) / math.hypot(a.rate_error, b.rate_error)

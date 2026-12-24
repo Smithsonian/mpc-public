@@ -12,6 +12,7 @@ import pytest
 from archcheck.imaging.trail import (
     NOMINAL_WIDTH_PX,
     WIDTHS_PX,
+    forced_trail,
     measure_trail,
     trail_template,
 )
@@ -145,3 +146,48 @@ def test_refuses_a_stamp_with_no_usable_pixels():
     image, error, usable = noise(81, seed=6)
     with pytest.raises(ValueError, match="background"):
         measure_trail(image, error, ~usable, x=40, y=40, search_px=5, max_length_px=20)
+
+
+def test_forced_trail_recovers_a_known_flux():
+    d, e, ok = noise(61, 11)
+    add_trail(d, 4000.0, 20.0, 35.0, NOMINAL_WIDTH_PX, 30.3, 29.6)
+    f = forced_trail(d, e, ok, x=30.3, y=29.6, length_px=20.0, angle_deg=35.0)
+    assert f.flux == pytest.approx(4000.0, abs=4 * f.flux_error)
+    assert f.snr == pytest.approx(f.flux / f.flux_error)
+    assert f.flags == ()
+    # The wrong direction collects much less of it.
+    g = forced_trail(d, e, ok, x=30.3, y=29.6, length_px=20.0, angle_deg=125.0)
+    assert g.flux < 0.5 * f.flux
+
+
+def test_forced_trail_has_unit_pulls_on_noise():
+    pulls = []
+    for seed in range(300):
+        d, e, ok = noise(41, 1000 + seed)
+        f = forced_trail(d, e, ok, x=20.0, y=20.0, length_px=8.0, angle_deg=60.0)
+        pulls.append(f.snr)
+    assert abs(np.mean(pulls)) < 0.2
+    assert np.std(pulls) == pytest.approx(1.0, abs=0.12)
+
+
+def test_forced_trail_difference_of_two_exposures():
+    # The same trail in one stamp, absent from the other: the difference of
+    # the two forced fluxes over their combined error.
+    a, e, ok = noise(41, 21)
+    b, _, _ = noise(41, 22)
+    add_trail(a, 3000.0, 10.0, 0.0, NOMINAL_WIDTH_PX, 20.0, 20.0)
+    fa = forced_trail(a, e, ok, x=20.0, y=20.0, length_px=10.0, angle_deg=0.0)
+    fb = forced_trail(b, e, ok, x=20.0, y=20.0, length_px=10.0, angle_deg=0.0)
+    snr = (fa.flux - fb.flux) / math.hypot(fa.flux_error, fb.flux_error)
+    assert snr == pytest.approx(3000.0 / (math.sqrt(2) * fa.flux_error), rel=0.2)
+
+
+def test_forced_trail_masks_and_limits():
+    d, e, ok = noise(41, 31)
+    ok[18:23, 18:23] = False
+    f = forced_trail(d, e, ok, x=20.0, y=20.0, length_px=0.0, angle_deg=0.0)
+    assert "bad_pixels" in f.flags
+    with pytest.raises(ValueError, match="too small"):
+        forced_trail(d, e, ok, x=3.0, y=20.0, length_px=4.0, angle_deg=0.0)
+    with pytest.raises(ValueError, match="length"):
+        forced_trail(d, e, ok, x=20.0, y=20.0, length_px=-1.0, angle_deg=0.0)
