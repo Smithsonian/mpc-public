@@ -90,14 +90,23 @@ TIMEOUT = 300
 # --- probe ---------------------------------------------------------------
 
 
+def get(url: str, params: dict[str, str]) -> requests.Response:
+    """A GET, tried three times on a timeout or a dropped connection."""
+    for attempt in range(3):
+        try:
+            r = requests.get(url, params=params, timeout=TIMEOUT)
+            r.raise_for_status()
+            return r
+        except (requests.Timeout, requests.ConnectionError):
+            if attempt == 2:
+                raise
+            time.sleep(30 * (attempt + 1))
+    raise AssertionError("unreachable")
+
+
 def catalogue() -> list[dict[str, str]]:
     """Every row of Kruk et al. (2022) table A1, as strings."""
-    r = requests.get(
-        VIZIER,
-        params={"-source": CATALOGUE, "-out.max": "unlimited", "-out.all": ""},
-        timeout=TIMEOUT,
-    )
-    r.raise_for_status()
+    r = get(VIZIER, {"-source": CATALOGUE, "-out.max": "unlimited", "-out.all": ""})
     lines = [x for x in r.text.splitlines() if x.strip() and not x.startswith("#")]
     header = lines[0].split("\t")
     # lines[1] holds units and lines[2] dashes.
@@ -117,12 +126,9 @@ def population(rows: list[dict[str, str]]) -> list[dict[str, str]]:
 
 def tap(query: str) -> list[dict[str, str]]:
     """Rows from a synchronous ADQL query to MAST's ObsCore."""
-    r = requests.get(
-        TAP,
-        params={"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv", "QUERY": query},
-        timeout=TIMEOUT,
+    r = get(
+        TAP, {"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "csv", "QUERY": query}
     )
-    r.raise_for_status()
     return list(csv.DictReader(io.StringIO(r.text)))
 
 
@@ -145,9 +151,9 @@ def members(row: dict[str, str]) -> list[dict[str, str]]:
 
 def horizons(number: str, mjd_utc: float) -> dict[str, float]:
     """Astrometric RA/Dec, rates and 3-sigma uncertainty as seen from Hubble."""
-    r = requests.get(
+    r = get(
         HORIZONS,
-        params={
+        {
             "format": "json",
             "COMMAND": f"'{number};'",
             "OBJ_DATA": "NO",
@@ -163,9 +169,7 @@ def horizons(number: str, mjd_utc: float) -> dict[str, float]:
             "CSV_FORMAT": "YES",
             "CAL_FORMAT": "JD",
         },
-        timeout=TIMEOUT,
     )
-    r.raise_for_status()
     text = r.json()["result"]
     if "$$SOE" not in text:
         raise RuntimeError(f"Horizons: no ephemeris for {number}: {text[-400:]}")
@@ -205,7 +209,7 @@ def probe(out: Path) -> None:
                 rng = random.Random(SEED + int(row["ObjectID"][2:]))
                 m = rng.choice(found)
                 exptime = float(m["t_exptime"])
-                mid = float(m["t_min"]) + exptime / 2
+                mid = float(m["t_min"]) + exptime / 2 / 86400
                 eph = horizons(row["IdentObj"], mid)
                 rate = math.hypot(
                     eph["dra_cosd_arcsec_per_hr"], eph["ddec_arcsec_per_hr"]
