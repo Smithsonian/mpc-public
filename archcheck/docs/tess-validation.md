@@ -272,3 +272,131 @@ same image. In Sector 47, CCD 4-2, a report at the mid-time of the good
 image that starts at 20:18:55 UTC now passes (before: API_ERROR), and a
 report at the mid-time of the image before it, which has no sky WCS,
 gives UNVERIFIED / INCONCLUSIVE with that image named in the hint.
+
+## B1. Known asteroids, and controls (24 December 2026)
+
+**Question.** At the position JPL Horizons predicts for a known asteroid,
+does the Part B point-source fit (`archcheck.imaging.tess.measure_ffi`)
+find signal? And how often does it find "signal" where the asteroid is
+not? Part B is diagnostic only: this step decides nothing, and C57 stays
+`testing`.
+
+**Fixed before the run** (in the docstring of
+[`tess_b1.py`](validation/tess-b1/tess_b1.py), committed before any
+sampled image was measured):
+
+- Population: published C57 observations from 2019-12-24 on, of the
+  numbered asteroids 3001-3040, 10001-10040 and 20001-20040, chosen to
+  spread brightness. None was used in step A1 or in the tests.
+- Sample: one observation per (object, year-month), then up to 50 per
+  group, with a fixed seed. The C57 report only picks the image.
+- Image: the one Part A matches to the report, whatever its decision.
+- Truth: JPL Horizons as seen from TESS (`500@-95`), at the image's
+  mid-time.
+- Measurements, each with `measure_ffi` and its defaults: **A** at the
+  Horizons position; **R** at the reported position; **D** 5 pixels
+  (105″) away, perpendicular to the motion; **T** at A's sky position in
+  the image of the same CCD about one day away, when the asteroid has moved
+  on (by 10-144 pixels here).
+- No thresholds. Every sampled observation is reported.
+
+**What changed after the design was fixed.** Two things, both recorded in
+the data:
+
+1. 12 of the 89 observations failed in every measurement with "invalid
+   TESS PRF samples or normalization". Some PRF files at MAST sum to
+   80.978 rather than 81, because light falls off their 117 by 117 grid,
+   and the loader's check was exact. The check now allows 0.1%, with a test
+   (#127). Only those 12 were measured again; their first-run rows are in
+   [`results_run1_prf.jsonl`](validation/tess-b1/results_run1_prf.jsonl).
+2. The results showed that only a difference with the image a day away
+   separates asteroids from blank sky (below), and the design had no
+   blank-sky control for that difference. So a `controls` step, added
+   after the first results, measures position D in the image used for T
+   ("DT"). D - DT is the blank-sky spread of A - T.
+
+**Sample.** 89 observations: 50, 32 and 7 from the three groups (few
+fainter asteroids have C57 reports). Reported magnitudes 15.2-19.6; all
+four cameras; exposures of 1800 s (10), 600 s (62) and 200 s (17). Part A
+matched an image to every report: 62 PASS / MID_MATCH, 17 REJECT /
+START_TIME, 4 REJECT / TIME_MISMATCH and 6 UNVERIFIED / INCONCLUSIVE. The
+predicted motion during an exposure is under 1 pixel for all of them. All
+356 measurements and 89 controls succeeded after the fix.
+
+### Results
+
+Each quantity as 10th / 50th / 90th percentile, n = 89
+([`analysis.txt`](validation/tess-b1/analysis.txt)).
+
+| Measurement | S/N (free fit) | Forced S/N | Reduced χ² |
+|---|---|---|---|
+| A: Horizons position | -7.7 / 18.0 / 162 | -38.6 / 6.9 / 65.1 | 4.8 / 204 / 9177 |
+| R: reported position | 0.3 / 18.0 / 144 | -38.6 / 7.0 / 62.8 | 4.8 / 203 / 9202 |
+| D: 105″ away | -23.5 / 9.2 / 245 | -45.0 / -8.1 / 55.3 | 3.5 / 175 / 8365 |
+| T: same sky, a day away | -28.2 / 3.8 / 151 | -54.5 / -6.0 / 22.6 | 5.3 / 210 / 9298 |
+
+| Difference, forced S/N | 10th / 50th / 90th | ≥ 3 | ≥ 5 | ≥ 10 |
+|---|---|---|---|---|
+| A - T (asteroid) | 4.3 / 9.5 / 37.0 | 99% | 81% | 47% |
+| D - DT (blank sky) | -1.65 / -0.37 / 0.94 | 1% | 1% | 0% |
+
+A - T ≥ 5, by reported magnitude: 100% at 15-16 (n = 7) and 16-17
+(n = 19), 86% at 17-18 (n = 43), 45% at 18 and fainter (n = 20). D - DT
+≥ 5 in 1 of 89. By exposure time: 100% of 1800 s images, 90% of 600 s,
+35% of 200 s.
+
+### Findings
+
+**1. In one image, the fit cannot tell an asteroid from blank sky.**
+Positions with no asteroid reach S/N 5 as often as those with one, at
+magnitude 18 and fainter (D 65%, A 45%), and in 60% of D positions
+overall. The 7 by 7 stamp spans 147″, and stars in it dominate: the
+median reduced χ² is about 200, and 520 on camera 1, nearest the
+ecliptic. The free fit reaches the edge of its 1-pixel search for about
+half of the asteroids, at every magnitude, so its position says little:
+the fitted position is a median 20″ (1 pixel) from Horizons, while the
+reported positions are a median 1.5″ from it. R and A agree closely,
+as expected when the reports are good to a small fraction of a pixel.
+
+**2. The difference with the same sky a day later separates them.**
+Forced at the predicted position, A - T is at least 5 for 81% of the
+asteroids and D - DT for 1% of the blank positions. D - DT has a spread
+of about 1, so the pipeline's pixel errors fit the difference of two
+images well, though they do not fit a single image. Every asteroid
+brighter than 17 passes 5. The fainter ones that do not are mostly in
+200 s images (Sector 72).
+
+**3. The one blank-sky outlier** (D - DT = 6.7) is in Sector 28,
+camera 1, a 1800 s image: possibly a variable star or another moving
+object. It has not been inspected.
+
+**4. A prototype bug** (the PRF check) was fixed in #127.
+
+### What this does and does not show
+
+It shows that, at a predicted position, the difference of the image and
+the same sky a day away gives a signal for most known asteroids brighter
+than 18 and almost never on blank sky. It does not show:
+
+- how faint a source can be found (no injected sources yet, and only 20
+  observations fainter than 18);
+- anything about objects moving fast enough to trail (all moved under 1
+  pixel per exposure);
+- the false-detection rate near bright stars, variable stars or other
+  moving objects, beyond these 89 positions;
+- that the single-image measurements are of any use alone. They are not,
+  in crowded fields.
+
+Using another image of the same sky is the absence test of Part C: it
+needs no orbit, only the reported position, but its result depends on the
+other image also being usable.
+
+### Next
+
+- Make the difference with an image a day away (or several) part of the
+  Part B measurement, and report it beside the single-image fit.
+- Injected PRF sources at known fluxes, to measure completeness by
+  magnitude and exposure time.
+- Measure the false-detection rate of the difference on more blank
+  positions, including near bright and variable stars.
+- Then repeat this step on a fresh sample.

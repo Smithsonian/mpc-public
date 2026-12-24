@@ -31,6 +31,9 @@ measured:
     the hour after that (or, failing that, the hour before 1 day earlier).
     By then the asteroid has moved away, so T measures what is fixed on
     the sky there: stars, galaxies, and detector faults.
+- Added after the first results: `controls` measures position D in the
+  image used for T ("DT"), so that D - DT gives the blank-sky spread of
+  the difference A - T. It was not part of the design fixed above.
 - Smoke test, outside the sample: (1001) in step A1's first image.
 - Reported without thresholds. Every sampled observation is reported,
   including failures. Results are summarised by the report's magnitude.
@@ -40,6 +43,7 @@ JPL). Usage, from the archcheck directory:
 
     uv run python -I docs/validation/tess-b1/tess_b1.py probe OUT_DIR
     uv run python -I docs/validation/tess-b1/tess_b1.py run OUT_DIR
+    uv run python -I docs/validation/tess-b1/tess_b1.py controls OUT_DIR
     uv run python -I docs/validation/tess-b1/tess_b1.py analyse OUT_DIR
 """
 
@@ -183,7 +187,7 @@ def offset_position(
     return math.degrees(r1) % 360, math.degrees(d1)
 
 
-def measure(product: Exposure, ra: float, dec: float) -> dict[str, Any]:
+def measure(product: Exposure | str, ra: float, dec: float) -> dict[str, Any]:
     """One measure_ffi call, with its failure recorded rather than raised."""
     try:
         m = measure_ffi(product, ra, dec)
@@ -288,6 +292,42 @@ def run_one(o: dict[str, Any]) -> dict[str, Any]:
     return rec
 
 
+def displaced(r: dict[str, Any]) -> tuple[float, float]:
+    """The position D that run_one measured for this record."""
+    h = r["horizons"]
+    motion_pa = math.degrees(
+        math.atan2(h["dra_cosd_arcsec_per_hr"], h["ddec_arcsec_per_hr"])
+    )
+    side = random.Random(SEED + int(r["permid"])).choice((90.0, -90.0))
+    first = offset_position(
+        h["ra_deg"], h["dec_deg"], motion_pa + side, DISPLACE_ARCSEC
+    )
+    if r["D"]["status"] != "off_image":
+        return first
+    return offset_position(h["ra_deg"], h["dec_deg"], motion_pa - side, DISPLACE_ARCSEC)
+
+
+def control_one(r: dict[str, Any]) -> dict[str, Any]:
+    """Measure position D in the image used for T."""
+    name = r["T"]["exposure"].rsplit("/", 1)[-1]
+    return {"id": r["id"], "DT": measure(name, *displaced(r))}
+
+
+def controls(out: Path) -> None:
+    """The post-hoc control: D in the T image (see the module docstring)."""
+    rows = [json.loads(x) for x in (out / "results.jsonl").read_text().splitlines()]
+    todo = [
+        r
+        for r in rows
+        if r.get("D", {}).get("status") == "measured"
+        and r.get("T", {}).get("status") == "measured"
+    ]
+    with ProcessPoolExecutor(WORKERS) as pool, (out / "controls.jsonl").open("w") as f:
+        for rec in pool.map(control_one, todo):
+            f.write(json.dumps(rec) + "\n")
+            print(rec["id"], rec["DT"]["status"], rec["DT"].get("snr"), flush=True)
+
+
 def run(out: Path) -> None:
     """Measure every sampled observation, keeping those already done."""
     sample = json.loads((out / "sample.json").read_text())
@@ -375,6 +415,56 @@ def analyse(out: Path) -> None:
         if ds:
             line += f"  A-T forced {sum(d >= 5 for d in ds) / len(ds):4.0%} ({len(ds)})"
         print(line)
+    cpath = out / "controls.jsonl"
+    if cpath.exists():
+        dt = {
+            c["id"]: c["DT"]
+            for c in map(json.loads, cpath.read_text().splitlines())
+            if c["DT"]["status"] == "measured"
+        }
+
+        def diff(a: dict[str, Any], b: dict[str, Any]) -> float:
+            e = math.hypot(a["forced_flux_error"], b["forced_flux_error"])
+            return (a["forced_flux"] - b["forced_flux"]) / e
+
+        pairs = [
+            (r, diff(r["A"], r["T"]), diff(r["D"], dt[r["id"]]))
+            for r in ok
+            if r["id"] in dt and m(r, "T") and m(r, "D")
+        ]
+        print("\nadded after the first results: differences with the image a day away")
+        print("A - T  forced S/N", q([p[1] for p in pairs]))
+        print("D - DT forced S/N", q([p[2] for p in pairs]))
+        absd = sorted(abs(p[2]) for p in pairs)
+        print("|D - DT| largest", [round(x, 1) for x in absd[-5:]])
+        for cut in (3, 5, 10):
+            fa = sum(p[1] >= cut for p in pairs) / len(pairs)
+            fd = sum(p[2] >= cut for p in pairs) / len(pairs)
+            print(f"  >= {cut:2d}: A-T {fa:4.0%}  D-DT {fd:4.0%}  (n={len(pairs)})")
+        for lo, hi in bins:
+            ps = [p for p in pairs if p[0].get("mag") and lo <= float(p[0]["mag"]) < hi]
+            if ps:
+                fa = sum(p[1] >= 5 for p in ps) / len(ps)
+                fd = sum(p[2] >= 5 for p in ps) / len(ps)
+                print(
+                    f"  mag {lo:2d}-{hi:2d} n={len(ps):3d}  A-T>=5 {fa:4.0%}  D-DT>=5 {fd:4.0%}"
+                )
+        by_cam = defaultdict(list)
+        for p in pairs:
+            by_cam[p[0]["ccd"][0]].append(p)
+        for cam, ps in sorted(by_cam.items()):
+            print(
+                f"  camera {cam} n={len(ps):3d}  A red. chi2 median "
+                f"{statistics.median(p[0]['A']['reduced_chi2'] for p in ps):8.1f}"
+                f"  A-T median {statistics.median(p[1] for p in ps):6.1f}"
+                f"  D-DT median {statistics.median(p[2] for p in ps):6.1f}"
+            )
+    print("\nA at the search boundary, by magnitude")
+    for lo, hi in bins:
+        rs = [r for r in ok if r.get("mag") and lo <= float(r["mag"]) < hi]
+        if rs:
+            frac = sum("search_boundary" in r["A"]["flags"] for r in rs) / len(rs)
+            print(f"  mag {lo:2d}-{hi:2d} n={len(rs):3d} {frac:4.0%}")
     print(
         "\nflags",
         Counter(f for r in ok for k in "ARDT" if (x := m(r, k)) for f in x["flags"]),
@@ -391,4 +481,4 @@ def analyse(out: Path) -> None:
 
 if __name__ == "__main__":
     step, where = sys.argv[1], Path(sys.argv[2])
-    {"probe": probe, "run": run, "analyse": analyse}[step](where)
+    {"probe": probe, "run": run, "controls": controls, "analyse": analyse}[step](where)

@@ -149,6 +149,9 @@ Report recovery, false-detection rate and position error by brightness,
 crowding, motion, detector position and quality flag. MPC staff inspect
 every disagreement. Only then propose thresholds, for the MPC to decide.
 
+Step B1 (24 December 2026): known asteroids with displaced, blank-sky and
+day-later controls; [results in tess-validation.md](tess-validation.md#b1-known-asteroids-and-controls-24-december-2026).
+
 ## 5. Order of work
 
 See the pull-request sequence in the [review](tess-review.md), section 6.
