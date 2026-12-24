@@ -61,7 +61,9 @@ def _samples(data: bytes, expected: dict[str, object]) -> NDArray[np.float64]:
     image = np.frombuffer(data, dtype=">f8", offset=2880, count=117**2).reshape(
         117, 117
     )
-    if not np.isfinite(image).all() or not np.isclose(image.sum(), 9**2):
+    # Each file sums to 81 (9 by 9 samples per pixel), less any light that
+    # falls outside its 117 by 117 grid: up to about 0.03% in some files.
+    if not np.isfinite(image).all() or not np.isclose(image.sum(), 9**2, rtol=1e-3):
         raise ArchiveAPIError("invalid TESS PRF samples or normalization")
     return image
 
