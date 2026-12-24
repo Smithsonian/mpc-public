@@ -212,6 +212,9 @@ usable rows of HSTCheck's cases (49 MB of stamps read with `measure_flc`):
 
 The scripts and full results are outside the repository, with the MPC.
 
+**Step B1 (24 December 2026)**, known asteroids from Kruk et al. and
+blank sky: results in [hst-validation.md](hst-validation.md).
+
 Only after this, propose thresholds, for the MPC to decide.
 
 ## 6. Open questions
