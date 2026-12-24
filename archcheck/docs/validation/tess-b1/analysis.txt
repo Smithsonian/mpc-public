@@ -1,0 +1,58 @@
+observations 89 Counter({'matched': 89})
+Part A Counter({('PASS', 'MID_MATCH'): 62, ('REJECT', 'START_TIME'): 17, ('UNVERIFIED', 'INCONCLUSIVE'): 6, ('REJECT', 'TIME_MISMATCH'): 4})
+A Counter({'measured': 89})
+R Counter({'measured': 89})
+D Counter({'measured': 89})
+T Counter({'measured': 89})
+
+quantity (10th, 50th, 90th percentile)
+A S/N         n= 89     -7.72    18.00   161.97
+A forced S/N  n= 89    -38.61     6.94    65.10
+A offset px   n= 89      0.00     1.00     1.41
+A red. chi2   n= 89      4.81   204.28  9177.03
+R S/N         n= 89      0.30    17.95   143.53
+R forced S/N  n= 89    -38.57     6.95    62.80
+R offset px   n= 89      0.01     1.00     1.41
+R red. chi2   n= 89      4.81   203.36  9202.19
+D S/N         n= 89    -23.50     9.15   244.87
+D forced S/N  n= 89    -44.98    -8.12    55.34
+D offset px   n= 89      0.00     1.16     1.41
+D red. chi2   n= 89      3.46   175.01  8364.77
+T S/N         n= 89    -28.23     3.76   150.68
+T forced S/N  n= 89    -54.49    -5.96    22.55
+T offset px   n= 89      0.00     1.10     1.41
+T red. chi2   n= 89      5.27   210.23  9297.98
+A - T forced S/N n= 89      4.32     9.47    37.00
+reported - Horizons arcsec n= 89      0.46     1.47     4.91
+A fitted - Horizons arcsec n= 89      0.00    19.76    29.09
+
+fraction with S/N >= 5, by reported magnitude
+mag 15-16 n=  7  A 100% (7)  R 100% (7)  D  57% (7)  T  43% (7)  A-T forced 100% (7)
+mag 16-17 n= 19  A  95% (19)  R  95% (19)  D  58% (19)  T  58% (19)  A-T forced 100% (19)
+mag 17-18 n= 43  A  79% (43)  R  77% (43)  D  58% (43)  T  53% (43)  A-T forced  86% (43)
+mag 18-30 n= 20  A  45% (20)  R  50% (20)  D  65% (20)  T  30% (20)  A-T forced  45% (20)
+
+added after the first results: differences with the image a day away
+A - T  forced S/N n= 89      4.32     9.47    37.00
+D - DT forced S/N n= 89     -1.65    -0.37     0.94
+|D - DT| largest [2.0, 2.4, 3.1, 3.5, 6.7]
+  >=  3: A-T  99%  D-DT   1%  (n=89)
+  >=  5: A-T  81%  D-DT   1%  (n=89)
+  >= 10: A-T  47%  D-DT   0%  (n=89)
+  mag 15-16 n=  7  A-T>=5 100%  D-DT>=5   0%
+  mag 16-17 n= 19  A-T>=5 100%  D-DT>=5   0%
+  mag 17-18 n= 43  A-T>=5  86%  D-DT>=5   2%
+  mag 18-30 n= 20  A-T>=5  45%  D-DT>=5   0%
+  camera 1 n= 39  A red. chi2 median    520.8  A-T median   15.3  D-DT median   -0.5
+  camera 2 n=  9  A red. chi2 median     27.0  A-T median   16.5  D-DT median    0.3
+  camera 3 n= 14  A red. chi2 median     45.4  A-T median    7.5  D-DT median   -0.6
+  camera 4 n= 27  A red. chi2 median    175.5  A-T median    5.6  D-DT median   -0.4
+
+A at the search boundary, by magnitude
+  mag 15-16 n=  7  43%
+  mag 16-17 n= 19  42%
+  mag 17-18 n= 43  53%
+  mag 18-30 n= 20  50%
+
+flags Counter({'search_boundary': 205, 'nonpositive_flux': 66})
+dquality nonzero (A) 1
