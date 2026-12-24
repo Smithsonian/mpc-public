@@ -5,6 +5,7 @@ import math
 
 import numpy as np
 from astropy.io import fits
+from astropy.time import Time
 from numpy.typing import NDArray
 from pydantic import BaseModel, ConfigDict
 
@@ -13,7 +14,7 @@ from archcheck.adapters.mast_tess import MastTessAdapter
 from archcheck.footprint import angular_separation_deg, image_pixel
 from archcheck.imaging.fit import PointSourceFit, fit_point_source
 from archcheck.imaging.prf import load_prf
-from archcheck.models import Exposure
+from archcheck.models import Exposure, SkyRegion, TimeWindow
 from archcheck.timing import exposure_times_many
 
 # read_ffi has checked the shape, type, units and active rectangle.
@@ -155,4 +156,90 @@ def measure_ffi(
         fitted_dec_deg=dec,
         offset_arcsec=3600 * angular_separation_deg(ra_deg, dec_deg, ra, dec),
         fit=fit,
+    )
+
+
+class TessDifference(BaseModel):
+    """The forced flux at one position in two images of the same CCD.
+
+    flux is target minus reference, in electrons per second; its error
+    combines both forced-flux errors. Stars, galaxies and detector faults
+    fixed on the sky cancel; a moving object counts only where it is. The
+    object must have moved several pixels between the two images, or it
+    partly cancels itself: choose days for the slowest motion expected.
+    """
+
+    model_config = ConfigDict(frozen=True, extra="forbid", allow_inf_nan=False)
+    target: TessMeasurement
+    reference: TessMeasurement
+    days: float
+    flux: float
+    flux_error: float
+    snr: float
+
+
+def find_reference(
+    exp: Exposure,
+    ra_deg: float,
+    dec_deg: float,
+    *,
+    mid_mjd: float,
+    days: float = 1.0,
+    http: HttpClient | None = None,
+) -> Exposure | None:
+    """The image of the same CCD whose mid-time is nearest mid_mjd + days.
+
+    Images starting in the hour after mid_mjd + days are tried first, then
+    those in the hour before mid_mjd - days. None if neither has one.
+    """
+    if not days > 0:
+        raise ValueError("days must be positive")
+    adapter = MastTessAdapter(http)
+    region = SkyRegion(ra_deg=ra_deg, dec_deg=dec_deg, radius_deg=0.0)
+    for start in (mid_mjd + days, mid_mjd - days - 1 / 24):
+        found = adapter.find_exposures(
+            "C57", TimeWindow(start_mjd=start, end_mjd=start + 1 / 24), region
+        )
+        same = [
+            e for e in found if e.ccd == exp.ccd and e.exposure_id != exp.exposure_id
+        ]
+        if same:
+            times = exposure_times_many(same)
+            target = mid_mjd + (days if start > mid_mjd else -days)
+            mids = [Time(t.mid_utc, scale="utc").mjd for t in times]
+            return same[min(range(len(same)), key=lambda i: abs(mids[i] - target))]
+    return None
+
+
+def difference_ffi(
+    target: Exposure | str,
+    reference: Exposure | str,
+    ra_deg: float,
+    dec_deg: float,
+    *,
+    http: HttpClient | None = None,
+) -> TessDifference:
+    """Forced flux at (ra, dec) in target, minus the same in reference.
+
+    Both images must be of the same sector, camera and CCD. This
+    diagnostic never changes a verdict.
+    """
+    a = measure_ffi(target, ra_deg, dec_deg, http=http)
+    b = measure_ffi(reference, ra_deg, dec_deg, http=http)
+    if a.exposure_id == b.exposure_id:
+        raise ValueError("the reference must be another image")
+    if a.exposure_id.split("/")[0] != b.exposure_id.split("/")[0] or (
+        a.exposure_id.split("/")[-2] != b.exposure_id.split("/")[-2]
+    ):
+        raise ValueError("the reference must be of the same sector, camera and CCD")
+    flux = a.fit.forced_flux - b.fit.forced_flux
+    error = math.hypot(a.fit.forced_flux_error, b.fit.forced_flux_error)
+    days = Time(b.mid_utc, scale="utc").mjd - Time(a.mid_utc, scale="utc").mjd
+    return TessDifference(
+        target=a,
+        reference=b,
+        days=days,
+        flux=flux,
+        flux_error=error,
+        snr=flux / error,
     )
