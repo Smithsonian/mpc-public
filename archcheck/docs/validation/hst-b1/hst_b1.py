@@ -51,11 +51,20 @@ Usage, from the archcheck directory:
 
     uv run python -I docs/validation/hst-b1/hst_b1.py probe OUT_DIR
     uv run python -I docs/validation/hst-b1/hst_b1.py run OUT_DIR [WORKERS]
+    uv run python -I docs/validation/hst-b1/hst_b1.py geometry OUT_DIR
     uv run python -I docs/validation/hst-b1/hst_b1.py analyse OUT_DIR
 
 probe saves the catalogue, the sample, the exposures and the Horizons
 predictions (a few MB). run appends one line per trail to results.jsonl
 and skips trails already done, so it can be restarted.
+
+Added after the first results (24 December 2026), not part of the design
+fixed above: geometry asks Horizons for the position at the start and end
+of each measured exposure. The straight line between them (the chord) is
+the trail a straight template can match, and the distance from the
+mid-time position to the chord's centre measures how curved the trail is.
+Hubble's orbital motion curves the trails of nearby objects. analyse then
+also compares the fits with the chord, and reports the fitted width.
 """
 
 from __future__ import annotations
@@ -343,6 +352,123 @@ def run(out: Path, workers: int) -> None:
             )
 
 
+# --- geometry (added after the first results) ---------------------------
+
+
+def geometry(out: Path) -> None:
+    """Save each measured exposure's chord and curvature, from Horizons."""
+    planned = {
+        p["kruk"]["ObjectID"]: p for p in json.loads((out / "sample.json").read_text())
+    }
+    results = [json.loads(x) for x in (out / "results.jsonl").read_text().splitlines()]
+    found = {}
+    for res in results:
+        if res.get("A", {}).get("status") != "measured":
+            continue
+        p = planned[res["id"]]
+        mid = p["horizons"]
+        cosd = math.cos(math.radians(mid["dec_deg"]))
+        ends = []
+        for t in (p["t_min"], p["t_min"] + p["exptime_s"] / 86400):
+            e = horizons(p["kruk"]["IdentObj"], t)
+            ends.append(
+                (
+                    (e["ra_deg"] - mid["ra_deg"]) * cosd * 3600,
+                    (e["dec_deg"] - mid["dec_deg"]) * 3600,
+                )
+            )
+        (x0, y0), (x1, y1) = ends
+        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        found[res["id"]] = {
+            "chord_arcsec": math.dist(ends[0], ends[1]),
+            "chord_pa_deg": math.degrees(math.atan2(x1 - x0, y1 - y0)) % 180,
+            "mid_to_chord_centre_arcsec": math.hypot(cx, cy),
+            "chord_centre_deg": [
+                mid["ra_deg"] + cx / 3600 / cosd,
+                mid["dec_deg"] + cy / 3600,
+            ],
+        }
+        time.sleep(0.2)
+    (out / "geometry.json").write_text(json.dumps(found, indent=1))
+    print(len(found), "exposures")
+
+
+def separation_arcsec(ra1: float, dec1: float, ra2: float, dec2: float) -> float:
+    """Small-angle separation of two nearby positions, in arcsec."""
+    return math.hypot((ra1 - ra2) * math.cos(math.radians(dec1)), dec1 - dec2) * 3600
+
+
+def analyse_geometry(out: Path, planned: dict, results: list[dict]) -> None:
+    """Compare the fits with the chord, and the widths with blank sky."""
+    path = out / "geometry.json"
+    if path.exists():
+        geo = json.loads(path.read_text())
+        by_id = {r["id"]: r for r in results}
+        print("\nAgainst the chord (added after the first results), by chord length")
+        print(
+            "| chord | set | n | mid-time to chord centre | fitted / chord "
+            "| offset from mid-time | offset from chord centre |"
+        )
+        for lo, hi, name in (
+            (0, 4, "< 4"),
+            (4, 8, "4-8"),
+            (8, 15, "8-15"),
+            (15, 1e9, ">= 15"),
+        ):
+            ids = [i for i in geo if lo <= geo[i]["chord_arcsec"] < hi]
+            for key in ("A", "B"):
+                m = [
+                    i for i in ids if by_id[i].get(key, {}).get("status") == "measured"
+                ]
+                if not m:
+                    continue
+                fits = [by_id[i][key] for i in m]
+                g = [geo[i] for i in m]
+                print(
+                    f"| {name} | {key} | {len(m)} | "
+                    + quantiles([x["mid_to_chord_centre_arcsec"] for x in g])
+                    + " | "
+                    + quantiles(
+                        [
+                            f["length_arcsec"] / x["chord_arcsec"]
+                            for f, x in zip(fits, g, strict=True)
+                        ]
+                    )
+                    + " | "
+                    + quantiles([f["offset_arcsec"] for f in fits])
+                    + " | "
+                    + quantiles(
+                        [
+                            separation_arcsec(
+                                f["fitted_ra_deg"],
+                                f["fitted_dec_deg"],
+                                *x["chord_centre_deg"],
+                            )
+                            for f, x in zip(fits, g, strict=True)
+                        ]
+                    )
+                    + " |"
+                )
+    print("\nFitted width (pixels), measurement A")
+    for key in ("A", "blank_A"):
+        m = [r[key] for r in results if r.get(key, {}).get("status") == "measured"]
+        print(
+            key, len(m), dict(sorted(Counter(f["fit"]["width_px"] for f in m).items()))
+        )
+    print("| width >= | S/N >= | asteroids | blank |")
+    a = [r["A"] for r in results if r.get("A", {}).get("status") == "measured"]
+    b = [
+        r["blank_A"]
+        for r in results
+        if r.get("blank_A", {}).get("status") == "measured"
+    ]
+    for w in (0.6, 0.85, 1.2):
+        for t in (5, 10):
+            fa = sum(f["fit"]["width_px"] >= w and f["fit"]["snr"] >= t for f in a)
+            fb = sum(f["fit"]["width_px"] >= w and f["fit"]["snr"] >= t for f in b)
+            print(f"| {w} | {t} | {fa / len(a):.2f} | {fb / len(b):.2f} |")
+
+
 # --- analyse -------------------------------------------------------------
 
 
@@ -518,6 +644,7 @@ def analyse(out: Path) -> None:
         if "horizons" in planned[r]
     ]
     print("Horizons 3-sigma (max of RA, Dec) arcsec 10/50/90%:", quantiles(unc))
+    analyse_geometry(out, planned, results)
 
 
 if __name__ == "__main__":
@@ -526,6 +653,8 @@ if __name__ == "__main__":
         probe(where)
     elif command == "run":
         run(where, int(sys.argv[3]) if len(sys.argv) > 3 else 4)
+    elif command == "geometry":
+        geometry(where)
     elif command == "analyse":
         analyse(where)
     else:
