@@ -2,7 +2,8 @@
 
 The ACS/WFC exposures are two of visit jf560 (2024). Asteroid (327962) 2007 EJ151
 is in the first one. The WFC3/UVIS exposures are five of visit idj554 (2018),
-whose rows have one polygon each.
+whose rows have one polygon each. The query has no sky condition, so each answer
+holds every exposure in its time window, anywhere on the sky.
 """
 
 from datetime import UTC, datetime
@@ -18,10 +19,10 @@ from conftest import (
     registry_for,
 )
 
-from archcheck import Checker, Decision, Reason
+from archcheck import Checker, Decision, Reason, make_tracklet
 from archcheck.adapters.base import ArchiveAPIError, ResultTruncated
 from archcheck.adapters.mast_hst import (
-    FIELD_REACH_DEG,
+    CALIBRATION_TARGETS,
     MastHstAdapter,
     polygon_footprint,
     split_polygons,
@@ -35,6 +36,7 @@ EMPTY = (DIR / "tap_empty.xml").read_text()
 WITHOUT_TOP = (DIR / "tap_without_top.xml").read_text()
 BAD = (DIR / "tap_bad_column.xml").read_text()
 WFC3 = (DIR / "tap_idj554_28.692_-0.153.xml").read_text()
+PARALLEL = (DIR / "tap_jfcpaoatq_16.291_1.962.xml").read_text()
 # Asteroid (327962) 2007 EJ151 in jf560redq, from JPL Horizons (observer: Hubble,
 # @-48; astrometric) at EXPSTART + EXPTIME / 2 = 2024-09-14 05:51:01.130 UTC.
 RA, DEC = 112.125867059, 26.104515196
@@ -125,7 +127,7 @@ def test_wfc3_uvis_rows_have_one_polygon_each():
     assert contains(c5q.coverage.footprint, 28.6918, -0.1530, 0.0)
 
 
-def test_query_is_bounded_in_time_sky_and_rows():
+def test_query_is_bounded_in_time_and_rows_not_sky():
     a, t = mast(FakeResponse(200, raw_text=EMPTY))
     assert a.find_exposures("250", WINDOW, POINT) == []
     req = t.requests[0]
@@ -138,9 +140,24 @@ def test_query_is_bounded_in_time_sky_and_rows():
     assert q.startswith(f"SELECT DISTINCT TOP {a.top} ")
     sent = a.query_window(WINDOW)
     assert f"t_min BETWEEN {sent.start_mjd!r} AND {sent.end_mjd!r}" in q
-    assert f"s_dec BETWEEN {DEC - FIELD_REACH_DEG!r} AND {DEC + FIELD_REACH_DEG!r}" in q
+    # No sky condition (AGENTS.md rule 7, the one-spacecraft exception).
+    assert "s_ra" not in q and "s_dec" not in q and "INTERSECTS" not in q
     assert "calib_level = 2" in q and "obs_id NOT LIKE 'hst%'" in q
-    assert "INTERSECTS" not in q  # MAST refuses it
+    # Every calibration target is in the query's NOT IN list.
+    listed = q.split("target_name NOT IN (", 1)[1].split(")", 1)[0]
+    assert {name.strip(" '") for name in listed.split(",")} == set(CALIBRATION_TARGETS)
+
+
+def test_the_sky_region_does_not_change_the_query():
+    a = MastHstAdapter()
+    far = SkyRegion(ra_deg=RA + 150.0, dec_deg=-DEC, radius_deg=5.0)
+    assert a.build_query(WINDOW, POINT) == a.build_query(WINDOW, far)
+
+
+def test_known_calibration_targets_are_listed_and_any_is_not():
+    expected = {"BIAS", "DARK", "DARK-NM", "DEUTERIUM", "EARTH-CALIB", "TUNGSTEN"}
+    assert expected <= set(CALIBRATION_TARGETS)
+    assert "ANY" not in CALIBRATION_TARGETS
 
 
 def test_mast_reports_overflow_without_top():
@@ -166,6 +183,79 @@ def test_answer_that_reaches_top_is_truncated():
 def test_answer_below_top_is_not_truncated():
     a, _ = mast(FakeResponse(200, raw_text=ANSWER))
     a.max_rows_per_query = 6  # TOP is 3; 2 rows become 4 Exposures
+    assert len(a.find_exposures("250", WINDOW, POINT)) == 4
+
+
+# jfcpaoatq (ACS/WFC, 91 s, 2025-06-22) is a parallel exposure. MAST's s_ra,
+# s_dec for it is the prime target, IC 1613 (16.0854, 2.0579), 0.23 degrees from
+# its farthest CCD corner. This position is on its CCD polygon 2, 0.21 degrees
+# from s_ra, s_dec: a sky box of 0.1 degrees round the position missed it.
+PARALLEL_POS = (16.28027, 1.97258)
+PARALLEL_MID = "2025-06-22T00:11:17.987"  # t_min + 91 s / 2
+PARALLEL_T = 60848.00732045139  # t_min of jfcpaoatq
+
+
+def test_parallel_exposure_whose_centre_is_off_its_ccds_is_found():
+    a, _ = mast(FakeResponse(200, raw_text=PARALLEL))
+    window = TimeWindow(start_mjd=PARALLEL_T - 0.03, end_mjd=PARALLEL_T + 0.03)
+    point = SkyRegion(ra_deg=PARALLEL_POS[0], dec_deg=PARALLEL_POS[1], radius_deg=0.0)
+    exposures = a.find_exposures("250", window, point)
+    # The prime WFC3/UVIS exposures and the ACS/WFC parallels are both there.
+    assert {e.extra["instrument"] for e in exposures} == {"ACS/WFC", "WFC3/UVIS"}
+    covering = {
+        (e.exposure_id, e.ccd)
+        for e in exposures
+        if contains(e.coverage.footprint, *PARALLEL_POS, 0.0)
+    }
+    assert ("jfcpaoatq", "2") in covering
+
+
+def test_parallel_exposure_confirms_end_to_end():
+    c, _ = checker([FakeResponse(200, raw_text=PARALLEL)])
+    r = c.check_observation("250", PARALLEL_MID, *PARALLEL_POS, now=NOW)
+    assert (r.decision, r.reason) == (Decision.PASS, Reason.MID_MATCH)
+
+
+@pytest.mark.parametrize("target", CALIBRATION_TARGETS)
+def test_calibration_frame_raises_rather_than_confirming(target):
+    # The query leaves calibration frames out. A dark has the outline of where
+    # Hubble pointed but no image of the sky, so if one comes back anyway it
+    # must not confirm an observation.
+    a, _ = mast(
+        FakeResponse(
+            200, raw_text=ANSWER.replace("<TD>J0728+2607</TD>", f"<TD>{target}</TD>", 1)
+        )
+    )
+    with pytest.raises(ArchiveAPIError, match="calibration frame"):
+        a.find_exposures("250", WINDOW, POINT)
+
+
+@pytest.mark.parametrize("empty", ["<TD></TD>", "<TD/>", "<TD>   </TD>"])
+def test_row_without_target_name_raises(empty):
+    # An empty name passes NOT IN, and a calibration frame could hide behind it.
+    a, _ = mast(
+        FakeResponse(200, raw_text=ANSWER.replace("<TD>J0728+2607</TD>", empty, 1))
+    )
+    with pytest.raises(ArchiveAPIError, match="no target_name"):
+        a.find_exposures("250", WINDOW, POINT)
+
+
+def test_calibration_check_ignores_case_and_spaces():
+    a, _ = mast(
+        FakeResponse(
+            200, raw_text=ANSWER.replace("<TD>J0728+2607</TD>", "<TD> dark </TD>", 1)
+        )
+    )
+    with pytest.raises(ArchiveAPIError, match=r"calibration frame \(DARK\)"):
+        a.find_exposures("250", WINDOW, POINT)
+
+
+def test_pure_parallel_target_any_is_sky():
+    a, _ = mast(
+        FakeResponse(
+            200, raw_text=ANSWER.replace("<TD>J0728+2607</TD>", "<TD>ANY</TD>")
+        )
+    )
     assert len(a.find_exposures("250", WINDOW, POINT)) == 4
 
 
@@ -327,6 +417,35 @@ def test_official_answer_decides(time, pos, decision, reason):
     c, _ = checker([FakeResponse(200, raw_text=ANSWER)])
     r = c.check_observation("250", time, *pos, now=NOW)
     assert (r.decision, r.reason) == (decision, reason)
+
+
+def test_bad_row_elsewhere_in_the_window_makes_it_unverified_never_rejected():
+    # The query has no sky condition, so a bad row anywhere on the sky in the
+    # same window spoils the whole answer (TODO.md). Here the first row, a
+    # WFC3/UVIS prime exposure 0.2 degrees away, has an outline that is not a
+    # polygon. The jfcpaoatq observation is then UNVERIFIED, never REJECT.
+    assert PARALLEL.index("ifcpaoasq") < PARALLEL.index("<TD>POLYGON")
+    bad = PARALLEL.replace("<TD>POLYGON", "<TD>CIRCLE", 1)
+    c, _ = checker([FakeResponse(200, raw_text=bad)])
+    r = c.check_observation("250", PARALLEL_MID, *PARALLEL_POS, now=NOW)
+    assert r.decision == Decision.UNVERIFIED
+    assert r.reason == Reason.API_ERROR
+
+
+def test_observations_far_apart_in_one_window_share_one_query():
+    # The query has no sky condition, so the planner need not split by sky
+    # (max_region_deg = 360): one query serves both, 90 degrees apart.
+    c, t = checker([FakeResponse(200, raw_text=PARALLEL)])
+    ra, dec = PARALLEL_POS
+    tracklets = [
+        make_tracklet("250", [PARALLEL_MID], [ra], [dec], tracklet_id="near"),
+        make_tracklet("250", [PARALLEL_MID], [ra + 90.0], [dec], tracklet_id="far"),
+    ]
+    res = c.check_batch(tracklets, now=NOW)
+    assert len(t.requests) == 1 and res.n_archive_calls == 1
+    near, far = (tr.observations[0] for tr in res.tracklets)
+    assert near.decision == Decision.PASS
+    assert far.decision == Decision.UNVERIFIED
 
 
 def test_outage_is_unverified():

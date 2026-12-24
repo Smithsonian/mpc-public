@@ -170,28 +170,60 @@ Development credentials:
 - [ ] Replace the personal Rubin token used in development with an MPC
       service token before it expires (in March 2027).
 
-Hubble (250), `mast_hst` (2026-12-22):
+Hubble (250), `mast_hst` (2026-12-22). Two lists, because a source that
+only confirms still needs every confirmation to be right; rejecting needs, as
+well, that no real exposure is missed.
+
+Before 250 may be switched on (to confirm):
 
 - [ ] Compare `t_min` and `t_exptime` with `EXPSTART`, `EXPEND` and
       `EXPTIME` on a sample of exposures across years and both instruments
       (ACS/WFC and WFC3/UVIS), including CR-split and interrupted exposures,
       where `EXPEND - EXPSTART` can differ from `EXPTIME` by more than 1 s.
-      So far only 2 exposures from one visit have been checked.
-- [ ] Before 250 may reject: count HST `calib_level = 2` rows in
-      `ivoa.obscore` with NULL `s_ra` or `s_dec` (ACS/WFC, WFC3/UVIS),
-      because the query would miss them without any error.
-- [ ] Before 250 may reject: for some ACS/WFC exposures, `s_ra` and `s_dec`
-      are not the centre of the field. In `jfcpaoatq` (2025-06-22, IC 1613,
-      a parallel exposure) they are 16.0854, 2.0579, about 0.17 degrees from
-      its CCDs. The search box on `s_ra` and `s_dec` (`FIELD_REACH_DEG`) then
-      does not return the exposure, with no error. Find out how common this
-      is, and how to select on the footprint instead.
-- [ ] Before 250 may reject: MAST gives only one polygon for each WFC3/UVIS
-      exposure, even for a full frame with two CCDs (seen in every one of 858
-      exposures sampled, 2016 to 2023; in `idj554c5q` it is the CCD with
-      `CCDCHIP = 2`). A position on the other CCD is then not covered, and
-      would get NO_EXPOSURE. Find out from MAST whether this is intended, or
-      add the second CCD from another source.
+      So far only 2 exposures from one visit have been checked. A wrong
+      time can confirm a wrong observation.
+- [ ] Check that `CALIBRATION_TARGETS` lists every `target_name` of a
+      calibration frame. A dark or a lamp flat has an outline but no image
+      of the sky, so an unlisted one could confirm an observation. Found on
+      2026-12-22: `BIAS`, `DARK`, `DARK-NM`, `DEUTERIUM`, `EARTH-CALIB`,
+      `TUNGSTEN`. In MAST's `dbo.allpointing`, every exposure with
+      `intenttype = 'calibration'` has one of these names (`EARTH-CALIB` is
+      not in that table). Check again with more of the table, and with
+      instruments added later.
+- [ ] Near a CCD edge, Part A coverage for 250 is approximate: the image
+      check (Part B), which places the position with the `_flc` image's
+      own WCS, decides whether it is on the CCD. Benn Johnson reports
+      (2026-12-24, on #144, no exposures named) that MAST's outline can be
+      a few arcseconds larger than the image, so a position 2" inside the
+      outline can be off the CCD. This matters only if a Part A PASS for
+      250 is used without the image check: then compare the outlines with
+      the `_flc` headers on a sample of exposures (so far only their
+      centres were compared, for one ACS/WFC and one WFC3/UVIS exposure),
+      or keep positions within a few arcseconds of an edge from confirming.
+      An image check that finds the position off the CCD must say so, and
+      not report "no signal".
+- [ ] Measure how often a bad row (for example an `s_region` that is not one
+      or two polygons) appears. The query asks for every exposure in its
+      time window, so one bad row makes every observation in that window
+      UNVERIFIED. None of 9,000 rows sampled on 2026-12-22 was bad.
+
+Before 250 may reject (also):
+
+- [ ] MAST gives only one polygon for each WFC3/UVIS exposure, even for a
+      full frame with two CCDs (seen in every one of 858 exposures sampled,
+      2016 to 2023; in `idj554c5q` it is the CCD with `CCDCHIP = 2`). A
+      position on the other CCD is then not covered, and would get
+      NO_EXPOSURE. Find out from MAST whether this is intended, or add the
+      second CCD from another source.
+- [ ] Check that every exposure with a name in `CALIBRATION_TARGETS` is a
+      calibration frame, so that no exposure of the sky is left out. In
+      `dbo.allpointing` none of them has `intenttype = 'science'`
+      (2026-12-22), but that table does not hold every exposure.
+- [ ] Check that no science exposure is missing from `ivoa.obscore`, or has
+      no `s_region`. The query no longer uses `s_ra`, `s_dec`, so a missing
+      or wrong centre does not matter.
+- [ ] Cover the other Hubble imagers (section 6), so that
+      `covers_all_telescopes` can become true.
 
 ## 3. Questions for outside groups
 

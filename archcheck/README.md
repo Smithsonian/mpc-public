@@ -160,7 +160,9 @@ code that applies them is `archcheck/verdicts.py`.
    is the whole field of view (so a position in a gap between CCDs counts as
    covered), or `detector` if it is one CCD.
 8. **Few, bounded queries.** Observations are grouped by obscode, night and
-   field. Each query is bounded by time, sky region and a row limit. The
+   field. Each query is bounded by time, sky region and a row limit (an
+   archive of one spacecraft, such as Hubble, may leave out the sky region;
+   see `AGENTS.md` rule 7). The
    padded time window fits within the adapter's `max_window_days`. A
    fallback with smaller limits is asked once per piece. A query whose
    answer is cut off is split. All fallbacks together make at most 200
@@ -256,8 +258,10 @@ See `TODO.md`, section 2.
 
 250 is Hubble alone. `mast_hst` asks MAST for single calibrated exposures
 (calibration level 2) from ACS/WFC and WFC3/UVIS, the two Hubble cameras
-most used for asteroids. It leaves out associations and Hubble Advanced
-Products. Coverage starts on 2002-03-01, when ACS was installed. The adapter
+most used for asteroids. It leaves out associations, Hubble Advanced
+Products and calibration frames. Hubble takes few exposures, so the query
+asks for every exposure in the time window, anywhere on the sky, and the
+core checks each CCD outline. Coverage starts on 2002-03-01, when ACS was installed. The adapter
 can confirm an observation but cannot reject one, because it does not ask
 for Hubble's other cameras (`covers_all_telescopes = false`). MAST also gives
 only one polygon for each WFC3/UVIS exposure, so a position on the other
