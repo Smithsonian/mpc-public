@@ -8,18 +8,34 @@ against the official archive for their observatory code (obscode).
 
 For TESS, see the [research report](docs/tess-research.md), [validation plan](docs/tess-plan.md),
 [working examples](docs/tess-usage.md), the [independent review](docs/tess-review.md) and the [validation record](docs/tess-validation.md). The C57 trial can only confirm a match, except that it rejects a positively identified wrong time (rule 17).
+A separate experimental [single-image measurement](docs/tess-usage.md#measure-a-single-point-source)
+returns fit diagnostics for review. It has no effect on decisions.
 
 ## What archcheck checks
 
-For each reported observation, archcheck asks three questions.
+For each reported observation, archcheck asks four questions.
 
 1. **Exposure.** Does the official archive hold an exposure at the reported
    UTC mid-time?
 2. **Coverage.** Does that exposure cover the reported position?
 3. **Signal.** Is there a source at that position in that exposure?
+4. **Transient.** Is that signal absent at the same position at other
+   times? A star or galaxy is always there; a moving object is not.
 
-Questions 1 and 2 are Part A. Question 3 is Part B. This version answers
-Part A only. A PASS from Part A shows that a matching exposure exists. It
+archcheck must work in the same way for known objects and for new ones. A
+new object has no orbit and no ephemeris, so no question may depend on
+them: each uses only what was reported (the time, the position, and the
+submitter's own tracklet, if there is one), and the archive.
+
+Questions 1 and 2 are Part A. Question 3 is Part B. Question 4 is Part C.
+Part C is needed only when Part B measured the image itself. A detection
+catalogue made from difference images (for example the Rubin PPDB, whose
+DiaSources are found after the static sky is subtracted) already answers
+it. A catalogue of every source in single images does not. Like every
+question, Part C never assumes which object it is, or how fast it moves:
+a slow object, such as a distant TNO, can stay in one pixel for days, and
+then looks static. So "not shown to be transient" is never evidence
+against an observation. This version answers Part A only. A PASS from Part A shows that a matching exposure exists. It
 does not show that the object was detected.
 
 ### What is built, and what is only planned

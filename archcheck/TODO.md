@@ -370,6 +370,13 @@ NOIRLab Astro Data Archive and Data Lab:
         then check the line or record, and whether a record is an error or
         skipped, not the wording.
       Until then, add no new ADES reading features here (2026-12-16).
+- [ ] C57 point sources (2026-12-12). The first three fits have large
+      residuals. Estimate the rate of chance associations with stars.
+      Compare the source and background-only models on held-out images,
+      offset positions and injected sources. Check pointing changes,
+      bad pixels, blends and saturation. Keep the measurements separate
+      from verdicts until there is an agreed review and calibration.
+
 - [ ] Move `STATION_TOLERANCES` into a versioned data file next to the
       registry, as a standard table that the MPC maintains (`README.md`
       rule 15).
@@ -411,7 +418,7 @@ NOIRLab Astro Data Archive and Data Lab:
         Surveys publish coadded catalogues only.) The general route is to
         download one CCD (image, weight, mask) from the NOIRLab archive,
         `/api/retrieve/<md5>/?hdus=N`, and measure it here. That needs a
-        new dependency (for example SEP or photutils): ask first. Legacy
+        measurement here; photutils is now a dependency (2026-12-23). Legacy
         Surveys DR11 `ccds_annotated` gives a depth for each CCD up to
         2024-09, in its footprint only.
       - Proprietary data: each program has a release delay, mostly 0, 180,
