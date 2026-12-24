@@ -132,3 +132,37 @@ def test_bad_input_sends_nothing(obs_id, ra, dec):
     with pytest.raises(ValueError):
         measure_flc(obs_id, ra, dec, http=http)
     assert http.n_requests == 0
+
+
+def _image_header(rows):
+    from astropy.io import fits
+
+    h = fits.Header()
+    for k, v in (
+        ("XTENSION", "IMAGE"),
+        ("BITPIX", -32),
+        ("NAXIS", 2),
+        ("NAXIS1", 4096),
+        ("NAXIS2", rows),
+        ("PCOUNT", 0),
+        ("GCOUNT", 1),
+        ("EXTNAME", "SCI"),
+        ("EXTVER", 1),
+        ("BUNIT", "ELECTRONS"),
+        ("CCDCHIP", 2),
+    ):
+        h[k] = v
+    return h
+
+
+def test_image_heights_follow_the_instrument():
+    # WFC3/UVIS images have 2051 rows, ACS/WFC 2048 (found by study B1).
+    from archcheck.imaging.hst import HEIGHTS, _check_image
+
+    assert HEIGHTS == {"ACS": 2048, "WFC3": 2051}
+    _check_image(_image_header(2051), "SCI", 1, HEIGHTS["WFC3"])
+    _check_image(_image_header(2048), "SCI", 1, HEIGHTS["ACS"])
+    with pytest.raises(ArchiveAPIError, match="NAXIS2"):
+        _check_image(_image_header(2051), "SCI", 1, HEIGHTS["ACS"])
+    with pytest.raises(ArchiveAPIError, match="NAXIS2"):
+        _check_image(_image_header(1024), "SCI", 1, HEIGHTS["WFC3"])
