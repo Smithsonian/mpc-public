@@ -190,10 +190,18 @@ Before 250 may be switched on (to confirm):
       `intenttype = 'calibration'` has one of these names (`EARTH-CALIB` is
       not in that table). Check again with more of the table, and with
       instruments added later.
-- [ ] Check that the CCD outlines are not larger than the CCDs, against the
-      `_flc` headers of a sample of exposures (so far only their centres
-      were compared, for one ACS/WFC and one WFC3/UVIS exposure). Too large an outline can confirm
-      a position that is off the CCD.
+- [ ] Near a CCD edge, Part A coverage for 250 is approximate: the image
+      check (Part B), which places the position with the `_flc` image's
+      own WCS, decides whether it is on the CCD. Benn Johnson reports
+      (2026-12-24, on #144, no exposures named) that MAST's outline can be
+      a few arcseconds larger than the image, so a position 2" inside the
+      outline can be off the CCD. This matters only if a Part A PASS for
+      250 is used without the image check: then compare the outlines with
+      the `_flc` headers on a sample of exposures (so far only their
+      centres were compared, for one ACS/WFC and one WFC3/UVIS exposure),
+      or keep positions within a few arcseconds of an edge from confirming.
+      An image check that finds the position off the CCD must say so, and
+      not report "no signal".
 - [ ] Measure how often a bad row (for example an `s_region` that is not one
       or two polygons) appears. The query asks for every exposure in its
       time window, so one bad row makes every observation in that window
