@@ -73,7 +73,7 @@ def flux_of(mag: float) -> float:
 def displaced(r: dict[str, Any]) -> tuple[float, float]:
     """Step B1's position D for this record."""
     sys.path.insert(0, str(B1))
-    import tess_b1  # noqa: PLC0415 - step B1's own rule
+    import tess_b1
 
     return tess_b1.displaced(r)
 
@@ -83,7 +83,9 @@ def capture(name: str, ra: float, dec: float) -> dict[str, Any]:
     seen: dict[str, Any] = {}
     real = fitmod.fit_point_source
 
-    def spy(flux: Any, error: Any, *, x_offset: float, y_offset: float, prf: Any):
+    def spy(
+        flux: Any, error: Any, *, x_offset: float, y_offset: float, prf: Any
+    ) -> Any:
         seen.update(
             flux=np.asarray(flux, float),
             error=np.asarray(error, float),
@@ -209,7 +211,7 @@ def analyse(out: Path) -> None:
             by[(r["mag"], "all")].append(r)
             by[(r["mag"], r["exptime"])].append(r)
     groups = ["all", 1800, 600, 200]
-    print("mag   " + "".join(f"{str(g):>28}" for g in groups))
+    print("mag   " + "".join(f"{g!s:>28}" for g in groups))
     for mag in MAGS:
         line = f"{mag:5.1f} "
         for g in groups:
