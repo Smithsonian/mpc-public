@@ -151,6 +151,8 @@ every disagreement. Only then propose thresholds, for the MPC to decide.
 
 Step B1 (24 December 2026): known asteroids with displaced, blank-sky and
 day-later controls; [results in tess-validation.md](tess-validation.md#b1-known-asteroids-and-controls-24-december-2026).
+Step B2: injected point sources, measured with that difference;
+[results](tess-validation.md#b2-injected-point-sources-24-december-2026).
 
 ## 5. Order of work
 

@@ -400,3 +400,65 @@ other image also being usable.
 - Measure the false-detection rate of the difference on more blank
   positions, including near bright and variable stars.
 - Then repeat this step on a fresh sample.
+
+## B2. Injected point sources (24 December 2026)
+
+**Question.** How bright must a point source be for the forced difference
+with the same sky a day away (`difference_ffi`, the measurement that
+worked in step B1) to find it, by exposure time? Is the flux it measures
+right?
+
+**Fixed before the run** (in the docstring of
+[`tess_b2.py`](validation/tess-b2/tess_b2.py)):
+
+- Positions and images: B1's 89 blank positions D, in B1's image A (the
+  target) and B1's image T a day away (the reference).
+- Injection: the PRF that `measure_ffi` loads there, scaled to a flux and
+  added to the target stamp at D, with the source's own Poisson noise.
+  Nothing is added to the reference.
+- Fluxes: TESS magnitudes 14 to 20 (15,000 e/s at magnitude 10), and zero.
+- No thresholds.
+
+**What changed.** The design was meant to be committed before the run,
+but a lint warning stopped the commit command and the run went ahead. The
+script was committed afterwards exactly as it ran (it was not changed in
+between), and its lint fixes are a separate commit.
+
+**Results** ([`analysis.txt`](validation/tess-b2/analysis.txt)): the
+fraction of injections with difference S/N ≥ 5, and the median measured
+over injected flux.
+
+| TESS mag | All (89) | 1800 s (10) | 600 s (62) | 200 s (17) |
+|---|---|---|---|---|
+| 16.0 | 100%, ×0.98 | 100%, ×1.00 | 100%, ×0.98 | 100%, ×0.95 |
+| 17.0 | 76%, ×0.96 | 100%, ×1.00 | 89%, ×0.96 | 18%, ×0.88 |
+| 17.5 | 28%, ×0.93 | 80%, ×0.99 | 27%, ×0.93 | 0%, ×0.84 |
+| 18.0 | 2%, ×0.88 | 0%, ×0.99 | 3%, ×0.88 | 0%, ×0.77 |
+| 18.5 | 1%, ×0.78 | 0% | 2% | 0% |
+
+At zero flux, the difference S/N has median -0.37 and standard deviation
+1.24, and reaches 5 at 1 of 89 positions (B1's outlier). Brighter than 16,
+every injection is found, with the flux right to 2% or better. Fainter,
+the measured flux is low by about 0.4 of its error, the offset seen at
+zero flux.
+
+**Findings**
+
+1. **Where half are found (S/N ≥ 5):** about magnitude 17.7 in 1800 s
+   images, 17.3 in 600 s and 16.6 in 200 s. At S/N ≥ 3 the limits are
+   about half a magnitude fainter, with 1 null in 89 above 3.
+2. **The flux is unbiased for bright sources,** and slightly low near the
+   limit. The offset at zero flux (-0.37 of the error) is probably from
+   stars that change a little between the two images or near the edge of
+   the stamp; it has not been investigated.
+3. **A single image is no use below magnitude 16:** with nothing
+   injected, 60% of these positions already reach single-image S/N 5.
+4. **Consistent with B1:** B1's asteroids are reported in V or G, about
+   0.5-1 magnitude fainter than in the TESS band. B1's recovery (86% at
+   reported 17-18, 45% fainter) matches these limits.
+
+**What this does and does not show.** The injected sources have exactly
+the model PRF and do not trail, so real sources will be found a little
+less often. The 1800 s and 200 s groups are small (10 and 17 positions).
+The positions are B1's, so all lie in fields where TESS reports were
+made.
