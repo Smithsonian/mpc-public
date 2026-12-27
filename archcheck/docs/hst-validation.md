@@ -175,3 +175,106 @@ and it does not set any threshold.
    width taken into account.
 3. Genuine cosmic rays and hot pixels from the `DQ` flags, as in the
    first experiment (plan, section 5).
+
+## B2. The same sky in another exposure (24 December 2026)
+
+**Question.** B1's blank positions that pass its width test (fitted width
+at least 0.85 pixel and S/N at least 10) are probably stars and galaxies.
+Does the difference with another exposure of the same sky, taken after
+the asteroid has moved on, remove them while keeping the asteroids?
+
+**Fixed before the run** (in the docstring of
+[`hst_b2.py`](validation/hst-b2/hst_b2.py), committed before any exposure
+in it was measured):
+
+- Population: the 146 trails B1 measured, with B1's exposure (A), its
+  blank position and B1's Horizons chord (the straight line from the
+  asteroid's position at the start of the exposure to its position at the
+  end).
+- Template: a straight trail along the chord, of the nominal width (0.85
+  pixel), fitted with no search (`archcheck.imaging.hst.forced_flc`, new
+  in `archcheck/hst-image`). Not B1's fitted trail, which a cosmic ray
+  took over in 12% of cases. The blank position gets the same length and
+  direction.
+- Second exposure (T): from the same visit, with the same instrument and
+  filter, the one nearest in time whose own Horizons chord stays more
+  than 1″ from every point of A's chord.
+- Measured in A and in T at the chord and at the blank position, as
+  rates (electrons per second, so exposures of different lengths
+  compare); reported as the difference S/N, (A - T) over the combined
+  error.
+- No thresholds. Every trail is reported.
+
+**Sample.** 143 of the 146 trails had a T; 3 (AH11328, AH11813,
+AH12320) had no exposure in their visit that the asteroid had moved
+clear of. The first candidate worked for all 143. T was a median 9
+minutes from A (10th to 90th percentile: 64 minutes before to 80 after).
+The blank position was off T's CCDs for 2 trails (and also off A's for
+one), leaving 141 blank pairs. In T, no asteroid passed within 1″ of the
+blank position.
+
+### Results
+
+Each quantity as 10th / 50th / 90th percentile
+([`analysis.txt`](validation/hst-b2/analysis.txt)).
+
+| Quantity | 10th / 50th / 90th | ≥ 3 | ≥ 5 | ≥ 10 |
+|---|---|---|---|---|
+| Asteroid, forced S/N in A | 10.1 / 60.3 / 323 | | | |
+| Asteroid, forced S/N in T | -3.6 / -1.1 / 3.9 | | | |
+| A - T (asteroid), n = 143 | 7.8 / 48.7 / 277 | 96% | 92% | 85% |
+| Blank, forced S/N in A | -2.7 / -0.5 / 5.1 | | | |
+| D - DT (blank), n = 141 | -2.5 / 0.2 / 3.3 | 11% | 4% | 1% |
+
+By chord length, A - T ≥ 5 and D - DT ≥ 5:
+
+| Chord | A - T ≥ 5 | D - DT ≥ 5 |
+|---|---|---|
+| under 4″ | 97% (39) | 3% (38) |
+| 4-8″ | 94% (71) | 0% (70) |
+| 8-15″ | 81% (26) | 8% (26) |
+| 15″ and over | 86% (7) | 43% (7) |
+
+B1's width test in A, then the difference:
+
+| | Pass the width test | Of those, difference ≥ 5 | Both |
+|---|---|---|---|
+| Asteroids | 125 of 143 | 94% | 118 of 143 (83%) |
+| Blank positions | 18 of 141 | 0 of 18 | 0 of 141 |
+
+### Findings
+
+**1. The difference removes every blank position that passed the width
+test.** All 18 have D - DT below 5 (-4.3 to 4.4). Where they had signal in
+A, the same signal is in T (for example AH11080: S/N 20.3 in A, 18.4 in
+T; AH12446: 14.2 and 11.3): something fixed on the sky, as B1 supposed.
+Together, the width test and the difference keep 83% of the asteroids
+and none of the 141 blank positions.
+
+**2. The difference keeps the asteroids.** A - T is at least 5 for 92%,
+and for 97% of trails under 4″. The asteroid is gone from T (forced S/N
+there: median -1.1).
+
+**3. Long templates pick up cosmic rays.** D - DT reaches 5 for 6 blank
+positions, 3 of them with templates of 15″ or more, and its spread is
+about 1.9 (robust), not 1. Cosmic rays differ between exposures, and the
+pixels they hit (DQ 4096 and 8192) are kept as usable, because moving
+objects get those bits too. The six positive outliers have 3-8% of their template
+weight on such pixels in A, against 0-3% in T, or the reverse for the
+negative ones.
+
+**4. Without the width test, the difference alone lets through 4% of blank
+positions** (6 of 141), mostly long templates: they are cosmic rays, which
+the width test removes.
+
+### What this does and does not show
+
+It shows that the two tests remove different things: the width removes
+cosmic rays and hot pixels (sharper than the PSF), and the difference
+removes stars and galaxies (still there later). Neither needs an orbit:
+the difference needs only the reported position, the trail's length and
+direction (here from Horizons; for a report, from the trail measured in
+A, not from the tracklet, so that each observation's result stays its
+own), and another exposure of the same sky. It does not show how
+faint a trail can be found (these are B1's bright asteroids), and the 3
+trails with no usable T show that a visit does not always have one.

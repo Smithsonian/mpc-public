@@ -1,0 +1,3373 @@
+[
+ {
+  "id": "AH10299",
+  "visit_size": 8,
+  "candidates": [
+   {
+    "obs_id": "j8d102tlq",
+    "t_min": 52611.88859899306,
+    "dt_days": 0.008287037038826384,
+    "chord_distance_arcsec": 1.426850337980769,
+    "blank_distance_arcsec": 20.756500447005664,
+    "clear": true
+   },
+   {
+    "obs_id": "j8d102tqq",
+    "t_min": 52611.896886030096,
+    "dt_days": 0.016574074077652767,
+    "chord_distance_arcsec": 6.911908492398171,
+    "blank_distance_arcsec": 24.274673285892842,
+    "clear": true
+   },
+   {
+    "obs_id": "j8d102tvq",
+    "t_min": 52611.90517306713,
+    "dt_days": 0.024861111101927236,
+    "chord_distance_arcsec": 11.11905512945591,
+    "blank_distance_arcsec": 28.236614156210504,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10340",
+  "visit_size": 8,
+  "candidates": [
+   {
+    "obs_id": "j8f616uiq",
+    "t_min": 52724.98662109954,
+    "dt_days": -0.007477048609871417,
+    "chord_distance_arcsec": 1.434260708709582,
+    "blank_distance_arcsec": 20.087254742424538,
+    "clear": true
+   },
+   {
+    "obs_id": "j8f616udq",
+    "t_min": 52724.93049853009,
+    "dt_days": -0.0635996180571965,
+    "chord_distance_arcsec": 40.28927545133544,
+    "blank_distance_arcsec": 51.22604725074407,
+    "clear": true
+   },
+   {
+    "obs_id": "j8f616u7q",
+    "t_min": 52724.92302149306,
+    "dt_days": -0.07107665509101935,
+    "chord_distance_arcsec": 46.45533405560446,
+    "blank_distance_arcsec": 56.70617221287197,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10351",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "j8fs54umq",
+    "t_min": 52833.43197172454,
+    "dt_days": -0.00805555555416504,
+    "chord_distance_arcsec": 1.2205118575718976,
+    "blank_distance_arcsec": 20.359434645686306,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10352",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "j8fs71r0q",
+    "t_min": 52801.49266565972,
+    "dt_days": 0.00805555555416504,
+    "chord_distance_arcsec": 1.0166477074071116,
+    "blank_distance_arcsec": 20.07242751448917,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10349",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "j8fs48u7q",
+    "t_min": 52833.37386987269,
+    "dt_days": 0.008055555561440997,
+    "chord_distance_arcsec": 1.8661588750336229,
+    "blank_distance_arcsec": 20.615204060559943,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10353",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "j8fs71r2q",
+    "t_min": 52801.501149386575,
+    "dt_days": -0.005914421293709893,
+    "chord_distance_arcsec": 1.370539072424868,
+    "blank_distance_arcsec": 20.138447868729,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10382",
+  "visit_size": 8,
+  "candidates": [
+   {
+    "obs_id": "j8iy76m8q",
+    "t_min": 52569.20656119213,
+    "dt_days": -0.007361111114732921,
+    "chord_distance_arcsec": 1.1913787666974038,
+    "blank_distance_arcsec": 20.197481361171114,
+    "clear": true
+   },
+   {
+    "obs_id": "j8iy76m4q",
+    "t_min": 52569.19920008102,
+    "dt_days": -0.014722222214913927,
+    "chord_distance_arcsec": 5.671816913415552,
+    "blank_distance_arcsec": 20.960713346522194,
+    "clear": true
+   },
+   {
+    "obs_id": "j8iy76m0q",
+    "t_min": 52569.14720934028,
+    "dt_days": -0.06671296295826323,
+    "chord_distance_arcsec": 54.80004640753717,
+    "blank_distance_arcsec": 54.08627766965143,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10383",
+  "visit_size": 8,
+  "candidates": [
+   {
+    "obs_id": "j8iye2gnq",
+    "t_min": 52820.65667098379,
+    "dt_days": 0.0073611111074569635,
+    "chord_distance_arcsec": 1.1434267862985856,
+    "blank_distance_arcsec": 19.053671038688137,
+    "clear": true
+   },
+   {
+    "obs_id": "j8iye2gsq",
+    "t_min": 52820.66403209491,
+    "dt_days": 0.014722222222189885,
+    "chord_distance_arcsec": 4.892068662881566,
+    "blank_distance_arcsec": 17.797787086126938,
+    "clear": true
+   },
+   {
+    "obs_id": "j8iye2gxq",
+    "t_min": 52820.671393206016,
+    "dt_days": 0.022083333329646848,
+    "chord_distance_arcsec": 6.830983959646135,
+    "blank_distance_arcsec": 17.35365783902471,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10429",
+  "visit_size": 9,
+  "candidates": [
+   {
+    "obs_id": "j8pr03y7q",
+    "t_min": 52865.89177584491,
+    "dt_days": 0.013900381949497387,
+    "chord_distance_arcsec": 0.7403176259610672,
+    "blank_distance_arcsec": 20.25566835094932,
+    "clear": false
+   },
+   {
+    "obs_id": "j8pr03ydq",
+    "t_min": 52865.90949583333,
+    "dt_days": 0.025630787036789116,
+    "chord_distance_arcsec": 8.122483371773583,
+    "blank_distance_arcsec": 24.738684246124286,
+    "clear": true
+   },
+   {
+    "obs_id": "j8pr03xrq",
+    "t_min": 52865.826693599534,
+    "dt_days": -0.05173163194558583,
+    "chord_distance_arcsec": 32.39281933575354,
+    "blank_distance_arcsec": 34.4820118688055,
+    "clear": true
+   },
+   {
+    "obs_id": "j8pr03xmq",
+    "t_min": 52865.81389228009,
+    "dt_days": -0.06453295137907844,
+    "chord_distance_arcsec": 37.23367859252765,
+    "blank_distance_arcsec": 38.98370337767094,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10387",
+  "visit_size": 6,
+  "candidates": [
+   {
+    "obs_id": "j8mq30peq",
+    "t_min": 53073.7854247338,
+    "dt_days": -0.00851851851621177,
+    "chord_distance_arcsec": 1.6784721536731482,
+    "blank_distance_arcsec": 20.88650180017558,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10420",
+  "visit_size": 7,
+  "candidates": [
+   {
+    "obs_id": "j8pj10hnq",
+    "t_min": 52958.8533278125,
+    "dt_days": -0.016736307865357958,
+    "chord_distance_arcsec": 1.534729080117773,
+    "blank_distance_arcsec": 22.196084334764002,
+    "clear": true
+   },
+   {
+    "obs_id": "j8pj10i2q",
+    "t_min": 52958.91970520833,
+    "dt_days": 0.049641087964118924,
+    "chord_distance_arcsec": 46.52760304298923,
+    "blank_distance_arcsec": 59.69425417955739,
+    "clear": true
+   },
+   {
+    "obs_id": "j8pj10i9q",
+    "t_min": 52958.936441516205,
+    "dt_days": 0.06637739583675284,
+    "chord_distance_arcsec": 62.68176652283348,
+    "blank_distance_arcsec": 73.90689105406899,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10448",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "j8pu22b9q",
+    "t_min": 53081.46199880787,
+    "dt_days": 0.007719988425378688,
+    "chord_distance_arcsec": 2.2553177582476214,
+    "blank_distance_arcsec": 20.60115936955516,
+    "clear": true
+   },
+   {
+    "obs_id": "j8pu22bcq",
+    "t_min": 53081.4703321412,
+    "dt_days": 0.016053321756771766,
+    "chord_distance_arcsec": 13.15799722113992,
+    "blank_distance_arcsec": 24.89441814184221,
+    "clear": true
+   },
+   {
+    "obs_id": "j8pu22bgq",
+    "t_min": 53081.47866547454,
+    "dt_days": 0.0243866550954408,
+    "chord_distance_arcsec": 22.774612101036062,
+    "blank_distance_arcsec": 30.795768949042632,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10513",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "j8xi19zaq",
+    "t_min": 53141.444568831015,
+    "dt_days": -0.00772002315352438,
+    "chord_distance_arcsec": 0.5111388090426563,
+    "blank_distance_arcsec": 20.121883505825032,
+    "clear": false
+   },
+   {
+    "obs_id": "j8xi19zgq",
+    "t_min": 53141.4606221875,
+    "dt_days": 0.008333333331393078,
+    "chord_distance_arcsec": 0.608957506917543,
+    "blank_distance_arcsec": 19.982374140656756,
+    "clear": false
+   },
+   {
+    "obs_id": "j8xi19zkq",
+    "t_min": 53141.46895552083,
+    "dt_days": 0.016666666662786156,
+    "chord_distance_arcsec": 3.0535171970420567,
+    "blank_distance_arcsec": 19.344379487882897,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10472",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "j8pu55naq",
+    "t_min": 52936.79167265046,
+    "dt_days": 0.0077200231462484226,
+    "chord_distance_arcsec": 1.8091620286149912,
+    "blank_distance_arcsec": 20.74996320642898,
+    "clear": true
+   },
+   {
+    "obs_id": "j8pu55ndq",
+    "t_min": 52936.8000059375,
+    "dt_days": 0.0160533101807232,
+    "chord_distance_arcsec": 9.812712877046195,
+    "blank_distance_arcsec": 24.888807265717457,
+    "clear": true
+   },
+   {
+    "obs_id": "j8pu55nhq",
+    "t_min": 52936.808339270836,
+    "dt_days": 0.024386643519392237,
+    "chord_distance_arcsec": 18.52452213784289,
+    "blank_distance_arcsec": 31.50099030776647,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10516",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "j8xi1itqq",
+    "t_min": 53144.525888460645,
+    "dt_days": -0.00833194444567198,
+    "chord_distance_arcsec": 1.3197667057295768,
+    "blank_distance_arcsec": 20.387159444669734,
+    "clear": true
+   },
+   {
+    "obs_id": "j8xi1itnq",
+    "t_min": 53144.51755512731,
+    "dt_days": -0.016665277777065057,
+    "chord_distance_arcsec": 5.0848389013934305,
+    "blank_distance_arcsec": 22.019197417778937,
+    "clear": true
+   },
+   {
+    "obs_id": "j8xi1itkq",
+    "t_min": 53144.509835150464,
+    "dt_days": -0.02438525462639518,
+    "chord_distance_arcsec": 8.636941448475136,
+    "blank_distance_arcsec": 24.288587783065736,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10306",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "j8d806bgq",
+    "t_min": 52456.077554780095,
+    "dt_days": -0.06508109953574603,
+    "chord_distance_arcsec": 38.8287510676221,
+    "blank_distance_arcsec": 47.606226116095165,
+    "clear": true
+   },
+   {
+    "obs_id": "j8d806duq",
+    "t_min": 52456.20940659722,
+    "dt_days": 0.06677071758895181,
+    "chord_distance_arcsec": 40.33036695276922,
+    "blank_distance_arcsec": 61.3059170162801,
+    "clear": true
+   },
+   {
+    "obs_id": "j8d806f8q",
+    "t_min": 52456.27618920139,
+    "dt_days": 0.1335533217570628,
+    "chord_distance_arcsec": 103.20690501725362,
+    "blank_distance_arcsec": 122.26192670322085,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10537",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "j8xi6idfq",
+    "t_min": 53492.65982893518,
+    "dt_days": -0.007719641209405381,
+    "chord_distance_arcsec": 0.407866624140364,
+    "blank_distance_arcsec": 19.476204802679923,
+    "clear": false
+   },
+   {
+    "obs_id": "j8xi6idqq",
+    "t_min": 53492.67588190972,
+    "dt_days": 0.008333333331393078,
+    "chord_distance_arcsec": 0.8570399472223966,
+    "blank_distance_arcsec": 18.512563900785818,
+    "clear": false
+   },
+   {
+    "obs_id": "j8xi6idtq",
+    "t_min": 53492.72708561343,
+    "dt_days": 0.05953703703562496,
+    "chord_distance_arcsec": 23.4966197865442,
+    "blank_distance_arcsec": 11.729845638374053,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10540",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "j8xi85rwq",
+    "t_min": 53298.6796278125,
+    "dt_days": -0.00833457176486263,
+    "chord_distance_arcsec": 2.2594743805142175,
+    "blank_distance_arcsec": 20.462008984108504,
+    "clear": true
+   },
+   {
+    "obs_id": "j8xi85rtq",
+    "t_min": 53298.67190940972,
+    "dt_days": -0.01605297454079846,
+    "chord_distance_arcsec": 9.51385544822233,
+    "blank_distance_arcsec": 22.71580702351604,
+    "clear": true
+   },
+   {
+    "obs_id": "j8xi85saq",
+    "t_min": 53298.73488387732,
+    "dt_days": 0.046921493056288455,
+    "chord_distance_arcsec": 53.12959664594451,
+    "blank_distance_arcsec": 59.02063075493887,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10543",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "j8xi8rpgq",
+    "t_min": 53495.52244447917,
+    "dt_days": -0.008333333331393078,
+    "chord_distance_arcsec": 0.47037221079328245,
+    "blank_distance_arcsec": 19.925448624789315,
+    "clear": false
+   },
+   {
+    "obs_id": "j8xi8rpkq",
+    "t_min": 53495.53911114583,
+    "dt_days": 0.008333333331393078,
+    "chord_distance_arcsec": 0.8084094771098908,
+    "blank_distance_arcsec": 19.045905426466536,
+    "clear": false
+   },
+   {
+    "obs_id": "j8xi8rpfq",
+    "t_min": 53495.51472450232,
+    "dt_days": -0.0160533101807232,
+    "chord_distance_arcsec": 1.593534834926139,
+    "blank_distance_arcsec": 20.14848976724997,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10590",
+  "visit_size": 8,
+  "candidates": [
+   {
+    "obs_id": "j93y02ybq",
+    "t_min": 53335.520173530094,
+    "dt_days": 0.007604050937516149,
+    "chord_distance_arcsec": 1.7387823326819247,
+    "blank_distance_arcsec": 20.798510777944248,
+    "clear": true
+   },
+   {
+    "obs_id": "j93y02y8q",
+    "t_min": 53335.50496539352,
+    "dt_days": -0.007604085643833969,
+    "chord_distance_arcsec": 1.7444976537929655,
+    "blank_distance_arcsec": 20.788321870659157,
+    "clear": true
+   },
+   {
+    "obs_id": "j93y02ydq",
+    "t_min": 53335.527777627314,
+    "dt_days": 0.015208148157398682,
+    "chord_distance_arcsec": 8.38281541768109,
+    "blank_distance_arcsec": 24.494752844609405,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10548",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "j8xi94naq",
+    "t_min": 53291.81236053241,
+    "dt_days": -0.008333333331393078,
+    "chord_distance_arcsec": 3.1037779287094933,
+    "blank_distance_arcsec": 21.28714177349087,
+    "clear": true
+   },
+   {
+    "obs_id": "j8xi94nhq",
+    "t_min": 53291.82902719908,
+    "dt_days": 0.008333333338669036,
+    "chord_distance_arcsec": 3.1343036442056307,
+    "blank_distance_arcsec": 21.359682940560475,
+    "clear": true
+   },
+   {
+    "obs_id": "j8xi94n7q",
+    "t_min": 53291.804640891205,
+    "dt_days": -0.0160529745335225,
+    "chord_distance_arcsec": 13.341450846040592,
+    "blank_distance_arcsec": 26.797612740805533,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10573",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "j8zb09a6q",
+    "t_min": 53306.577302777776,
+    "dt_days": -0.008042511566600297,
+    "chord_distance_arcsec": 2.6275128783399375,
+    "blank_distance_arcsec": 21.305886116855085,
+    "clear": true
+   },
+   {
+    "obs_id": "j8zb09a9q",
+    "t_min": 53306.593390891205,
+    "dt_days": 0.008045601854973938,
+    "chord_distance_arcsec": 2.825804641783489,
+    "blank_distance_arcsec": 21.412304860294558,
+    "clear": true
+   },
+   {
+    "obs_id": "j8zb09abq",
+    "t_min": 53306.60143333334,
+    "dt_days": 0.016088043987110723,
+    "chord_distance_arcsec": 14.053284745302468,
+    "blank_distance_arcsec": 27.35091715021468,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10599",
+  "visit_size": 8,
+  "candidates": [
+   {
+    "obs_id": "j93y61e2q",
+    "t_min": 53226.609927627316,
+    "dt_days": -0.007073148146446329,
+    "chord_distance_arcsec": 1.6970339013429883,
+    "blank_distance_arcsec": 20.308523438580245,
+    "clear": true
+   },
+   {
+    "obs_id": "j93y61e0q",
+    "t_min": 53226.602857060185,
+    "dt_days": -0.014143715277896263,
+    "chord_distance_arcsec": 9.801110278799257,
+    "blank_distance_arcsec": 22.479384445635716,
+    "clear": true
+   },
+   {
+    "obs_id": "j93y61dyq",
+    "t_min": 53226.59578422453,
+    "dt_days": -0.02121655092923902,
+    "chord_distance_arcsec": 19.045234889334036,
+    "blank_distance_arcsec": 26.561801399165464,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10606",
+  "visit_size": 8,
+  "candidates": [
+   {
+    "obs_id": "j95y52qiq",
+    "t_min": 53964.767848379626,
+    "dt_days": -0.007939618051750585,
+    "chord_distance_arcsec": 0.7192590705934523,
+    "blank_distance_arcsec": 20.166416931479212,
+    "clear": false
+   },
+   {
+    "obs_id": "j95y52qmq",
+    "t_min": 53964.78372800926,
+    "dt_days": 0.007940011579194106,
+    "chord_distance_arcsec": 0.47678977265152767,
+    "blank_distance_arcsec": 20.12067368682607,
+    "clear": false
+   },
+   {
+    "obs_id": "j95y52qhq",
+    "t_min": 53964.759908368054,
+    "dt_days": -0.01587962963094469,
+    "chord_distance_arcsec": 3.600332518753111,
+    "blank_distance_arcsec": 21.091206111345752,
+    "clear": true
+   },
+   {
+    "obs_id": "j95y52qoq",
+    "t_min": 53964.82535983796,
+    "dt_days": 0.04968758102040738,
+    "chord_distance_arcsec": 5.830641119949193,
+    "blank_distance_arcsec": 19.479590550005263,
+    "clear": true
+   },
+   {
+    "obs_id": "j95y52qqq",
+    "t_min": 53964.833531331016,
+    "dt_days": 0.05785907407698687,
+    "chord_distance_arcsec": 3.5582374273706274,
+    "blank_distance_arcsec": 18.174509830699986,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10598",
+  "visit_size": 8,
+  "candidates": [
+   {
+    "obs_id": "j93y61e0q",
+    "t_min": 53226.602857060185,
+    "dt_days": 0.007072835651342757,
+    "chord_distance_arcsec": 2.4163625555183508,
+    "blank_distance_arcsec": 21.306931762786153,
+    "clear": true
+   },
+   {
+    "obs_id": "j93y61e2q",
+    "t_min": 53226.609927627316,
+    "dt_days": 0.014143402782792691,
+    "chord_distance_arcsec": 11.568104521728822,
+    "blank_distance_arcsec": 27.176165621820054,
+    "clear": true
+   },
+   {
+    "obs_id": "j93y61e4q",
+    "t_min": 53226.61700077546,
+    "dt_days": 0.02121655092923902,
+    "chord_distance_arcsec": 19.044836503306833,
+    "blank_distance_arcsec": 33.75868248606098,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10607",
+  "visit_size": 8,
+  "candidates": [
+   {
+    "obs_id": "j95y52qqq",
+    "t_min": 53964.833531331016,
+    "dt_days": -0.00817109953641193,
+    "chord_distance_arcsec": 0.7247601050608427,
+    "blank_distance_arcsec": 20.17598579266712,
+    "clear": false
+   },
+   {
+    "obs_id": "j95y52quq",
+    "t_min": 53964.84987392361,
+    "dt_days": 0.008171493049303535,
+    "chord_distance_arcsec": 0.5028649536497748,
+    "blank_distance_arcsec": 20.12986874140062,
+    "clear": false
+   },
+   {
+    "obs_id": "j95y52qoq",
+    "t_min": 53964.82535983796,
+    "dt_days": -0.016342592592991423,
+    "chord_distance_arcsec": 3.5999069678950515,
+    "blank_distance_arcsec": 21.12684164570657,
+    "clear": true
+   },
+   {
+    "obs_id": "j95y52qmq",
+    "t_min": 53964.78372800926,
+    "dt_days": -0.058090162034204695,
+    "chord_distance_arcsec": 3.3529919300556945,
+    "blank_distance_arcsec": 22.714214969829936,
+    "clear": true
+   },
+   {
+    "obs_id": "j95y52qkq",
+    "t_min": 53964.775787997685,
+    "dt_days": -0.0660301736133988,
+    "chord_distance_arcsec": 2.363005361296275,
+    "blank_distance_arcsec": 22.40505592702803,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10623",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "j9bh14hqq",
+    "t_min": 53871.96259166667,
+    "dt_days": 0.008055555561440997,
+    "chord_distance_arcsec": 1.0670228029790259,
+    "blank_distance_arcsec": 20.24151117084286,
+    "clear": true
+   },
+   {
+    "obs_id": "j9bh14hsq",
+    "t_min": 53871.970925,
+    "dt_days": 0.016388888892834075,
+    "chord_distance_arcsec": 5.423976888193934,
+    "blank_distance_arcsec": 21.73323899222575,
+    "clear": true
+   },
+   {
+    "obs_id": "j9bh14huq",
+    "t_min": 53871.978980555556,
+    "dt_days": 0.024444444446999114,
+    "chord_distance_arcsec": 8.960636977993454,
+    "blank_distance_arcsec": 24.948755214893318,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10628",
+  "visit_size": 2,
+  "candidates": [
+   {
+    "obs_id": "j9bk45avq",
+    "t_min": 53659.32999421296,
+    "dt_days": 0.00597222222131677,
+    "chord_distance_arcsec": 2.424939151720699,
+    "blank_distance_arcsec": 20.798419791402964,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10646",
+  "visit_size": 8,
+  "candidates": [
+   {
+    "obs_id": "j9c703y3q",
+    "t_min": 54044.84170350694,
+    "dt_days": -0.00837962963123573,
+    "chord_distance_arcsec": 1.0410807175390075,
+    "blank_distance_arcsec": 20.581857200340135,
+    "clear": true
+   },
+   {
+    "obs_id": "j9c703y7q",
+    "t_min": 54044.858462766206,
+    "dt_days": 0.00837962963123573,
+    "chord_distance_arcsec": 0.5147063905885761,
+    "blank_distance_arcsec": 20.322592754263198,
+    "clear": false
+   },
+   {
+    "obs_id": "j9c703y9q",
+    "t_min": 54044.86684239583,
+    "dt_days": 0.016759259255195502,
+    "chord_distance_arcsec": 0.32602136756946987,
+    "blank_distance_arcsec": 19.599521954704556,
+    "clear": false
+   }
+  ]
+ },
+ {
+  "id": "AH10641",
+  "visit_size": 5,
+  "candidates": [
+   {
+    "obs_id": "j9by03ecq",
+    "t_min": 53723.999717210645,
+    "dt_days": 0.006666666660748888,
+    "chord_distance_arcsec": 1.9995091982167803,
+    "blank_distance_arcsec": 20.2735212749753,
+    "clear": true
+   },
+   {
+    "obs_id": "j9by03e8q",
+    "t_min": 53723.986383877316,
+    "dt_days": -0.006666666668024845,
+    "chord_distance_arcsec": 1.9632591745365842,
+    "blank_distance_arcsec": 20.302534989421066,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10653",
+  "visit_size": 5,
+  "candidates": [
+   {
+    "obs_id": "j9cv12saq",
+    "t_min": 53657.60009829861,
+    "dt_days": 0.00671296296059154,
+    "chord_distance_arcsec": 1.4280348128049511,
+    "blank_distance_arcsec": 20.323770278623424,
+    "clear": true
+   },
+   {
+    "obs_id": "j9cv12scq",
+    "t_min": 53657.606811261576,
+    "dt_days": 0.013425925928459037,
+    "chord_distance_arcsec": 7.47838076619959,
+    "blank_distance_arcsec": 22.695531754308796,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10724",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "j9epa5kvq",
+    "t_min": 53929.18979221065,
+    "dt_days": -0.005740740736655425,
+    "chord_distance_arcsec": 1.300581699513736,
+    "blank_distance_arcsec": 20.010968162975757,
+    "clear": true
+   },
+   {
+    "obs_id": "j9epa5ktq",
+    "t_min": 53929.18400512732,
+    "dt_days": -0.011527824070071802,
+    "chord_distance_arcsec": 5.6551011124913,
+    "blank_distance_arcsec": 20.14213674473635,
+    "clear": true
+   },
+   {
+    "obs_id": "j9epa5ksq",
+    "t_min": 53929.17826443287,
+    "dt_days": -0.017268518517084885,
+    "chord_distance_arcsec": 9.910788104606548,
+    "blank_distance_arcsec": 20.183137782056455,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10729",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "j9epc6n4q",
+    "t_min": 53818.724165162035,
+    "dt_days": 0.005740740736655425,
+    "chord_distance_arcsec": 2.014311567616301,
+    "blank_distance_arcsec": 20.369990303456696,
+    "clear": true
+   },
+   {
+    "obs_id": "j9epc6n0q",
+    "t_min": 53818.71263738426,
+    "dt_days": -0.005787037036498077,
+    "chord_distance_arcsec": 2.1610176300704595,
+    "blank_distance_arcsec": 20.36791362928246,
+    "clear": true
+   },
+   {
+    "obs_id": "j9epc6mzq",
+    "t_min": 53818.70689664352,
+    "dt_days": -0.01152777778042946,
+    "chord_distance_arcsec": 8.727347340484297,
+    "blank_distance_arcsec": 22.016768383370117,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10683",
+  "visit_size": 8,
+  "candidates": [
+   {
+    "obs_id": "j9e731jhq",
+    "t_min": 53934.45297534722,
+    "dt_days": -0.007708136574365199,
+    "chord_distance_arcsec": 2.510565255124308,
+    "blank_distance_arcsec": 20.920606918079358,
+    "clear": true
+   },
+   {
+    "obs_id": "j9e731jfq",
+    "t_min": 53934.38636643519,
+    "dt_days": -0.07431704860937316,
+    "chord_distance_arcsec": 99.29056871198786,
+    "blank_distance_arcsec": 101.31110420091804,
+    "clear": true
+   },
+   {
+    "obs_id": "j9e731jeq",
+    "t_min": 53934.343565358795,
+    "dt_days": -0.11711812500288943,
+    "chord_distance_arcsec": 166.52963128797606,
+    "blank_distance_arcsec": 167.1909881440994,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10769",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "j9fz14vbq",
+    "t_min": 53966.75652873843,
+    "dt_days": 0.06620370371092577,
+    "chord_distance_arcsec": 12.735346757085734,
+    "blank_distance_arcsec": 10.492787836333033,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10786",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "j9on75nqq",
+    "t_min": 53993.20161038195,
+    "dt_days": -0.06362862268724712,
+    "chord_distance_arcsec": 31.45529790904814,
+    "blank_distance_arcsec": 47.01899709029114,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10845",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "jbew0vn2q",
+    "t_min": 55511.46807241898,
+    "dt_days": -0.005931863430305384,
+    "chord_distance_arcsec": 1.5856936538693334,
+    "blank_distance_arcsec": 20.378096841461133,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10801",
+  "visit_size": 3,
+  "candidates": [
+   {
+    "obs_id": "j9pj01icq",
+    "t_min": 54040.44213163194,
+    "dt_days": -0.01048630786681315,
+    "chord_distance_arcsec": 1.693795278458644,
+    "blank_distance_arcsec": 20.731567975886975,
+    "clear": true
+   },
+   {
+    "obs_id": "j9pj01ibq",
+    "t_min": 54040.431645717596,
+    "dt_days": -0.020972222213458735,
+    "chord_distance_arcsec": 12.425941743628266,
+    "blank_distance_arcsec": 25.298999178929332,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10806",
+  "visit_size": 6,
+  "candidates": [
+   {
+    "obs_id": "j9qt40alq",
+    "t_min": 54065.234852118054,
+    "dt_days": 0.04864590278157266,
+    "chord_distance_arcsec": 32.50180426424132,
+    "blank_distance_arcsec": 40.769258420905174,
+    "clear": true
+   },
+   {
+    "obs_id": "j9qt40aoq",
+    "t_min": 54065.25094027778,
+    "dt_days": 0.06473406250734115,
+    "chord_distance_arcsec": 42.847328675142286,
+    "blank_distance_arcsec": 51.459330825941585,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10890",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "jbfmb1slq",
+    "t_min": 55671.77365552083,
+    "dt_days": -0.006539236113894731,
+    "chord_distance_arcsec": 2.9310515661704115,
+    "blank_distance_arcsec": 20.9907781767789,
+    "clear": true
+   },
+   {
+    "obs_id": "jbfmb1srq",
+    "t_min": 55671.78673402778,
+    "dt_days": 0.006539270834764466,
+    "chord_distance_arcsec": 2.947061484112494,
+    "blank_distance_arcsec": 21.015704783203322,
+    "clear": true
+   },
+   {
+    "obs_id": "jbfmb1sjq",
+    "t_min": 55671.76922253472,
+    "dt_days": -0.012025462965539191,
+    "chord_distance_arcsec": 12.504298865532737,
+    "blank_distance_arcsec": 25.120825997118338,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10909",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "jbjca9psq",
+    "t_min": 55615.65499679398,
+    "dt_days": -0.010161851852899417,
+    "chord_distance_arcsec": 1.508756447868791,
+    "blank_distance_arcsec": 20.638239216377354,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10902",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "jbit31xrq",
+    "t_min": 55468.788905092595,
+    "dt_days": -0.06626736111502396,
+    "chord_distance_arcsec": 37.3939788805453,
+    "blank_distance_arcsec": 43.7306789162686,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10990",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "jbpb66qoq",
+    "t_min": 55944.66370787037,
+    "dt_days": -0.016238425923802424,
+    "chord_distance_arcsec": 0.9275913584981275,
+    "blank_distance_arcsec": 21.1047817802761,
+    "clear": false
+   },
+   {
+    "obs_id": "jbpb66qtq",
+    "t_min": 55944.72800196759,
+    "dt_days": 0.048750115740404,
+    "chord_distance_arcsec": 4.237405574077232,
+    "blank_distance_arcsec": 24.01130329937276,
+    "clear": true
+   },
+   {
+    "obs_id": "jbpb66qxq",
+    "t_min": 55944.74591863426,
+    "dt_days": 0.06608807870361488,
+    "chord_distance_arcsec": 6.754291052880511,
+    "blank_distance_arcsec": 24.101847094809884,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11030",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "jbt7a0viq",
+    "t_min": 55909.958093368055,
+    "dt_days": 0.008159837962011807,
+    "chord_distance_arcsec": 1.4552846257830252,
+    "blank_distance_arcsec": 20.15847843401891,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10900",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "jbit31xtq",
+    "t_min": 55468.8388125,
+    "dt_days": 0.06611111111124046,
+    "chord_distance_arcsec": 33.673995493585124,
+    "blank_distance_arcsec": 48.42140165976814,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10937",
+  "visit_size": 9,
+  "candidates": [
+   {
+    "obs_id": "jblz02hzq",
+    "t_min": 55590.70468306713,
+    "dt_days": -0.04370370370452292,
+    "chord_distance_arcsec": 18.738185447534505,
+    "blank_distance_arcsec": 33.242283601999766,
+    "clear": true
+   },
+   {
+    "obs_id": "jblz02hvq",
+    "t_min": 55590.69285454861,
+    "dt_days": -0.05553222222806653,
+    "chord_distance_arcsec": 27.63342277286451,
+    "blank_distance_arcsec": 37.1309232380402,
+    "clear": true
+   },
+   {
+    "obs_id": "jblz02hrq",
+    "t_min": 55590.681777858794,
+    "dt_days": -0.06698506944667315,
+    "chord_distance_arcsec": 41.18953071281946,
+    "blank_distance_arcsec": 47.75400090837318,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11031",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "jbt7a5fyq",
+    "t_min": 55956.90870787037,
+    "dt_days": 0.007222303240268957,
+    "chord_distance_arcsec": 1.6398300356915358,
+    "blank_distance_arcsec": 20.297968915882066,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11027",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "jbt2a8f7q",
+    "t_min": 56099.685204016205,
+    "dt_days": 0.007980173606483731,
+    "chord_distance_arcsec": 2.240696900752467,
+    "blank_distance_arcsec": 20.755568849771223,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11033",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "jbt9b0lbq",
+    "t_min": 55824.76921412037,
+    "dt_days": 0.0084200578785385,
+    "chord_distance_arcsec": 1.6098740478144944,
+    "blank_distance_arcsec": 19.605482613445144,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11056",
+  "visit_size": 6,
+  "candidates": [
+   {
+    "obs_id": "jbyj17s3q",
+    "t_min": 56379.61619409722,
+    "dt_days": 0.014849618062726222,
+    "chord_distance_arcsec": 1.845780718671932,
+    "blank_distance_arcsec": 21.9781956986111,
+    "clear": true
+   },
+   {
+    "obs_id": "jbyj17rzq",
+    "t_min": 56379.55269741898,
+    "dt_days": -0.0492026157444343,
+    "chord_distance_arcsec": 16.275754642349764,
+    "blank_distance_arcsec": 27.06509676507375,
+    "clear": true
+   },
+   {
+    "obs_id": "jbyj17ryq",
+    "t_min": 56379.53896003472,
+    "dt_days": -0.06294000000343658,
+    "chord_distance_arcsec": 28.319062131042354,
+    "blank_distance_arcsec": 35.99836760681945,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11057",
+  "visit_size": 6,
+  "candidates": [
+   {
+    "obs_id": "jbyj17s7q",
+    "t_min": 56379.68266373843,
+    "dt_days": 0.014849270839476958,
+    "chord_distance_arcsec": 1.8443957318751116,
+    "blank_distance_arcsec": 21.97784512042266,
+    "clear": true
+   },
+   {
+    "obs_id": "jbyj17s3q",
+    "t_min": 56379.61619409722,
+    "dt_days": -0.051620370359160006,
+    "chord_distance_arcsec": 17.583122156907436,
+    "blank_distance_arcsec": 27.846973711203916,
+    "clear": true
+   },
+   {
+    "obs_id": "jbyj17s1q",
+    "t_min": 56379.60134447917,
+    "dt_days": -0.06646998842188623,
+    "chord_distance_arcsec": 31.25335700036625,
+    "blank_distance_arcsec": 38.65507626188329,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11064",
+  "visit_size": 6,
+  "candidates": [
+   {
+    "obs_id": "jbyj18vxq",
+    "t_min": 56380.26608966435,
+    "dt_days": -0.014849652769044042,
+    "chord_distance_arcsec": 2.629049036980437,
+    "blank_distance_arcsec": 22.382455967763498,
+    "clear": true
+   },
+   {
+    "obs_id": "jbyj18vvq",
+    "t_min": 56380.214469293984,
+    "dt_days": -0.06647002314275596,
+    "chord_distance_arcsec": 42.731102540464036,
+    "blank_distance_arcsec": 56.271777889754844,
+    "clear": true
+   },
+   {
+    "obs_id": "jbyj18vtq",
+    "t_min": 56380.19962005787,
+    "dt_days": -0.08131925924681127,
+    "chord_distance_arcsec": 62.37342875536245,
+    "blank_distance_arcsec": 74.67620227551217,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11075",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "jbyq01wzq",
+    "t_min": 56470.60487638889,
+    "dt_days": 0.06322896991332527,
+    "chord_distance_arcsec": 11.943816136530616,
+    "blank_distance_arcsec": 17.30953770225115,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11066",
+  "visit_size": 6,
+  "candidates": [
+   {
+    "obs_id": "jbyj19w3q",
+    "t_min": 56380.34863596065,
+    "dt_days": 0.013740821756073274,
+    "chord_distance_arcsec": 2.6311649764293956,
+    "blank_distance_arcsec": 23.252448285399506,
+    "clear": true
+   },
+   {
+    "obs_id": "jbyj19w5q",
+    "t_min": 56380.39904116898,
+    "dt_days": 0.06470158564479789,
+    "chord_distance_arcsec": 42.14219782955453,
+    "blank_distance_arcsec": 59.11537380246138,
+    "clear": true
+   },
+   {
+    "obs_id": "jbyj19w7q",
+    "t_min": 56380.41389077546,
+    "dt_days": 0.07955119212419959,
+    "chord_distance_arcsec": 60.52478634225039,
+    "blank_distance_arcsec": 75.5514651792175,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11079",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "jbyq01x3q",
+    "t_min": 56470.61826747685,
+    "dt_days": 0.06403935184789589,
+    "chord_distance_arcsec": 15.852649186433297,
+    "blank_distance_arcsec": 31.1759643766807,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11080",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "jbyq01x3q",
+    "t_min": 56470.61826747685,
+    "dt_days": 0.06403935184789589,
+    "chord_distance_arcsec": 6.231896707452626,
+    "blank_distance_arcsec": 25.791955792957072,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11091",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "jbz214eyq",
+    "t_min": 56254.99097164352,
+    "dt_days": 0.015497766209591646,
+    "chord_distance_arcsec": 11.67425693141478,
+    "blank_distance_arcsec": 24.47083350149036,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11087",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "jbyq02xkq",
+    "t_min": 56470.75120748843,
+    "dt_days": 0.06280081018485362,
+    "chord_distance_arcsec": 15.350605603122263,
+    "blank_distance_arcsec": 25.396352862882477,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11092",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "jbz214euq",
+    "t_min": 56254.97547387731,
+    "dt_days": -0.015497766209591646,
+    "chord_distance_arcsec": 11.674274156571963,
+    "blank_distance_arcsec": 25.46370208880516,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11085",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "jbyq02xdq",
+    "t_min": 56470.688927511575,
+    "dt_days": -0.06280081018485362,
+    "chord_distance_arcsec": 15.350699978946436,
+    "blank_distance_arcsec": 32.494527454897984,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11097",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "jbzra4eyq",
+    "t_min": 56430.44872982639,
+    "dt_days": -0.006064884255465586,
+    "chord_distance_arcsec": 1.512650231430488,
+    "blank_distance_arcsec": 20.141100663675708,
+    "clear": true
+   },
+   {
+    "obs_id": "jbzra4f4q",
+    "t_min": 56430.46085945602,
+    "dt_days": 0.00653928241081303,
+    "chord_distance_arcsec": 1.7504653170655853,
+    "blank_distance_arcsec": 20.189110711745183,
+    "clear": true
+   },
+   {
+    "obs_id": "jbzra4f7q",
+    "t_min": 56430.46739907408,
+    "dt_days": 0.01307890046882676,
+    "chord_distance_arcsec": 8.015396835693132,
+    "blank_distance_arcsec": 21.262255996097807,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11105",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "jc0r10q4q",
+    "t_min": 56233.521109988425,
+    "dt_days": -0.008194444446417037,
+    "chord_distance_arcsec": 0.5427115806231395,
+    "blank_distance_arcsec": 20.23386922556389,
+    "clear": false
+   },
+   {
+    "obs_id": "jc0r10q8q",
+    "t_min": 56233.53749887732,
+    "dt_days": 0.008194444446417037,
+    "chord_distance_arcsec": 0.5234327815911429,
+    "blank_distance_arcsec": 20.140083198813848,
+    "clear": false
+   },
+   {
+    "obs_id": "jc0r10qaq",
+    "t_min": 56233.54569332176,
+    "dt_days": 0.016388888885558117,
+    "chord_distance_arcsec": 2.1755585169035703,
+    "blank_distance_arcsec": 19.447350449853165,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11127",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "jc9z03w2q",
+    "t_min": 56771.61817364583,
+    "dt_days": -0.07960062500205822,
+    "chord_distance_arcsec": 25.706396174552083,
+    "blank_distance_arcsec": 44.7303788728403,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11111",
+  "visit_size": 12,
+  "candidates": [
+   {
+    "obs_id": "jc6i02m5q",
+    "t_min": 56558.729820451386,
+    "dt_days": 0.007528865731728729,
+    "chord_distance_arcsec": 2.9185074238519437,
+    "blank_distance_arcsec": 20.651554334756597,
+    "clear": true
+   },
+   {
+    "obs_id": "jc6i02m9q",
+    "t_min": 56558.73751709491,
+    "dt_days": 0.015225509254378267,
+    "chord_distance_arcsec": 12.233301898683136,
+    "blank_distance_arcsec": 24.751378703695224,
+    "clear": true
+   },
+   {
+    "obs_id": "jc6i02mcq",
+    "t_min": 56558.745213773145,
+    "dt_days": 0.022985844894719776,
+    "chord_distance_arcsec": 21.34610967605035,
+    "blank_distance_arcsec": 30.873430876599073,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11099",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "jbzrb2chq",
+    "t_min": 56425.288070173614,
+    "dt_days": 0.008315775463415775,
+    "chord_distance_arcsec": 1.6985903149154105,
+    "blank_distance_arcsec": 19.98199065179365,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11188",
+  "visit_size": 24,
+  "candidates": [
+   {
+    "obs_id": "jcnw08w1q",
+    "t_min": 57009.640703240744,
+    "dt_days": 0.007650729166925885,
+    "chord_distance_arcsec": 1.3211724816823351,
+    "blank_distance_arcsec": 20.502232726516166,
+    "clear": true
+   },
+   {
+    "obs_id": "jcnw08w5q",
+    "t_min": 57009.64881658565,
+    "dt_days": 0.015764074072649237,
+    "chord_distance_arcsec": 5.489339172393039,
+    "blank_distance_arcsec": 21.79471899136936,
+    "clear": true
+   },
+   {
+    "obs_id": "jcnw08w9q",
+    "t_min": 57009.65646697917,
+    "dt_days": 0.02341446759237442,
+    "chord_distance_arcsec": 8.783140952611966,
+    "blank_distance_arcsec": 22.012389246823393,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11222",
+  "visit_size": 5,
+  "candidates": [
+   {
+    "obs_id": "jcrg03emq",
+    "t_min": 57013.3538150463,
+    "dt_days": 0.006552858802024275,
+    "chord_distance_arcsec": 0.7936589889111241,
+    "blank_distance_arcsec": 19.828574152405608,
+    "clear": false
+   },
+   {
+    "obs_id": "jcrg03eoq",
+    "t_min": 57013.36036605324,
+    "dt_days": 0.013103865741868503,
+    "chord_distance_arcsec": 3.2170758501020873,
+    "blank_distance_arcsec": 19.60773622150618,
+    "clear": true
+   },
+   {
+    "obs_id": "jcrg03eqq",
+    "t_min": 57013.36697623842,
+    "dt_days": 0.0197140509262681,
+    "chord_distance_arcsec": 5.772562705155447,
+    "blank_distance_arcsec": 19.62360290507645,
+    "clear": true
+   },
+   {
+    "obs_id": "jcrg03esq",
+    "t_min": 57013.37352734954,
+    "dt_days": 0.02626516204327345,
+    "chord_distance_arcsec": 9.258991489247629,
+    "blank_distance_arcsec": 20.437569723993644,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11213",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "jcor29fgq",
+    "t_min": 57088.735889895834,
+    "dt_days": -0.044166666666569654,
+    "chord_distance_arcsec": 25.88508573617666,
+    "blank_distance_arcsec": 43.70937145314751,
+    "clear": true
+   },
+   {
+    "obs_id": "jcor29fcq",
+    "t_min": 57088.727614351854,
+    "dt_days": -0.05244221064640442,
+    "chord_distance_arcsec": 34.283804715596744,
+    "blank_distance_arcsec": 50.877045506509916,
+    "clear": true
+   },
+   {
+    "obs_id": "jcor29f9q",
+    "t_min": 57088.72028804398,
+    "dt_days": -0.06024305555911269,
+    "chord_distance_arcsec": 43.37148300417638,
+    "blank_distance_arcsec": 58.2768313797291,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11145",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "jcdu40f6q",
+    "t_min": 57137.584710613424,
+    "dt_days": -0.015324143525504041,
+    "chord_distance_arcsec": 1.5648748086357631,
+    "blank_distance_arcsec": 21.316826917993918,
+    "clear": true
+   },
+   {
+    "obs_id": "jcdu40fcq",
+    "t_min": 57137.6475346875,
+    "dt_days": 0.048553171298408415,
+    "chord_distance_arcsec": 5.5729758210626805,
+    "blank_distance_arcsec": 22.172533885121542,
+    "clear": true
+   },
+   {
+    "obs_id": "jcdu40ffq",
+    "t_min": 57137.66449059028,
+    "dt_days": 0.06493037036852911,
+    "chord_distance_arcsec": 18.051861432662136,
+    "blank_distance_arcsec": 29.249395009826,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11132",
+  "visit_size": 8,
+  "candidates": [
+   {
+    "obs_id": "jcda08y7q",
+    "t_min": 56758.08455104167,
+    "dt_days": 0.016412187505920883,
+    "chord_distance_arcsec": 1.3489486235307395,
+    "blank_distance_arcsec": 22.074410228356665,
+    "clear": true
+   },
+   {
+    "obs_id": "jcda08x7q",
+    "t_min": 56758.02153032408,
+    "dt_days": -0.046608530086814426,
+    "chord_distance_arcsec": 36.05488119983352,
+    "blank_distance_arcsec": 51.9072392715072,
+    "clear": true
+   },
+   {
+    "obs_id": "jcda08x6q",
+    "t_min": 56758.00511809028,
+    "dt_days": -0.06302076388237765,
+    "chord_distance_arcsec": 52.42407338195654,
+    "blank_distance_arcsec": 65.51063533107401,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11238",
+  "visit_size": 2,
+  "candidates": [
+   {
+    "obs_id": "jczf0lmlq",
+    "t_min": 57631.25001265046,
+    "dt_days": 0.007384409720543772,
+    "chord_distance_arcsec": 1.6533291966852373,
+    "blank_distance_arcsec": 20.606411725414123,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11253",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "jd5h10h8q",
+    "t_min": 57851.819697719904,
+    "dt_days": 0.007812615738657769,
+    "chord_distance_arcsec": 1.3830469130014706,
+    "blank_distance_arcsec": 20.23875387478233,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11255",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "jd5h12j7q",
+    "t_min": 57903.61923564815,
+    "dt_days": -0.050115543985157274,
+    "chord_distance_arcsec": 36.05671333042853,
+    "blank_distance_arcsec": 50.29560911458302,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11260",
+  "visit_size": 8,
+  "candidates": [
+   {
+    "obs_id": "jd5k12tlq",
+    "t_min": 58060.39081435185,
+    "dt_days": 0.06621519675536547,
+    "chord_distance_arcsec": 27.38687176712382,
+    "blank_distance_arcsec": 29.272144536034165,
+    "clear": true
+   },
+   {
+    "obs_id": "jd5k12tdq",
+    "t_min": 58060.25838359954,
+    "dt_days": -0.06644124999729684,
+    "chord_distance_arcsec": 27.71661943572517,
+    "blank_distance_arcsec": 40.70285160153317,
+    "clear": true
+   },
+   {
+    "obs_id": "jd5k12taq",
+    "t_min": 58060.1939625,
+    "dt_days": -0.13086234953516396,
+    "chord_distance_arcsec": 57.48922227186915,
+    "blank_distance_arcsec": 68.4728869828029,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11285",
+  "visit_size": 2,
+  "candidates": [
+   {
+    "obs_id": "jdba8aw2q",
+    "t_min": 58143.75228700232,
+    "dt_days": -0.008529976847057696,
+    "chord_distance_arcsec": 3.2620735323257914,
+    "blank_distance_arcsec": 20.643445801626175,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11223",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "jcsz60vnq",
+    "t_min": 57605.134468020835,
+    "dt_days": 0.016955949082330335,
+    "chord_distance_arcsec": 1.0825601911220122,
+    "blank_distance_arcsec": 20.403795565050956,
+    "clear": true
+   },
+   {
+    "obs_id": "jcsz60vgq",
+    "t_min": 57605.0695028125,
+    "dt_days": -0.048587962963210884,
+    "chord_distance_arcsec": 46.84629159710834,
+    "blank_distance_arcsec": 61.69571462470011,
+    "clear": true
+   },
+   {
+    "obs_id": "jcsz60vdq",
+    "t_min": 57605.05349579861,
+    "dt_days": -0.06449081018945435,
+    "chord_distance_arcsec": 58.30902644182375,
+    "blank_distance_arcsec": 73.17931458579456,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11336",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "jdm96do3q",
+    "t_min": 58321.1007866088,
+    "dt_days": -0.024298541669850238,
+    "chord_distance_arcsec": 23.308071332181438,
+    "blank_distance_arcsec": 31.998916901769405,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11328",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "jdir05g7q",
+    "t_min": 58664.323007604165,
+    "dt_days": 0.01615740740817273,
+    "chord_distance_arcsec": 0.7130360574364895,
+    "blank_distance_arcsec": 19.968958189690373,
+    "clear": false
+   }
+  ]
+ },
+ {
+  "id": "AH11329",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "jdkc03kqq",
+    "t_min": 58114.00859375,
+    "dt_days": -0.00802071759244427,
+    "chord_distance_arcsec": 2.106654874329058,
+    "blank_distance_arcsec": 20.94112373886691,
+    "clear": true
+   },
+   {
+    "obs_id": "jdkc03kvq",
+    "t_min": 58114.02463521991,
+    "dt_days": 0.008020752320589963,
+    "chord_distance_arcsec": 2.071233152283286,
+    "blank_distance_arcsec": 20.993790232675714,
+    "clear": true
+   },
+   {
+    "obs_id": "jdkc03kmq",
+    "t_min": 58114.000572997684,
+    "dt_days": -0.016041469905758277,
+    "chord_distance_arcsec": 11.988701901437231,
+    "blank_distance_arcsec": 25.84972123263878,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11279",
+  "visit_size": 5,
+  "candidates": [
+   {
+    "obs_id": "jdan52dfq",
+    "t_min": 58186.83412832176,
+    "dt_days": -0.01505208334128838,
+    "chord_distance_arcsec": 2.054740138682948,
+    "blank_distance_arcsec": 22.43394116107748,
+    "clear": true
+   },
+   {
+    "obs_id": "jdan52ddq",
+    "t_min": 58186.83196423611,
+    "dt_days": -0.02355297454050742,
+    "chord_distance_arcsec": 16.440783397660525,
+    "blank_distance_arcsec": 32.36164135244001,
+    "clear": true
+   },
+   {
+    "obs_id": "jdan52d8q",
+    "t_min": 58186.78301721065,
+    "dt_days": -0.06619212963414611,
+    "chord_distance_arcsec": 30.717832278137948,
+    "blank_distance_arcsec": 42.303264176662175,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11387",
+  "visit_size": 2,
+  "candidates": [
+   {
+    "obs_id": "jdrz43dbq",
+    "t_min": 58521.40367461806,
+    "dt_days": 0.006388888898072764,
+    "chord_distance_arcsec": 1.0297559484889167,
+    "blank_distance_arcsec": 20.11757110228374,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11379",
+  "visit_size": 3,
+  "candidates": [
+   {
+    "obs_id": "jdre01meq",
+    "t_min": 58232.20002060185,
+    "dt_days": -0.010659525469236542,
+    "chord_distance_arcsec": 1.4790805145468358,
+    "blank_distance_arcsec": 20.755087209063518,
+    "clear": true
+   },
+   {
+    "obs_id": "jdre01mkq",
+    "t_min": 58232.22203429398,
+    "dt_days": 0.011296296295768116,
+    "chord_distance_arcsec": 1.9165850075240995,
+    "blank_distance_arcsec": 20.920896614613333,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11399",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "jdw202inq",
+    "t_min": 58670.830877974535,
+    "dt_days": -0.007985914351593237,
+    "chord_distance_arcsec": 1.8842454987084392,
+    "blank_distance_arcsec": 20.77211685492972,
+    "clear": true
+   },
+   {
+    "obs_id": "jdw202iqq",
+    "t_min": 58670.84685019676,
+    "dt_days": 0.0079863078717608,
+    "chord_distance_arcsec": 1.7130311943736931,
+    "blank_distance_arcsec": 20.734216813186592,
+    "clear": true
+   },
+   {
+    "obs_id": "jdw202iuq",
+    "t_min": 58670.85483611111,
+    "dt_days": 0.015972222223354038,
+    "chord_distance_arcsec": 9.51605586312265,
+    "blank_distance_arcsec": 24.75806633448435,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11416",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "j9epv2yaq",
+    "t_min": 53890.88445578704,
+    "dt_days": 0.005740706023061648,
+    "chord_distance_arcsec": 1.8419756936566205,
+    "blank_distance_arcsec": 20.540348940911517,
+    "clear": true
+   },
+   {
+    "obs_id": "j9epv2ycq",
+    "t_min": 53890.8902428588,
+    "dt_days": 0.01152777778042946,
+    "chord_distance_arcsec": 7.323153097369521,
+    "blank_distance_arcsec": 22.85328697147809,
+    "clear": true
+   },
+   {
+    "obs_id": "j9epv2yeq",
+    "t_min": 53890.895983599534,
+    "dt_days": 0.017268518517084885,
+    "chord_distance_arcsec": 12.287802043810744,
+    "blank_distance_arcsec": 25.895211270883433,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11452",
+  "visit_size": 9,
+  "candidates": [
+   {
+    "obs_id": "jcxv19duq",
+    "t_min": 57297.41896246528,
+    "dt_days": -0.007766203707433306,
+    "chord_distance_arcsec": 1.825520066535882,
+    "blank_distance_arcsec": 20.335451877549605,
+    "clear": true
+   },
+   {
+    "obs_id": "jcxv19drq",
+    "t_min": 57297.377041354164,
+    "dt_days": -0.05094310185813811,
+    "chord_distance_arcsec": 30.32607053040704,
+    "blank_distance_arcsec": 27.453917374192745,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11434",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "j9fz16xgq",
+    "t_min": 53967.43964244213,
+    "dt_days": 0.06634287036285968,
+    "chord_distance_arcsec": 14.273908577608728,
+    "blank_distance_arcsec": 34.6102946928132,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11439",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "j9fz17xkq",
+    "t_min": 53967.506772071756,
+    "dt_days": -0.06634251157811377,
+    "chord_distance_arcsec": 12.203846704693735,
+    "blank_distance_arcsec": 31.32309339354812,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11478",
+  "visit_size": 5,
+  "candidates": [
+   {
+    "obs_id": "j9cvf2liq",
+    "t_min": 54103.289691238424,
+    "dt_days": -0.006018518521159422,
+    "chord_distance_arcsec": 2.119540643414734,
+    "blank_distance_arcsec": 20.366898829535945,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11481",
+  "visit_size": 5,
+  "candidates": [
+   {
+    "obs_id": "j9cv09sxq",
+    "t_min": 53605.82118556713,
+    "dt_days": -0.00671296296059154,
+    "chord_distance_arcsec": 1.2914986738870613,
+    "blank_distance_arcsec": 19.57837711703499,
+    "clear": true
+   },
+   {
+    "obs_id": "j9cv09t0q",
+    "t_min": 53605.834611493054,
+    "dt_days": 0.00671296296059154,
+    "chord_distance_arcsec": 1.280056204282593,
+    "blank_distance_arcsec": 19.957659207382342,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11454",
+  "visit_size": 6,
+  "candidates": [
+   {
+    "obs_id": "jc2p03suq",
+    "t_min": 56630.348548842594,
+    "dt_days": -0.009930752305081114,
+    "chord_distance_arcsec": 2.1564636891710767,
+    "blank_distance_arcsec": 20.839886828371725,
+    "clear": true
+   },
+   {
+    "obs_id": "jc2p03sqq",
+    "t_min": 56630.29235697917,
+    "dt_days": -0.06612261573900469,
+    "chord_distance_arcsec": 33.727075750305126,
+    "blank_distance_arcsec": 47.83847525329712,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11813",
+  "visit_size": 4,
+  "candidates": []
+ },
+ {
+  "id": "AH11868",
+  "visit_size": 5,
+  "candidates": [
+   {
+    "obs_id": "j9by11o2q",
+    "t_min": 53818.994304050924,
+    "dt_days": 0.006319247680949047,
+    "chord_distance_arcsec": 1.433965876761565,
+    "blank_distance_arcsec": 20.32907232599369,
+    "clear": true
+   },
+   {
+    "obs_id": "j9by11nyq",
+    "t_min": 53818.93195478009,
+    "dt_days": -0.05603002314455807,
+    "chord_distance_arcsec": 30.436166691872828,
+    "blank_distance_arcsec": 43.66248639686882,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11345",
+  "visit_size": 10,
+  "candidates": [
+   {
+    "obs_id": "jdnb06goq",
+    "t_min": 58187.75888336806,
+    "dt_days": -0.017246111106942408,
+    "chord_distance_arcsec": 1.8133145024111288,
+    "blank_distance_arcsec": 23.33931082886655,
+    "clear": true
+   },
+   {
+    "obs_id": "jdnb06glq",
+    "t_min": 58187.709903854164,
+    "dt_days": -0.06622562500706408,
+    "chord_distance_arcsec": 29.152760557003816,
+    "blank_distance_arcsec": 44.72415449652104,
+    "clear": true
+   },
+   {
+    "obs_id": "jdnb06gjq",
+    "t_min": 58187.69265868056,
+    "dt_days": -0.0834707986068679,
+    "chord_distance_arcsec": 46.00405487215311,
+    "blank_distance_arcsec": 59.739012562762696,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11871",
+  "visit_size": 8,
+  "candidates": [
+   {
+    "obs_id": "j9c704coq",
+    "t_min": 53681.610654247685,
+    "dt_days": -0.008055555561440997,
+    "chord_distance_arcsec": 1.2182769110929748,
+    "blank_distance_arcsec": 20.458855335491723,
+    "clear": true
+   },
+   {
+    "obs_id": "j9c704crq",
+    "t_min": 53681.66273758102,
+    "dt_days": 0.04402777778159361,
+    "chord_distance_arcsec": 40.50806504756666,
+    "blank_distance_arcsec": 47.73905025777096,
+    "clear": true
+   },
+   {
+    "obs_id": "j9c704ctq",
+    "t_min": 53681.670793136575,
+    "dt_days": 0.052083333328482695,
+    "chord_distance_arcsec": 47.202252604174305,
+    "blank_distance_arcsec": 53.29551092520404,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11872",
+  "visit_size": 8,
+  "candidates": [
+   {
+    "obs_id": "j9c704crq",
+    "t_min": 53681.66273758102,
+    "dt_days": -0.00805555555416504,
+    "chord_distance_arcsec": 1.4082349625881871,
+    "blank_distance_arcsec": 20.337229315835884,
+    "clear": true
+   },
+   {
+    "obs_id": "j9c704cpq",
+    "t_min": 53681.61870980324,
+    "dt_days": -0.05208333333575865,
+    "chord_distance_arcsec": 47.202545664882834,
+    "blank_distance_arcsec": 49.06657929701988,
+    "clear": true
+   },
+   {
+    "obs_id": "j9c704coq",
+    "t_min": 53681.610654247685,
+    "dt_days": -0.06013888889719965,
+    "chord_distance_arcsec": 53.021032837922874,
+    "blank_distance_arcsec": 54.44574924422154,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11945",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "j9op11kaq",
+    "t_min": 54082.42017670139,
+    "dt_days": 0.007905208331067115,
+    "chord_distance_arcsec": 1.206955575089702,
+    "blank_distance_arcsec": 19.716539499049997,
+    "clear": true
+   },
+   {
+    "obs_id": "j9op11k6q",
+    "t_min": 54082.35925072917,
+    "dt_days": -0.0530207638948923,
+    "chord_distance_arcsec": 12.945354874937694,
+    "blank_distance_arcsec": 22.36034559929028,
+    "clear": true
+   },
+   {
+    "obs_id": "j9op11k5q",
+    "t_min": 54082.35134556713,
+    "dt_days": -0.06092592593631707,
+    "chord_distance_arcsec": 17.83205764593407,
+    "blank_distance_arcsec": 27.501551208013023,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11929",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "j9fz14v9q",
+    "t_min": 53966.70753579861,
+    "dt_days": -0.06633098379825242,
+    "chord_distance_arcsec": 14.198572080072312,
+    "blank_distance_arcsec": 34.47523376565845,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11908",
+  "visit_size": 3,
+  "candidates": [
+   {
+    "obs_id": "j9en27c4q",
+    "t_min": 53751.49977728009,
+    "dt_days": 0.0074074074072996154,
+    "chord_distance_arcsec": 2.161553382788723,
+    "blank_distance_arcsec": 20.70182763669222,
+    "clear": true
+   },
+   {
+    "obs_id": "j9en27c1q",
+    "t_min": 53751.429395405095,
+    "dt_days": -0.06297446758981096,
+    "chord_distance_arcsec": 75.64178502912038,
+    "blank_distance_arcsec": 77.8232495495397,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11930",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "j9fz18xsq",
+    "t_min": 53967.63997800926,
+    "dt_days": -0.06634251157083781,
+    "chord_distance_arcsec": 12.302114602446466,
+    "blank_distance_arcsec": 31.419116144812936,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH12045",
+  "visit_size": 3,
+  "candidates": [
+   {
+    "obs_id": "jbkz05a5q",
+    "t_min": 55739.044512962966,
+    "dt_days": 0.006504432873043697,
+    "chord_distance_arcsec": 1.5212089136771807,
+    "blank_distance_arcsec": 20.33466753933757,
+    "clear": true
+   },
+   {
+    "obs_id": "jbkz05a1q",
+    "t_min": 55739.03150370371,
+    "dt_days": -0.006504826385935303,
+    "chord_distance_arcsec": 1.2859153008062418,
+    "blank_distance_arcsec": 20.252892873263985,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH12146",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "jbyn04b7q",
+    "t_min": 56471.452017476855,
+    "dt_days": -0.06474556712782942,
+    "chord_distance_arcsec": 72.20684617807198,
+    "blank_distance_arcsec": 73.06730745998917,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH12178",
+  "visit_size": 17,
+  "candidates": [
+   {
+    "obs_id": "jcag53ncq",
+    "t_min": 56788.35524626158,
+    "dt_days": -0.007673680556763429,
+    "chord_distance_arcsec": 1.5793964615293463,
+    "blank_distance_arcsec": 20.368440359849103,
+    "clear": true
+   },
+   {
+    "obs_id": "jcag53naq",
+    "t_min": 56788.345246261575,
+    "dt_days": -0.016579930554144084,
+    "chord_distance_arcsec": 7.688636948877561,
+    "blank_distance_arcsec": 21.81522721316309,
+    "clear": true
+   },
+   {
+    "obs_id": "jcag53n8q",
+    "t_min": 56788.335385150465,
+    "dt_days": -0.026441041663929354,
+    "chord_distance_arcsec": 15.406133184428622,
+    "blank_distance_arcsec": 24.69610246085977,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH12203",
+  "visit_size": 9,
+  "candidates": [
+   {
+    "obs_id": "jcm704ykq",
+    "t_min": 57346.842181597225,
+    "dt_days": 0.012824074074160308,
+    "chord_distance_arcsec": 1.0328718841432467,
+    "blank_distance_arcsec": 20.653951239509194,
+    "clear": true
+   },
+   {
+    "obs_id": "jcm704y8q",
+    "t_min": 57346.77589679398,
+    "dt_days": -0.05346072916290723,
+    "chord_distance_arcsec": 36.51285174625161,
+    "blank_distance_arcsec": 52.444643706126406,
+    "clear": true
+   },
+   {
+    "obs_id": "jcm704y5q",
+    "t_min": 57346.76307271991,
+    "dt_days": -0.06628480323706754,
+    "chord_distance_arcsec": 44.3201937529399,
+    "blank_distance_arcsec": 58.545877384257906,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH12231",
+  "visit_size": 8,
+  "candidates": [
+   {
+    "obs_id": "jcsz81jbq",
+    "t_min": 57634.59623931713,
+    "dt_days": 0.06480884258780861,
+    "chord_distance_arcsec": 15.0904710960414,
+    "blank_distance_arcsec": 13.291207459618876,
+    "clear": true
+   },
+   {
+    "obs_id": "jcsz81jiq",
+    "t_min": 57634.66248931713,
+    "dt_days": 0.13105884259130107,
+    "chord_distance_arcsec": 33.607651503539465,
+    "blank_distance_arcsec": 25.3334107786651,
+    "clear": true
+   },
+   {
+    "obs_id": "jcsz81jpq",
+    "t_min": 57634.72873707176,
+    "dt_days": 0.19730659721972188,
+    "chord_distance_arcsec": 52.31329900301857,
+    "blank_distance_arcsec": 42.59575686478597,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH12179",
+  "visit_size": 17,
+  "candidates": [
+   {
+    "obs_id": "jcag53niq",
+    "t_min": 56788.41197068287,
+    "dt_days": 0.010081099535454996,
+    "chord_distance_arcsec": 1.5377751402961146,
+    "blank_distance_arcsec": 20.67132297628679,
+    "clear": true
+   },
+   {
+    "obs_id": "jcag53neq",
+    "t_min": 56788.36291994213,
+    "dt_days": -0.04017334491800284,
+    "chord_distance_arcsec": 40.83624302745208,
+    "blank_distance_arcsec": 45.64512245669834,
+    "clear": true
+   },
+   {
+    "obs_id": "jcag53ncq",
+    "t_min": 56788.35524626158,
+    "dt_days": -0.04784702546749031,
+    "chord_distance_arcsec": 48.01146684738926,
+    "blank_distance_arcsec": 51.88042072002853,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH12320",
+  "visit_size": 2,
+  "candidates": [
+   {
+    "obs_id": "jdxf9bd2q",
+    "t_min": 58823.869123923614,
+    "dt_days": 0.015855254627240356,
+    "chord_distance_arcsec": 0.6779260692500488,
+    "blank_distance_arcsec": 20.655193367043495,
+    "clear": false
+   }
+  ]
+ },
+ {
+  "id": "AH12352",
+  "visit_size": 3,
+  "candidates": [
+   {
+    "obs_id": "je2862avq",
+    "t_min": 59019.44990590278,
+    "dt_days": -0.006504479169961996,
+    "chord_distance_arcsec": 1.9039257478440952,
+    "blank_distance_arcsec": 20.29732968765765,
+    "clear": true
+   },
+   {
+    "obs_id": "je2862auq",
+    "t_min": 59019.443401122684,
+    "dt_days": -0.013009259258979,
+    "chord_distance_arcsec": 7.9308085060924,
+    "blank_distance_arcsec": 21.62848522121077,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH12366",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "j9epv2y9q",
+    "t_min": 53890.87871508102,
+    "dt_days": -0.005740706023061648,
+    "chord_distance_arcsec": 1.8419755528727455,
+    "blank_distance_arcsec": 20.47987260906212,
+    "clear": true
+   },
+   {
+    "obs_id": "j9epv2ycq",
+    "t_min": 53890.8902428588,
+    "dt_days": 0.005787071757367812,
+    "chord_distance_arcsec": 1.6923588938073282,
+    "blank_distance_arcsec": 20.395771415327047,
+    "clear": true
+   },
+   {
+    "obs_id": "j9epv2yeq",
+    "t_min": 53890.895983599534,
+    "dt_days": 0.011527812494023237,
+    "chord_distance_arcsec": 6.65986956134015,
+    "blank_distance_arcsec": 21.987932124288136,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH12409",
+  "visit_size": 8,
+  "candidates": [
+   {
+    "obs_id": "j9e732r4q",
+    "t_min": 53964.96529059028,
+    "dt_days": -0.0077081712952349335,
+    "chord_distance_arcsec": 0.9010221531911928,
+    "blank_distance_arcsec": 20.073298037283216,
+    "clear": false
+   },
+   {
+    "obs_id": "j9e732r8q",
+    "t_min": 53964.980707256946,
+    "dt_days": 0.007708495373663027,
+    "chord_distance_arcsec": 0.7245938920178265,
+    "blank_distance_arcsec": 20.084396054786488,
+    "clear": false
+   },
+   {
+    "obs_id": "j9e732raq",
+    "t_min": 53964.98841542824,
+    "dt_days": 0.01541666666889796,
+    "chord_distance_arcsec": 4.100090341333851,
+    "blank_distance_arcsec": 20.84872765468257,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH12373",
+  "visit_size": 8,
+  "candidates": [
+   {
+    "obs_id": "j9e730vjq",
+    "t_min": 53936.52538275463,
+    "dt_days": -0.058900347219605464,
+    "chord_distance_arcsec": 90.38978091203445,
+    "blank_distance_arcsec": 94.01423388703896,
+    "clear": true
+   },
+   {
+    "obs_id": "j9e730vhq",
+    "t_min": 53936.51767422454,
+    "dt_days": -0.06660887731413823,
+    "chord_distance_arcsec": 101.70775085736774,
+    "blank_distance_arcsec": 105.61971384580616,
+    "clear": true
+   },
+   {
+    "obs_id": "j9e730v5q",
+    "t_min": 53936.45795200232,
+    "dt_days": -0.12633109953458188,
+    "chord_distance_arcsec": 203.1723443448973,
+    "blank_distance_arcsec": 206.0450752846063,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH12404",
+  "visit_size": 8,
+  "candidates": [
+   {
+    "obs_id": "j9e730vhq",
+    "t_min": 53936.51767422454,
+    "dt_days": -0.007708530094532762,
+    "chord_distance_arcsec": 2.8667580022982246,
+    "blank_distance_arcsec": 21.37334698357317,
+    "clear": true
+   },
+   {
+    "obs_id": "j9e730vwq",
+    "t_min": 53936.58428310185,
+    "dt_days": 0.058900347219605464,
+    "chord_distance_arcsec": 90.39171681928842,
+    "blank_distance_arcsec": 91.98941861214158,
+    "clear": true
+   },
+   {
+    "obs_id": "j9e730v5q",
+    "t_min": 53936.45795200232,
+    "dt_days": -0.06743075231497642,
+    "chord_distance_arcsec": 104.27592288822403,
+    "blank_distance_arcsec": 114.48430149793812,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH12463",
+  "visit_size": 8,
+  "candidates": [
+   {
+    "obs_id": "jdxv76cfq",
+    "t_min": 58861.248223229166,
+    "dt_days": 0.0064233449011226185,
+    "chord_distance_arcsec": 2.1256615878110727,
+    "blank_distance_arcsec": 20.6757169792819,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH12465",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "je0y59kkq",
+    "t_min": 59045.393656747685,
+    "dt_days": 0.013541851854824927,
+    "chord_distance_arcsec": 7.295929105265572,
+    "blank_distance_arcsec": 21.887363138393965,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH12389",
+  "visit_size": 6,
+  "candidates": [
+   {
+    "obs_id": "jd6m03ddq",
+    "t_min": 57839.68725497685,
+    "dt_days": -0.008929479168727994,
+    "chord_distance_arcsec": 1.6413688248230276,
+    "blank_distance_arcsec": 21.178096456124326,
+    "clear": true
+   },
+   {
+    "obs_id": "jd6m03djq",
+    "t_min": 57839.70532202546,
+    "dt_days": 0.01469891204033047,
+    "chord_distance_arcsec": 2.3484032776784187,
+    "blank_distance_arcsec": 22.22269784545667,
+    "clear": true
+   },
+   {
+    "obs_id": "jd6m03d8q",
+    "t_min": 57839.639847569444,
+    "dt_days": -0.051331099537492264,
+    "chord_distance_arcsec": 24.58951206168717,
+    "blank_distance_arcsec": 26.01092137740401,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH12466",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "je0y59kkq",
+    "t_min": 59045.393656747685,
+    "dt_days": 0.013541851854824927,
+    "chord_distance_arcsec": 7.295929105265572,
+    "blank_distance_arcsec": 22.034397363708766,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH12459",
+  "visit_size": 6,
+  "candidates": [
+   {
+    "obs_id": "jdxr56qiq",
+    "t_min": 59223.836116122686,
+    "dt_days": 0.050700300933385734,
+    "chord_distance_arcsec": 14.415123957417078,
+    "blank_distance_arcsec": 35.11280164857604,
+    "clear": true
+   },
+   {
+    "obs_id": "jdxr56ptq",
+    "t_min": 59223.70457650463,
+    "dt_days": -0.08127334490563953,
+    "chord_distance_arcsec": 41.243851985350226,
+    "blank_distance_arcsec": 47.27653308444591,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH12480",
+  "visit_size": 8,
+  "candidates": [
+   {
+    "obs_id": "je5601apq",
+    "t_min": 59022.13459332176,
+    "dt_days": 0.007847407410736196,
+    "chord_distance_arcsec": 1.4218667948195303,
+    "blank_distance_arcsec": 20.39950470702497,
+    "clear": true
+   },
+   {
+    "obs_id": "je5601alq",
+    "t_min": 59022.11885258102,
+    "dt_days": -0.007893333327956498,
+    "chord_distance_arcsec": 1.3030668736461997,
+    "blank_distance_arcsec": 20.401696638349527,
+    "clear": true
+   },
+   {
+    "obs_id": "je5601ajq",
+    "t_min": 59022.11100517361,
+    "dt_days": -0.015740740738692693,
+    "chord_distance_arcsec": 6.859394269061804,
+    "blank_distance_arcsec": 22.716343081913987,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH12471",
+  "visit_size": 7,
+  "candidates": [
+   {
+    "obs_id": "je2r81mmq",
+    "t_min": 58897.6919625,
+    "dt_days": 0.009353090274089482,
+    "chord_distance_arcsec": 2.5096798853480453,
+    "blank_distance_arcsec": 21.151726181305996,
+    "clear": true
+   },
+   {
+    "obs_id": "je2r81meq",
+    "t_min": 58897.67285258102,
+    "dt_days": -0.00955428240558831,
+    "chord_distance_arcsec": 2.7082319260862318,
+    "blank_distance_arcsec": 21.229832460198573,
+    "clear": true
+   },
+   {
+    "obs_id": "je2r81mcq",
+    "t_min": 58897.6706059375,
+    "dt_days": -0.015186342592642177,
+    "chord_distance_arcsec": 12.734274074056408,
+    "blank_distance_arcsec": 26.12489500386967,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH12484",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "jecd64i3q",
+    "t_min": 59237.00679872685,
+    "dt_days": 0.014733715273905545,
+    "chord_distance_arcsec": 1.0479568271958613,
+    "blank_distance_arcsec": 19.967025356159727,
+    "clear": true
+   },
+   {
+    "obs_id": "jecd64htq",
+    "t_min": 59236.9399931713,
+    "dt_days": -0.05177091434597969,
+    "chord_distance_arcsec": 30.820304790282574,
+    "blank_distance_arcsec": 31.53377150440194,
+    "clear": true
+   },
+   {
+    "obs_id": "jecd64hrq",
+    "t_min": 59236.926011689815,
+    "dt_days": -0.06608225694071734,
+    "chord_distance_arcsec": 39.4540521857065,
+    "blank_distance_arcsec": 41.1471082485357,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10014",
+  "visit_size": 12,
+  "candidates": [
+   {
+    "obs_id": "ib5n44syq",
+    "t_min": 55371.15134575232,
+    "dt_days": -0.0058333333290647715,
+    "chord_distance_arcsec": 1.7074323289076994,
+    "blank_distance_arcsec": 20.42726971605918,
+    "clear": true
+   },
+   {
+    "obs_id": "ib5n44t2q",
+    "t_min": 55371.16301241898,
+    "dt_days": 0.005833333336340729,
+    "chord_distance_arcsec": 1.842595202375416,
+    "blank_distance_arcsec": 20.50770921576194,
+    "clear": true
+   },
+   {
+    "obs_id": "ib5n44swq",
+    "t_min": 55371.14551241898,
+    "dt_days": -0.0116666666654055,
+    "chord_distance_arcsec": 8.297880528020897,
+    "blank_distance_arcsec": 22.45639156851864,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10000",
+  "visit_size": 8,
+  "candidates": [
+   {
+    "obs_id": "ib1901dxq",
+    "t_min": 55275.48252415509,
+    "dt_days": 0.008773344910878222,
+    "chord_distance_arcsec": 1.1859730340462917,
+    "blank_distance_arcsec": 20.35128393789532,
+    "clear": true
+   },
+   {
+    "obs_id": "ib1901dzq",
+    "t_min": 55275.491297106484,
+    "dt_days": 0.017546296301588882,
+    "chord_distance_arcsec": 8.656218832627431,
+    "blank_distance_arcsec": 23.111331439440757,
+    "clear": true
+   },
+   {
+    "obs_id": "ib1901e1q",
+    "t_min": 55275.50007045139,
+    "dt_days": 0.026319641205191147,
+    "chord_distance_arcsec": 15.373063393090781,
+    "blank_distance_arcsec": 27.678078885263627,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10023",
+  "visit_size": 14,
+  "candidates": [
+   {
+    "obs_id": "ibg808jiq",
+    "t_min": 55670.16852824074,
+    "dt_days": -0.008657407415739726,
+    "chord_distance_arcsec": 0.8367718352323543,
+    "blank_distance_arcsec": 20.38560266268846,
+    "clear": false
+   },
+   {
+    "obs_id": "ibg808jeq",
+    "t_min": 55670.154407870374,
+    "dt_days": -0.020277777781302575,
+    "chord_distance_arcsec": 5.5788942896575175,
+    "blank_distance_arcsec": 22.290862393427727,
+    "clear": true
+   },
+   {
+    "obs_id": "ibg808jnq",
+    "t_min": 55670.22095899306,
+    "dt_days": 0.044103206011641305,
+    "chord_distance_arcsec": 41.13283571917013,
+    "blank_distance_arcsec": 50.298360118006855,
+    "clear": true
+   },
+   {
+    "obs_id": "ibg808jpq",
+    "t_min": 55670.23027600694,
+    "dt_days": 0.05342021989781642,
+    "chord_distance_arcsec": 47.68092022153929,
+    "blank_distance_arcsec": 55.98532115836746,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10083",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "ibt005m4q",
+    "t_min": 55965.27990100694,
+    "dt_days": -0.04803221065958496,
+    "chord_distance_arcsec": 28.47650840360907,
+    "blank_distance_arcsec": 43.151052748356555,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10085",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "ibt006meq",
+    "t_min": 55965.42531767361,
+    "dt_days": 0.0176040972219198,
+    "chord_distance_arcsec": 2.2310875561694394,
+    "blank_distance_arcsec": 21.221953405011256,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10087",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "ibt008bgq",
+    "t_min": 55968.18735471065,
+    "dt_days": 0.05554409721662523,
+    "chord_distance_arcsec": 40.42156807137808,
+    "blank_distance_arcsec": 55.88405947505839,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10086",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "ibt008bdq",
+    "t_min": 55968.13181061343,
+    "dt_days": -0.05554409723117715,
+    "chord_distance_arcsec": 40.42157694176672,
+    "blank_distance_arcsec": 40.96282308718495,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10090",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "ibt013h9q",
+    "t_min": 55983.09926431713,
+    "dt_days": 0.06071740740298992,
+    "chord_distance_arcsec": 54.56452852656085,
+    "blank_distance_arcsec": 60.23337513152899,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10031",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "ibjm02l4q",
+    "t_min": 55586.68764626158,
+    "dt_days": 0.06487820602342254,
+    "chord_distance_arcsec": 26.890108972990102,
+    "blank_distance_arcsec": 41.36922827027001,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10116",
+  "visit_size": 8,
+  "candidates": [
+   {
+    "obs_id": "ibzrb3coq",
+    "t_min": 56425.33210998843,
+    "dt_days": -0.008408182868151926,
+    "chord_distance_arcsec": 1.1441107208234298,
+    "blank_distance_arcsec": 20.2551392863403,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10132",
+  "visit_size": 6,
+  "candidates": [
+   {
+    "obs_id": "ic7v02phq",
+    "t_min": 56763.673162349536,
+    "dt_days": 0.01141790508700069,
+    "chord_distance_arcsec": 0.7106801138972367,
+    "blank_distance_arcsec": 20.41336960958472,
+    "clear": false
+   },
+   {
+    "obs_id": "ic7v02p5q",
+    "t_min": 56763.607467905094,
+    "dt_days": -0.05456589120149147,
+    "chord_distance_arcsec": 15.981997691782015,
+    "blank_distance_arcsec": 9.038974547528243,
+    "clear": true
+   },
+   {
+    "obs_id": "ic7v02p1q",
+    "t_min": 56763.596715706015,
+    "dt_days": -0.06531809028820135,
+    "chord_distance_arcsec": 19.023572138364653,
+    "blank_distance_arcsec": 11.159832985664055,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10128",
+  "visit_size": 16,
+  "candidates": [
+   {
+    "obs_id": "ic2i41p5q",
+    "t_min": 56427.98861443287,
+    "dt_days": 0.008425925931078382,
+    "chord_distance_arcsec": 0.9627314196541222,
+    "blank_distance_arcsec": 20.610966425039866,
+    "clear": false
+   },
+   {
+    "obs_id": "ic2i41p7q",
+    "t_min": 56427.997040358794,
+    "dt_days": 0.01685185184760485,
+    "chord_distance_arcsec": 6.469379714364978,
+    "blank_distance_arcsec": 23.61379642545354,
+    "clear": true
+   },
+   {
+    "obs_id": "ic2i41piq",
+    "t_min": 56428.005466284725,
+    "dt_days": 0.02527777777868323,
+    "chord_distance_arcsec": 12.258162734229396,
+    "blank_distance_arcsec": 27.460490751989838,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10119",
+  "visit_size": 6,
+  "candidates": [
+   {
+    "obs_id": "ic1116wpq",
+    "t_min": 56312.17346153935,
+    "dt_days": 0.0069559027688228525,
+    "chord_distance_arcsec": 2.4200565368733287,
+    "blank_distance_arcsec": 20.92279001934414,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10112",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "ibyq08d3q",
+    "t_min": 56471.93415972222,
+    "dt_days": 0.06251157407677965,
+    "chord_distance_arcsec": 12.059160928129765,
+    "blank_distance_arcsec": 20.233515993720104,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10142",
+  "visit_size": 15,
+  "candidates": [
+   {
+    "obs_id": "icdm18k8q",
+    "t_min": 56538.62093167824,
+    "dt_days": 0.004965092593920417,
+    "chord_distance_arcsec": 1.034754289635243,
+    "blank_distance_arcsec": 19.98726798772441,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10247",
+  "visit_size": 8,
+  "candidates": [
+   {
+    "obs_id": "idgg99eeq",
+    "t_min": 58103.258200462966,
+    "dt_days": -0.04064814814773854,
+    "chord_distance_arcsec": 36.85829842013896,
+    "blank_distance_arcsec": 43.69466608069002,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10244",
+  "visit_size": 5,
+  "candidates": [
+   {
+    "obs_id": "idgg79p4q",
+    "t_min": 58199.115135416665,
+    "dt_days": -0.005833368057210464,
+    "chord_distance_arcsec": 0.8366084954915315,
+    "blank_distance_arcsec": 20.008967010143504,
+    "clear": false
+   },
+   {
+    "obs_id": "idgg79p7q",
+    "t_min": 58199.1609224537,
+    "dt_days": 0.03995366898016073,
+    "chord_distance_arcsec": 2.3489252068754016,
+    "blank_distance_arcsec": 22.098957831375284,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10156",
+  "visit_size": 2,
+  "candidates": [
+   {
+    "obs_id": "icjg03zqq",
+    "t_min": 56933.20193989584,
+    "dt_days": 0.014155208336887881,
+    "chord_distance_arcsec": 1.3026383215160071,
+    "blank_distance_arcsec": 20.955427382902744,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10252",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "idhd02i8q",
+    "t_min": 58267.375276770836,
+    "dt_days": 0.01652769676002208,
+    "chord_distance_arcsec": 0.3606449230911146,
+    "blank_distance_arcsec": 19.96441620413114,
+    "clear": false
+   },
+   {
+    "obs_id": "idhd02ibq",
+    "t_min": 58267.42326304398,
+    "dt_days": 0.06507531249371823,
+    "chord_distance_arcsec": 20.292802454679467,
+    "blank_distance_arcsec": 40.164367736392954,
+    "clear": true
+   },
+   {
+    "obs_id": "idhd02ifq",
+    "t_min": 58267.44062415509,
+    "dt_days": 0.08243642360321246,
+    "chord_distance_arcsec": 20.949609558080358,
+    "blank_distance_arcsec": 40.85493160322166,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10251",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "idh266b8q",
+    "t_min": 58242.13668815972,
+    "dt_days": -0.004467592589207925,
+    "chord_distance_arcsec": 1.432758197944363,
+    "blank_distance_arcsec": 20.369817684290414,
+    "clear": true
+   },
+   {
+    "obs_id": "idh266bbq",
+    "t_min": 58242.14557704861,
+    "dt_days": 0.006157407406135462,
+    "chord_distance_arcsec": 1.7261660922177338,
+    "blank_distance_arcsec": 20.475095344366142,
+    "clear": true
+   },
+   {
+    "obs_id": "idh266bdq",
+    "t_min": 58242.15175740741,
+    "dt_days": 0.010601655099890195,
+    "chord_distance_arcsec": 9.112392734613751,
+    "blank_distance_arcsec": 23.378371337265367,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10208",
+  "visit_size": 12,
+  "candidates": [
+   {
+    "obs_id": "icxm02doq",
+    "t_min": 57566.41403920139,
+    "dt_days": 0.018009259256359655,
+    "chord_distance_arcsec": 1.1607737779619551,
+    "blank_distance_arcsec": 22.320635670141677,
+    "clear": true
+   },
+   {
+    "obs_id": "icxm02dlq",
+    "t_min": 57566.34780065972,
+    "dt_days": -0.04822928240901092,
+    "chord_distance_arcsec": 28.171548041052873,
+    "blank_distance_arcsec": 49.79937492211623,
+    "clear": true
+   },
+   {
+    "obs_id": "icxm02dpq",
+    "t_min": 57566.4622684375,
+    "dt_days": 0.06623849536845228,
+    "chord_distance_arcsec": 36.87156859044447,
+    "blank_distance_arcsec": 33.98185099294713,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10254",
+  "visit_size": 6,
+  "candidates": [
+   {
+    "obs_id": "idjf12jcq",
+    "t_min": 58428.22596443287,
+    "dt_days": -0.010868124998523854,
+    "chord_distance_arcsec": 0.8421222520084215,
+    "blank_distance_arcsec": 19.970769625278233,
+    "clear": false
+   },
+   {
+    "obs_id": "idjf12jaq",
+    "t_min": 58428.21451774306,
+    "dt_days": -0.0220254629603005,
+    "chord_distance_arcsec": 5.9036216921415905,
+    "blank_distance_arcsec": 20.120769629948963,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH10276",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "idq294d1q",
+    "t_min": 58462.39084961805,
+    "dt_days": -0.007985914366145153,
+    "chord_distance_arcsec": 1.2427413413309731,
+    "blank_distance_arcsec": 20.252237030785373,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11610",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "icphbok3q",
+    "t_min": 57336.332320601854,
+    "dt_days": 0.007528935188020114,
+    "chord_distance_arcsec": 0.5100944311021839,
+    "blank_distance_arcsec": 20.32852071560084,
+    "clear": false
+   },
+   {
+    "obs_id": "icphbok5q",
+    "t_min": 57336.339878391205,
+    "dt_days": 0.015086724539287388,
+    "chord_distance_arcsec": 3.252244116526879,
+    "blank_distance_arcsec": 22.055173042601194,
+    "clear": true
+   },
+   {
+    "obs_id": "icphbok7q",
+    "t_min": 57336.34743619213,
+    "dt_days": 0.022644525466603227,
+    "chord_distance_arcsec": 5.379354820541674,
+    "blank_distance_arcsec": 24.103933202325,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11649",
+  "visit_size": 8,
+  "candidates": [
+   {
+    "obs_id": "idgg52w5q",
+    "t_min": 58116.00184679398,
+    "dt_days": -0.008287037046102341,
+    "chord_distance_arcsec": 1.0860071041368555,
+    "blank_distance_arcsec": 20.16739747931261,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH11655",
+  "visit_size": 4,
+  "candidates": [
+   {
+    "obs_id": "idi116vzq",
+    "t_min": 58634.95146755787,
+    "dt_days": 0.011967476850259118,
+    "chord_distance_arcsec": 3.3787672406424294,
+    "blank_distance_arcsec": 20.260262945109886,
+    "clear": true
+   }
+  ]
+ },
+ {
+  "id": "AH12446",
+  "visit_size": 6,
+  "candidates": [
+   {
+    "obs_id": "ie6s04taq",
+    "t_min": 58983.89910663194,
+    "dt_days": 0.011447060183854774,
+    "chord_distance_arcsec": 1.6701789982718398,
+    "blank_distance_arcsec": 21.79113039302209,
+    "clear": true
+   },
+   {
+    "obs_id": "ie6s04tbq",
+    "t_min": 58983.95497438657,
+    "dt_days": 0.06731481481983792,
+    "chord_distance_arcsec": 30.243908663758674,
+    "blank_distance_arcsec": 48.933903930109786,
+    "clear": true
+   }
+  ]
+ }
+]
