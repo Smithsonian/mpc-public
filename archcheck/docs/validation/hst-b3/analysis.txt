@@ -1,0 +1,20 @@
+positions 50 Counter({'measured': 50})
+lengths Counter({8.0: 15, 2.0: 13, 1.0: 11, 4.0: 11})
+
+by injected S/N: measure_flc S/N and width (median), recovered, difference S/N (10th/50th/90th) and >= 5
+  S/N    0: n= 50  measure S/N    51.8  width 0.60  recovered   0%  diff -2.52 / 0.489 / 2.87  >=5   2%  errors 0
+  S/N    3: n= 50  measure S/N    51.8  width 0.60  recovered   0%  diff -0.465 / 2.57 / 4.88  >=5   6%  errors 0
+  S/N    5: n= 50  measure S/N    51.8  width 0.60  recovered   0%  diff 0.931 / 3.97 / 6.28  >=5  26%  errors 0
+  S/N   10: n= 50  measure S/N    51.8  width 0.50  recovered   0%  diff 4.3 / 7.45 / 9.81  >=5  78%  errors 0
+  S/N   20: n= 50  measure S/N    51.8  width 0.60  recovered  10%  diff 10.5 / 14.4 / 16.8  >=5 100%  errors 0
+
+by length and injected S/N: recovered | difference >= 5
+    1 arcsec   0:   0%|  9% (n=11)   3:   0%| 18% (n=11)   5:   0%| 36% (n=11)  10:   0%| 91% (n=11)  20:  27%|100% (n=11)
+    2 arcsec   0:   0%|  0% (n=13)   3:   0%|  0% (n=13)   5:   0%| 23% (n=13)  10:   0%| 69% (n=13)  20:   0%|100% (n=13)
+    4 arcsec   0:   0%|  0% (n=11)   3:   0%|  0% (n=11)   5:   0%|  9% (n=11)  10:   0%| 73% (n=11)  20:  18%|100% (n=11)
+    8 arcsec   0:   0%|  0% (n=15)   3:   0%|  7% (n=15)   5:   0%| 33% (n=15)  10:   0%| 80% (n=15)  20:   0%|100% (n=15)
+
+forced S/N in A against injected S/N (median ratio, S/N >= 5)
+   0.978 0.682 / 0.979 / 1.57
+forced S/N in A with nothing added -2.63 / -0.0312 / 5.91
+measured length / injected length (S/N 20) 0 / 0.0206 / 1.01

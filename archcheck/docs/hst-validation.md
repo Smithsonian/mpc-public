@@ -278,3 +278,75 @@ A, not from the tracklet, so that each observation's result stays its
 own), and another exposure of the same sky. It does not show how
 faint a trail can be found (these are B1's bright asteroids), and the 3
 trails with no usable T show that a visit does not always have one.
+
+## B3. Trails injected at blank positions (24-27 December 2026)
+
+**Question.** B1 and B2 measured bright asteroids. How faint a trail can
+each measurement find: B1's free search (`measure_flc`) and B2's forced
+difference with another exposure?
+
+**Fixed before the run** (in the docstring of
+[`hst_b3.py`](validation/hst-b3/hst_b3.py), committed with B2's design,
+before any exposure in it was measured):
+
+- Positions: 50 of B2's blank positions, drawn with a fixed seed.
+- Injected trail, one per position: length 1, 2, 4 or 8″ and a random
+  direction, exactly the template shape (0.85 pixel wide), added to the
+  stamp read from exposure A only. Its flux is set by its S/N in the
+  forced fit: 0 (the null), 3, 5, 10 and 20.
+- Measured: `measure_flc` with its defaults, called "recovered" if it
+  passes B1's width test with its centre within 0.3″ of the injected one;
+  and B2's forced difference, A (with the trail) minus T (without), with
+  the injected length and direction.
+- No thresholds.
+
+**What changed.** 15 of the 50 positions failed on 24 December with
+connection errors while MAST could not be reached. They were measured
+again on 27 December with the same script; the failed rows are in
+[`results_run1_network.jsonl`](validation/hst-b3/results_run1_network.jsonl).
+
+### Results
+
+([`analysis.txt`](validation/hst-b3/analysis.txt), n = 50 at each S/N.)
+
+| Injected S/N | Free search recovered | Difference S/N, 10th / 50th / 90th | Difference ≥ 5 |
+|---|---|---|---|
+| 0 (null) | 0% | -2.5 / 0.5 / 2.9 | 2% |
+| 3 | 0% | -0.5 / 2.6 / 4.9 | 6% |
+| 5 | 0% | 0.9 / 4.0 / 6.3 | 26% |
+| 10 | 0% | 4.3 / 7.5 / 9.8 | 78% |
+| 20 | 10% | 10.5 / 14.4 / 16.8 | 100% |
+
+The forced fit in A measures the injected S/N with a median ratio of
+0.98, so the injection is as intended. The difference's S/N is about 0.7
+of the injected S/N, as expected when the errors of two similar
+exposures combine. Trail length makes little difference to it (at S/N
+10: 91%, 69%, 73% and 80% for 1, 2, 4 and 8″).
+
+### Findings
+
+**1. The free search does not find faint trails.** With nothing
+injected, the search 1″ around a blank position already finds a sharp
+source in 41 of 50 cases (width under 0.7 pixel; median S/N 52, 0.78″
+from the position): a cosmic ray. An added trail changes the fit at every
+position, but the search keeps choosing the brighter, sharper source.
+Only at S/N 20 is the trail recovered, and then in 10% of cases. This is
+B1's finding 2 (cosmic rays take over the search) at its worst.
+
+**2. The forced difference finds trails at S/N about 10.** 78% are found
+at injected S/N 10 and all at 20, with 1 of 50 nulls at difference S/N 5.
+
+**3. So the free search is the weak part of the Hubble prototype.**
+Forced at the reported position, with a length and direction, the
+measurement works; searching for the best trail near the position does
+not, because cosmic rays win. The search needs to ignore cosmic-ray
+pixels or prefer trails of the PSF's width, or the length and direction
+must come from somewhere other than the search.
+
+### What this does and does not show
+
+The injected trails have exactly the template shape and are straight, so
+real trails (curved above 8″, B1 finding 3) will do a little worse. The
+forced difference was given the true length and direction; for a real
+report these are not known in advance, so B3 shows the best case for the
+difference, not what a report would get. 50 positions is a small sample.
