@@ -103,7 +103,7 @@ def numbered(lists: Path) -> dict[str, str]:
     """Numbered objects in the MPC's lists: number -> class."""
     found: dict[str, str] = {}
     for cls, name in (("TNO", "t_tnos.html"), ("Centaur", "t_centaurs.html")):
-        text = (lists / name).read_text()
+        text = re.sub(r"<[^>]+>", "", (lists / name).read_text())
         for n in re.findall(r"\}\((\d+)\)", text):
             found.setdefault(n, cls)
     return found
