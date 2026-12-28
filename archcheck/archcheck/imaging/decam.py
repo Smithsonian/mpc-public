@@ -82,6 +82,7 @@ _PRODUCT = re.compile(r"(c4d_\d{6}_\d{6})_oo([iwd])_([A-Za-z]+)_v(\d+)\.fits\.fz
 _KINDS = {"i": "image", "w": "wtmap", "d": "dqmask"}
 CUTOUT_HOST = "datalab.noirlab.edu"
 CUTOUT_URL = f"https://{CUTOUT_HOST}/svc/cutout"
+_FILE = re.compile(r"c4d_\d{6}_\d{6}_oo[iwd]_[A-Za-z]+_v\d+\.fits\.fz")
 CUTOUT_MARGIN_PX = 8  # beyond the stamp, so a cut-out is clipped only by the CCD
 _KEYWORD = re.compile(r"[A-Z0-9_-]{1,8}")
 
@@ -99,6 +100,9 @@ def _cutout_client(http: HttpClient | None) -> HttpClient:
         max_retries=0,
         max_timeout_retries=0,
         rate_limit_per_s=4.0,
+        # A cut-out is about 0.1 MB; a whole CCD (34 MB) means the request
+        # was misread, and the archive's compressed CCD is faster.
+        max_body_bytes=4 * 1024 * 1024,
     )
 
 
@@ -281,6 +285,23 @@ def _filename(products: InstcalProducts, kind: str) -> str:
     return f"{products.stem}_oo{kind}_{products.band}_v{products.version}.fits.fz"
 
 
+def _cutout_url(
+    name: str, index: int, ra_deg: float, dec_deg: float, size: float
+) -> str:
+    """A cut-out request, with the commas in POS and SIZE left as commas.
+
+    Sent as %2C (as an HTTP library encodes them), the service ignores POS
+    and SIZE and answers with the whole CCD, uncompressed (34 MB; seen 28
+    December 2026).
+    """
+    if not _FILE.fullmatch(name):
+        raise ValueError(f"not an InstCal file name: {name}")
+    return (
+        f"{CUTOUT_URL}?col=&siaRef={name}&extn={int(index)}"
+        f"&POS={ra_deg:.7f},{dec_deg:.7f}&SIZE={size:.6f},{size:.6f}"
+    )
+
+
 def _cutouts(
     http: HttpClient,
     products: InstcalProducts,
@@ -299,14 +320,7 @@ def _cutouts(
     out = []
     for kind in ("i", "w", "d"):
         raw = http.request_bytes(
-            CUTOUT_URL,
-            params={
-                "col": "",
-                "siaRef": _filename(products, kind),
-                "extn": index,
-                "POS": f"{ra_deg:.7f},{dec_deg:.7f}",
-                "SIZE": f"{size:.6f},{size:.6f}",
-            },
+            _cutout_url(_filename(products, kind), index, ra_deg, dec_deg, size)
         )
         if not raw.startswith(b"SIMPLE  ="):
             raise ArchiveAPIError(f"{products.stem}: a cut-out is not FITS")

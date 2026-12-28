@@ -54,8 +54,10 @@ class Archive:
 
     def __call__(self, method: str, url: str, **kwargs: Any) -> FakeResponse:
         self.requests.append({"method": method, "url": url, **kwargs})
-        if url == decam.CUTOUT_URL:
-            params = kwargs["params"]
+        if url.startswith(decam.CUTOUT_URL + "?"):
+            assert kwargs.get("params") is None and "%2C" not in url
+            params = dict(q.split("=", 1) for q in url.split("?", 1)[1].split("&"))
+            params["extn"] = int(params["extn"])
             assert params["extn"] == 35 and params["col"] == ""
             kind = params["siaRef"].split("_")[3][2]
             assert params["siaRef"] == f"c4d_140428_080931_oo{kind}_VR_v1.fits.fz"
@@ -390,8 +392,9 @@ def test_a_cut_out_gives_the_same_measurement_as_the_whole_ccd(products, headers
     m = measure(products, *STAR, archive, headers=headers)
     assert m.pixels_from == "cutout" and m.cutout_error is None
     # Only the three cut-outs: nothing from the archive.
-    assert [r["url"] for r in archive.requests] == [decam.CUTOUT_URL] * 3
-    size = float(archive.requests[0]["params"]["SIZE"].split(",")[0])
+    urls = [r["url"] for r in archive.requests]
+    assert len(urls) == 3 and all(u.startswith(decam.CUTOUT_URL + "?") for u in urls)
+    size = float(urls[0].split("SIZE=")[1].split(",")[0])
     half = m.stamp_half_px + decam.CUTOUT_MARGIN_PX
     assert size == pytest.approx(2 * half * decam.PIXEL_SCALE_ARCSEC / 3600, abs=1e-6)
     assert m.forced == star.forced and m.free == star.free
@@ -403,7 +406,7 @@ def test_a_failed_cut_out_falls_back_to_the_archive(products, headers, star, fai
     archive = Archive(cutouts=failure)
     m = measure(products, *STAR, archive, headers=headers)
     assert m.pixels_from == "archive" and m.cutout_error
-    urls = [r["url"] for r in archive.requests]
+    urls = [r["url"].split("?")[0] for r in archive.requests]
     # One try at the first cut-out, then the archive's three extensions.
     assert urls[0] == decam.CUTOUT_URL and urls.count(decam.CUTOUT_URL) == 1
     assert len(urls) == 4
@@ -422,3 +425,21 @@ def test_a_cut_out_from_another_ccd_is_refused(products, headers, monkeypatch):
     monkeypatch.setattr(decam, "_hdu", renamed)
     with pytest.raises(ArchiveAPIError, match="disagree"):
         measure(products, *STAR, Archive(cutouts="ok"), headers=headers)
+
+
+def test_the_cut_out_request_keeps_its_commas():
+    url = decam._cutout_url(
+        "c4d_161107_043618_ood_z_v1.fits.fz", 22, 16.41, 4.44, 0.0041
+    )
+    assert url.endswith("&POS=16.4100000,4.4400000&SIZE=0.004100,0.004100")
+    with pytest.raises(ValueError):
+        decam._cutout_url("c4d_161107_043618_ood_z_v1.fits.fz&extn=S12", 22, 1, 2, 0.01)
+
+
+def test_the_cut_out_client_tries_once_and_refuses_a_whole_ccd():
+    # A whole CCD (34 MB) is refused (test_http checks the limit itself),
+    # and any failure falls back at once (the tests above).
+    c = decam._cutout_client(None)
+    assert c.allowed_hosts == frozenset({decam.CUTOUT_HOST})
+    assert c.max_retries == 0 and c.max_timeout_retries == 0
+    assert 1024 * 1024 <= c.max_body_bytes <= 8 * 1024 * 1024
