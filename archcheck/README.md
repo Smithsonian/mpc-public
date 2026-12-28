@@ -98,7 +98,7 @@ The dashed box is the MPC's own processing, not this package.
 | REJECT | NO_EXPOSURE | The official archive answered and has no covering exposure at that time |
 | REJECT | NO_DETECTION | A detection source answered, but has no usable detection with the quoted ID at the reported position (not found, withdrawn, or too far away; the hint says which) |
 | UNVERIFIED | SOURCE_DOWN, API_ERROR, CREDENTIAL_FAILED | The official archive could not be asked, and no fallback confirmed |
-| UNVERIFIED | INCONCLUSIVE | The official archive does not hold every telescope at the site, and did not confirm (rule 2) |
+| UNVERIFIED | INCONCLUSIVE | The official archive does not hold every telescope at the site, and did not confirm; or its own time for the exposure is at fault (rule 2) |
 | NOT_CHECKABLE | NO_ADAPTER | archcheck has no adapter for this obscode's archive yet. See [Contributing](#contributing). |
 | NOT_CHECKABLE | OUT_OF_COVERAGE | The observation date is outside the dates the archive covers |
 | NOT_CHECKABLE | NOT_VALIDATED | The adapter is built but not yet validated (status `testing`) |
@@ -126,6 +126,11 @@ code that applies them is `archcheck/verdicts.py`.
    telescope that reports under the obscode (`covers_all_telescopes`). At a
    shared site, such as 568 (Maunakea), it does not. Then a result that would
    be REJECT is UNVERIFIED / INCONCLUSIVE, with the same hint.
+   An archive's own time can also be at fault. If an exposure's time is known
+   to be unreliable (`Exposure.time_error_s`), a reported time within that
+   error neither passes nor rejects. If the archive also gives a time that is
+   known to be wrong (`Exposure.wrong_time`), an observation that follows from
+   it does not reject. Both give UNVERIFIED / INCONCLUSIVE, with a hint.
 3. **Outages never reject.** UNVERIFIED is used when the official archive
    cannot be asked, or the adapter fails in any way. This includes a
    bad row in an answer, and two rows for the same exposure and CCD that
@@ -246,6 +251,14 @@ T14. The older code 568 covers all of Maunakea; the MPC refuses CFHT
 observations reported under it before archcheck is called (rule 12), so 568
 has no source here and is NOT_CHECKABLE / NO_ADAPTER. T14 has no fallback,
 because SSOIS's MegaCam times are not reliable enough.
+
+CFHT times: since 2017-01-01, MegaCam's `MJD-OBS`, and so CADC's start time,
+is about 2 to 3 s before the shutter opens. For exposures from that date,
+`cadc_cfht` reads the real times (`SHUTOPEN` and `SHUTCLOS`) from the raw file's
+header, with one small request for each exposure. An observation that was
+reported from `MJD-OBS` is UNVERIFIED, with a hint. So is every observation
+that is close in time to an exposure without shutter times (before about June
+2017), or whose raw file is not public yet.
 
 Known limit: `cadc_cfht` asks CADC only for MegaCam (CADC's instrument name
 `MegaPrime`). A real T14 observation from another CFHT camera, such as WIRCam

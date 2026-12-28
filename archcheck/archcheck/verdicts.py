@@ -80,6 +80,7 @@ from archcheck.timing import (
     TOLERANCE_GUARD_S,
     ExposureTimes,
     classify,
+    exposure_times_many,
     timescale_hint,
     utc_mjd_to_tai_mjd,
 )
@@ -266,7 +267,16 @@ def decide_group(
                     "the archive has an exposure at the reported time, but it"
                     " does not cover the reported position"
                 )
-            if decision is Decision.REJECT and not auth.entry.covers_all_telescopes:
+            doubt = (
+                _time_doubt(obs, evidence_for(obs, auth, timed), settings)
+                if decision is Decision.REJECT
+                else None
+            )
+            if doubt is not None:
+                # The archive's own time is at fault, so do not reject.
+                decision, reason = Decision.UNVERIFIED, Reason.INCONCLUSIVE
+                m, hint = doubt
+            elif decision is Decision.REJECT and not auth.entry.covers_all_telescopes:
                 decision, reason = Decision.UNVERIFIED, Reason.INCONCLUSIVE
                 limited = (
                     f"{auth.entry.adapter} may not hold every telescope that"
@@ -354,13 +364,72 @@ def _confirm(
     return None
 
 
+def _time_doubt(
+    obs: Observation, timed: Timed, settings: Settings
+) -> tuple[ExposureMatch, str] | None:
+    """Find a covering exposure whose own archive time may explain a mismatch.
+
+    There are two cases. The exposure's time is unreliable (``time_error_s``),
+    and the reported time is within that error of the mid-time. Or the
+    reported time is the mid-time that follows from a time the archive also
+    gives, and that is known to be wrong (``wrong_time``). Return the nearest
+    such exposure and the note for the submitter, or None.
+    """
+    reported_tai = utc_mjd_to_tai_mjd(obs.mjd_utc)
+    tolerance = settings.time_tolerance_for(obs.obscode)
+    found = []
+    for exp, t in timed:
+        if exp.detection is not None:
+            continue
+        match, offset = classify(reported_tai, t, tolerance)
+        note = ""
+        if exp.time_error_s > 0:
+            limit = tolerance + exp.time_error_s + TOLERANCE_GUARD_S
+            note = exp.time_note if abs(offset) <= limit else ""
+        elif exp.wrong_time is not None:
+            wrong = exp.wrong_time
+            as_wrong = exp.model_copy(
+                update={
+                    "time_native": wrong.time_native,
+                    "time_format": wrong.time_format,
+                    "exptime_s": wrong.exptime_s,
+                }
+            )
+            (t_wrong,) = exposure_times_many([as_wrong])
+            if classify(reported_tai, t_wrong, tolerance)[0] is TimeMatch.MID:
+                note = wrong.note
+        if not note:
+            continue
+        covered, edge = covers(
+            exp.coverage, obs.ra_deg, obs.dec_deg, settings.edge_margin_deg
+        )
+        if covered:
+            candidate = ExposureMatch(
+                exposure=exp,
+                mid_utc=t.mid_utc,
+                start_utc=t.start_utc,
+                time_match=match,
+                offset_from_mid_s=offset,
+                edge_distance_deg=edge,
+            )
+            found.append((abs(offset), exp.exposure_id, exp.ccd or "", candidate, note))
+    if not found:
+        return None
+    best = min(found, key=lambda f: f[:3])
+    return best[3], best[4]
+
+
 def _certain(m: ExposureMatch, settings: Settings, obscode: str) -> bool:
     """True if the MID match holds for every possible true mid-time.
+
+    It never holds if the archive's time is unreliable (``time_error_s``).
 
     The archive time may be cut (``time_resolution_s``). Then the true
     mid-time is up to that much later, and the true offset is up to that
     much smaller than ``offset_from_mid_s``.
     """
+    if m.exposure.time_error_s > 0:
+        return False
     limit = settings.time_tolerance_for(obscode) + TOLERANCE_GUARD_S
     smallest = m.offset_from_mid_s - m.exposure.time_resolution_s
     return abs(m.offset_from_mid_s) <= limit and abs(smallest) <= limit

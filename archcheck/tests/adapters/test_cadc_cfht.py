@@ -220,3 +220,156 @@ def test_unexpected_time_unit_raises(old, new):
     a, _ = cfht(FakeResponse(200, raw_text=ANSWER.replace(old, new)))
     with pytest.raises(ArchiveAPIError, match="unit"):
         a.find_exposures("T14", WINDOW, POINT)
+
+
+# ---------------------------------------------------------------- shutter times (2017 on)
+#
+# Real published observations, real CADC answers and real raw headers.
+# 2170764o (2017-09-13) has shutter times. 2074708o (2017-01-29) has none.
+
+SEP = {
+    "answer": (DIR / "tap_2170764o.xml").read_text(),
+    "header": (DIR / "header_2170764o.txt").read_text(),
+    "pos": (351.7969, 0.8810),
+    "published": "2017-09-13T09:52:56.496Z",
+    "from_mjd_obs": "2017-09-13T09:52:54.149Z",
+}
+JAN = {
+    "answer": (DIR / "tap_2074708o.xml").read_text(),
+    "header": (DIR / "header_2074708o.txt").read_text(),
+    "pos": (17.9523, 10.1792),
+    "published": "2017-01-29T06:10:36.422Z",
+    "from_mjd_obs": "2017-01-29T06:10:33.691Z",
+}
+
+
+def check(case, time, header=None, pos=None):
+    header = header or FakeResponse(206, raw_text=case["header"])
+    c, t = checker([FakeResponse(200, raw_text=case["answer"]), header])
+    return c.check_observation("T14", time, *(pos or case["pos"]), now=NOW), t
+
+
+def test_the_shutter_times_replace_the_wrong_start_time():
+    r, t = check(SEP, SEP["published"])
+    assert (r.decision, r.reason) == (Decision.PASS, Reason.MID_MATCH)
+    assert abs(r.match.offset_from_mid_s) < 0.05
+    e = r.match.exposure
+    assert (e.time_native, e.time_format) == ("2017-09-13T09:52:16.455", "isot")
+    assert e.exptime_s == pytest.approx(80.012)
+    assert (e.wrong_time.time_native, e.time_error_s) == ("58009.4112746", 0.0)
+    req = t.requests[1]
+    assert req["url"].endswith("/data/pub/CFHT/2170764o.fits.fz")
+    assert req["headers"]["Range"] == "bytes=0-11519"  # not the 300 MB file
+
+
+def test_a_time_from_mjd_obs_is_not_rejected_but_explained():
+    r, _ = check(SEP, SEP["from_mjd_obs"])
+    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.INCONCLUSIVE)
+    assert "SHUTOPEN" in r.hint
+    assert r.match.offset_from_mid_s == pytest.approx(-2.31, abs=0.02)
+
+
+@pytest.mark.parametrize(
+    "time",
+    [
+        "2017-09-13T09:52:16.455Z",  # the start
+        "2017-09-13T09:52:51.500Z",  # neither the real nor the old mid-time
+        "2017-09-13T09:53:00.000Z",
+        "2017-09-13T09:53:33.500Z",  # 37 s late
+    ],
+)
+def test_any_other_wrong_time_still_rejects(time):
+    assert check(SEP, time)[0].decision is Decision.REJECT
+
+
+@pytest.mark.parametrize("which", ["published", "from_mjd_obs"])
+def test_without_shutter_times_the_time_neither_passes_nor_rejects(which):
+    r, _ = check(JAN, JAN[which])
+    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.INCONCLUSIVE)
+    assert "no shutter times" in r.hint
+    assert r.match.exposure.time_error_s == 6.0
+
+
+def test_without_shutter_times_a_time_far_off_or_another_place_rejects():
+    r, _ = check(JAN, "2017-01-29T06:12:00Z")
+    assert (r.decision, r.reason) == (Decision.REJECT, Reason.TIME_MISMATCH)
+    ra, dec = JAN["pos"]
+    r, _ = check(JAN, JAN["published"], pos=(ra + 3.0, dec))
+    assert (r.decision, r.reason) == (Decision.REJECT, Reason.NO_EXPOSURE)
+
+
+def test_a_header_that_is_not_public_does_not_reject_or_stop_the_source():
+    r, _ = check(SEP, SEP["published"], FakeResponse(401, raw_text="no"))
+    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.INCONCLUSIVE)
+    assert "not public yet" in r.hint
+    assert [a.outcome for a in r.attempts] == ["answered"]
+
+
+@pytest.mark.parametrize(
+    "mirror",
+    [h for h in sorted(CadcCfhtAdapter.allowed_hosts) if h.endswith("canfar.net")],
+)
+def test_a_download_is_followed_to_each_storage_site(mirror):
+    c, _ = checker(
+        [
+            FakeResponse(200, raw_text=SEP["answer"]),
+            FakeResponse(303, headers={"Location": f"https://{mirror}/files/x"}),
+            FakeResponse(206, raw_text=SEP["header"]),
+        ]
+    )
+    r = c.check_observation("T14", SEP["published"], *SEP["pos"], now=NOW)
+    assert r.decision is Decision.PASS
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        FakeResponse(404, raw_text="no"),
+        FakeResponse(303, headers={"Location": "https://example.org/files/x"}),
+        FakeResponse(206, raw_text="not a header"),
+        FakeResponse(206, raw_text=SEP["header"].replace("'2170764o'", "'2170765o'")),
+    ],
+)
+def test_an_unexpected_header_answer_is_an_api_error(answer):
+    r, _ = check(SEP, SEP["published"], answer)
+    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.API_ERROR)
+
+
+def test_an_outage_of_the_file_service_is_an_outage():
+    r, _ = check(SEP, SEP["published"], FakeResponse(503))
+    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.SOURCE_DOWN)
+    assert r.retry_after is not None
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("09:53:36.467", "09:59:36.467"),  # does not fit EXPTIME
+        ("09:52:16.455", "09:52:76.455"),  # not a time
+    ],
+)
+def test_shutter_times_that_make_no_sense_are_not_used(old, new):
+    assert SEP["header"].count(old) == 1
+    header = FakeResponse(206, raw_text=SEP["header"].replace(old, new))
+    r, _ = check(SEP, SEP["published"], header)
+    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.INCONCLUSIVE)
+
+
+def test_no_header_is_read_before_2017():
+    c, t = checker([FakeResponse(200, raw_text=ANSWER)])
+    assert c.check_observation("T14", MID, RA, DEC, now=NOW).decision is Decision.PASS
+    assert len(t.requests) == 1
+
+
+def test_each_header_is_read_once():
+    a, t = cfht(
+        FakeResponse(200, raw_text=SEP["answer"]),
+        FakeResponse(206, raw_text=SEP["header"]),
+        FakeResponse(200, raw_text=SEP["answer"]),
+    )
+    ra, dec = SEP["pos"]
+    where = SkyRegion(ra_deg=ra, dec_deg=dec, radius_deg=0.0)
+    when = TimeWindow(start_mjd=58009.411, end_mjd=58009.412)
+    first = a.find_exposures("T14", when, where)
+    assert a.find_exposures("T14", when, where) == first
+    assert len(first) == 1 and len(t.requests) == 3

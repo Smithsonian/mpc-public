@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VOTABLE xmlns="http://www.ivoa.net/xml/VOTable/v1.3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.4">
+  <RESOURCE type="results">
+    <INFO name="QUERY_STATUS" value="OK" />
+    <INFO name="QUERY_TIMESTAMP" value="2026-12-28T22:03:43.466" />
+    <INFO name="QUERY" value="SELECT o.observationID, p.productID, p.time_bounds_lower, p.time_exposure, p.position_bounds, p.dataRelease, o.proposal_id FROM caom2.Observation o JOIN caom2.Plane p ON p.obsID = o.obsID WHERE o.collection = 'CFHT' AND o.instrument_name = 'MegaPrime' AND o.type = 'OBJECT' AND p.calibrationLevel = 1 AND p.time_bounds_lower BETWEEN 57782.25377776621 AND 57782.254009247685 AND INTERSECTS(CIRCLE('ICRS', 17.9523, 10.1792, 0.0002777777777777778), p.position_bounds) = 1" />
+    <TABLE>
+      <FIELD name="observationID" datatype="char" arraysize="128*" utype="caom2:Observation.observationID">
+        <DESCRIPTION>collection-specific unique observation identifier</DESCRIPTION>
+      </FIELD>
+      <FIELD name="productID" datatype="char" arraysize="64*" utype="caom2:Plane.productID">
+        <DESCRIPTION>name of this product</DESCRIPTION>
+      </FIELD>
+      <FIELD name="time_bounds_lower" datatype="double" unit="d" utype="caom2:Plane.time.bounds.lower">
+        <DESCRIPTION>lower bound on time axis (Modified Julian Day)</DESCRIPTION>
+      </FIELD>
+      <FIELD name="time_exposure" datatype="double" unit="s" utype="caom2:Plane.time.exposure">
+        <DESCRIPTION>median exposure time per pixel</DESCRIPTION>
+      </FIELD>
+      <FIELD name="position_bounds" datatype="char" arraysize="*" unit="deg" utype="caom2:Plane.position.bounds" xtype="shape">
+        <DESCRIPTION>positional coverage of the data</DESCRIPTION>
+      </FIELD>
+      <FIELD name="dataRelease" datatype="char" arraysize="23*" utype="caom2:Plane.dataRelease" xtype="timestamp">
+        <DESCRIPTION>date the data for a plane is public (UTC)</DESCRIPTION>
+      </FIELD>
+      <FIELD name="proposal_id" datatype="char" arraysize="128*" utype="caom2:Observation.proposal.id">
+        <DESCRIPTION>collection-specific unique proposal identifier</DESCRIPTION>
+      </FIELD>
+      <DATA>
+        <TABLEDATA>
+<TR><TD>2074708</TD><TD>2074708o</TD><TD>57782.2538619</TD><TD>600.0459999999996</TD><TD>polygon 18.328648356698665 10.270974662862912 18.329659777668773 9.791662476920024 18.219017113494377 9.532843100101147 17.222676692694016 9.529441943654518 17.10985039360711 9.788674245253944 17.107575696066473 10.268359581190865 17.217717583264044 10.527385328921 18.21608053369712 10.530502233718224</TD><TD>2018-02-28T00:00:00.000</TD><TD>16BH23</TD></TR></TABLEDATA>
+      </DATA>
+    </TABLE>
+    <INFO name="placeholder" value="ignore" />
+  </RESOURCE>
+</VOTABLE>

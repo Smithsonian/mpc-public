@@ -511,13 +511,16 @@ class ArchiveAdapter(ABC):
         return Coverage(kind="point", position=(ra_deg, dec_deg), level=level)
 
     def exposure(self, **fields: Any) -> Exposure:
-        """Build an Exposure with this adapter's name and time conventions."""
+        """Build an Exposure with this adapter's name and time conventions.
+
+        ``time_format`` can be given for a time that is written in another
+        format. The scale and the convention are always the adapter's own.
+        """
         return Exposure(
             archive=self.name,
             time_scale=self.time_scale,
             time_convention=self.time_convention,
-            time_format=self.time_format,
-            **fields,
+            **{"time_format": self.time_format, **fields},
         )
 
     @staticmethod
