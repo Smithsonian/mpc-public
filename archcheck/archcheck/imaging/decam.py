@@ -239,12 +239,22 @@ def _extension(http: HttpClient, md5: str, index: int) -> fits.ImageHDU:
     raw = http.request_bytes(f"{BASE_URL}/api/retrieve/{md5}/", params={"hdus": index})
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", FITSFixedWarning)
+        # Some DECam headers carry a card that is not FITS (for example a
+        # keyword "TOO15B_20151227_...[N4,noinherit]..."); it is dropped.
+        warnings.simplefilter("ignore", fits.verify.VerifyWarning)
         hdul = fits.open(io.BytesIO(raw))
         hdus = [h for h in hdul if h.data is not None and h.data.ndim == 2]
-    if len(hdus) != 1:
-        raise ArchiveAPIError(f"{md5} extension {index}: expected one image")
-    hdu = hdus[0]
-    return fits.ImageHDU(data=np.asarray(hdu.data), header=hdu.header)
+        if len(hdus) != 1:
+            raise ArchiveAPIError(f"{md5} extension {index}: expected one image")
+        hdu = hdus[0]
+        header = fits.Header(
+            [
+                c
+                for c in hdu.header.cards
+                if c.keyword == "" or _KEYWORD.fullmatch(c.keyword)
+            ]
+        )
+        return fits.ImageHDU(data=np.asarray(hdu.data), header=header)
 
 
 def gaussian_psf(
