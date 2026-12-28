@@ -153,3 +153,21 @@ def test_packaged_x05_ppdb_takes_only_alert_production_ids():
     assert r.not_checkable_reason("X05", day, "LSST-AP-DS-123") is Reason.NOT_VALIDATED
     for sub_id in ("LSST-AP-DS-123-A", "LSST-AP-DS-123-B", ""):
         assert r.not_checkable_reason("X05", day, sub_id) is Reason.UNSUPPORTED_ID
+
+
+def test_a_time_tolerance_is_positive_and_only_for_the_official_source():
+    assert reg(dict(ENTRY, time_tolerance_s=0.005)).source[0].time_tolerance_s == 0.005
+    with pytest.raises(ValidationError):
+        reg(dict(ENTRY, time_tolerance_s=0.0))
+    with pytest.raises(ValidationError, match="only for the authoritative"):
+        reg(
+            ENTRY,
+            dict(
+                ENTRY,
+                adapter="fb",
+                role="fallback",
+                priority=1,
+                covers_all_telescopes=False,
+                time_tolerance_s=1.0,
+            ),
+        )

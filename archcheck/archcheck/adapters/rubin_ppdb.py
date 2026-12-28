@@ -51,8 +51,8 @@ What the live service showed on 2026-12-10:
 * The service ignores ``FORMAT=csv`` and always answers with a VOTable.
 
 Other kinds of Rubin ``obsSubID`` (``AP-S``, ``NV-S``, ``RFL-DS``,
-``pDP1-DS``, ``pDP2-DS``) have no table here. The registry entry's
-``sub_id_pattern`` sends only ``LSST-AP-DS-`` IDs to this adapter.
+and those of the data previews) have no table here. ``rubin_dp2`` looks up
+those of DP2. The registry entry's ``sub_id_pattern`` sends only ``LSST-AP-DS-`` IDs to this adapter.
 """
 
 from __future__ import annotations

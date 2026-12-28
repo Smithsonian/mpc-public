@@ -63,6 +63,30 @@ class FakeTransport:
         return item
 
 
+def votable(columns: dict[str, tuple[str, str | None]], rows: list[list[Any]]) -> str:
+    """A TAP answer as a VOTable. ``columns`` maps each name to (datatype, unit)."""
+    fields = "".join(
+        f'<FIELD name="{name}" datatype="{kind}"'
+        + (' arraysize="*"' if kind == "char" else "")
+        + (f' unit="{unit}"' if unit else "")
+        + "/>"
+        for name, (kind, unit) in columns.items()
+    )
+    cells = "".join(
+        "<TR>"
+        + "".join("<TD/>" if v is None else f"<TD>{v}</TD>" for v in row)
+        + "</TR>"
+        for row in rows
+    )
+    return (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        '<VOTABLE xmlns="http://www.ivoa.net/xml/VOTable/v1.3" version="1.4">'
+        '<RESOURCE type="results"><INFO name="QUERY_STATUS" value="OK"/>'
+        f"<TABLE>{fields}<DATA><TABLEDATA>{cells}</TABLEDATA></DATA></TABLE>"
+        "</RESOURCE></VOTABLE>"
+    )
+
+
 def make_client(transport: FakeTransport) -> HttpClient:
     sleeps: list[float] = []
     client = HttpClient(

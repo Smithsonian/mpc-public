@@ -14,7 +14,7 @@ import math
 import os
 import tomllib
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from types import MappingProxyType
 
@@ -119,6 +119,21 @@ class Settings:
         """The detection position tolerance for this obscode, in degrees."""
         tol = self.station_tolerances.get(obscode)
         return tol.detection_deg if tol else self.detection_margin_deg
+
+    def with_time_tolerance(self, obscode: str, time_s: float | None) -> Settings:
+        """These settings, with another time tolerance for one obscode.
+
+        A registry source can set its own time tolerance (``time_tolerance_s``).
+        None changes nothing.
+        """
+        if time_s is None:
+            return self
+        own = Tolerances(
+            time_s=time_s, detection_deg=self.detection_margin_for(obscode)
+        )
+        return replace(
+            self, station_tolerances={**self.station_tolerances, obscode: own}
+        )
 
     def __post_init__(self) -> None:
         """Refuse values that would make the checks wrong (for example a negative tolerance)."""

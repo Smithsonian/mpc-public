@@ -35,7 +35,7 @@
 #   docs_url       = "https://..."
 #   contact        = "..."
 
-registry_version = "2026-12-22.1"
+registry_version = "2026-12-28.1"
 
 [[source]]
 obscode            = "W84"
@@ -106,8 +106,8 @@ docs_url           = "https://www.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/en/doc/tap/"
 contact            = "cadc@nrc-cnrc.gc.ca"
 
 # X05 (Rubin LSSTCam). Only detections that can be looked up by obsSubID are
-# checked. An adapter for Rubin Data Preview 2 (DP2) is kept in a later pull
-# request, and it may not be needed at all (see TODO.md).
+# checked. Each X05 source takes its own forms of obsSubID, so only one of them
+# is asked about an observation.
 #
 # Rubin detections from Alert Production difference images have the obsSubID
 # "LSST-AP-DS-<diaSourceId>", and the PPDB can look them up by that ID.
@@ -135,6 +135,32 @@ covers_all_telescopes = true
 coverage_start     = "2025-05-01"
 coverage_end       = "open"
 docs_url           = "https://sdm-schemas.lsst.io/apdb.html"
+contact            = "https://community.lsst.org/"
+
+# X05, detections in Rubin Data Preview 2 (DP2). Rubin's guidance for
+# submitters gives them the obsSubID "LSST-DP2-DS-<diaSourceId>" or
+# "LSST-DP2-S-<sourceId>". The IDs have 18 digits. A longer number might not
+# fit in the archive's integers, and would then stop the whole query.
+[[source]]
+obscode            = "X05"
+adapter            = "rubin_dp2"
+role               = "authoritative"
+priority           = 0
+sub_id_pattern     = "LSST-DP2-D?S-[0-9]{1,18}"
+# Submitters copy the visit mid-time from the catalogue, to the millisecond.
+# So 5 ms is enough, and the temporary 0.3 s of X05 is not needed here.
+time_tolerance_s   = 0.005
+# Not public, so it needs a Rubin token. "testing" until the MPC has a service
+# token and there is a validation record.
+status             = "testing"
+# The submitter says that the detection is in DP2, and DP2 is a fixed release.
+# So an ID that is not in DP2 is wrong.
+covers_all_telescopes = true
+# DP2 holds visits from 2025-04-25 to 2026-01-07. The end stays "open", so that
+# a DP2 detection reported with a wrong, later date is rejected, not left out.
+coverage_start     = "2025-04-25"
+coverage_end       = "open"
+docs_url           = "https://sdm-schemas.lsst.io/dp2.html"
 contact            = "https://community.lsst.org/"
 
 # 250 (Hubble Space Telescope). MAST is Hubble's official archive. The

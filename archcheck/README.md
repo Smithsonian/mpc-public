@@ -53,15 +53,15 @@ A catalogue lookup is cheaper than a cutout.
 | --- | --- | --- |
 | Exposure search (`exposure_search`). The archive returns exposures with footprints. | 1, 2 | In the core. First adapter: DECam (#122). |
 | Position lookup (`position_lookup`). The archive lists the images that contain a position. | 1, 2 | First adapter: SSOIS (#122), fallback only. |
-| Detection catalogue, asked by the ID that the submitter quotes (`detection_id`). | 1, 2, 3 | First adapter: Rubin PPDB (#119). |
+| Detection catalogue, asked by the ID that the submitter quotes (`detection_id`). | 1, 2, 3 | Rubin PPDB (#119) and Rubin DP2. |
 | Detection catalogue, asked by position and time. | 3 | Planned. |
 | Cutout of the image, then a measured peak. | 3 | Planned. |
 
 Some sources answer both parts at once. A detection source looks up the
 detection that the submitter quotes by ID (ADES `obsSubID`). If the
 detection is there, at the reported position and mid-time, then both the
-exposure and the measured source exist. The Rubin PPDB adapter
-(`rubin_ppdb`) works this way.
+exposure and the measured source exist. The Rubin adapters
+(`rubin_ppdb` and `rubin_dp2`) work this way.
 
 ## How one observation is checked
 
@@ -181,7 +181,7 @@ code that applies them is `archcheck/verdicts.py`.
 13. **No cache in the core.** An archive can add an exposure later, so an old
     empty answer could wrongly reject a resubmission.
 14. **Detection sources.** A detection source is asked by ID, in groups of IDs
-    (200 for the PPDB), not by time and sky. Only the detection with the
+    (200 for Rubin), not by time and sky. Only the detection with the
     quoted ID can match, and only if the archive has not withdrawn it, its
     mid-time matches, and the reported position is within the obscode's
     detection tolerance (rule 15). Otherwise the result is REJECT /
@@ -194,6 +194,9 @@ code that applies them is `archcheck/verdicts.py`.
     tolerance for each listed obscode. Every other obscode uses the defaults
     in `Settings` (1 s and 1 arcsec). The edge margin (rule 7) is the same for
     every obscode. X05 (Rubin LSSTCam) uses 0.1 arcsec and, for now, 0.3 s.
+    An official source can have its own time tolerance in the registry
+    (`time_tolerance_s`). `rubin_dp2` uses 5 ms, because submitters copy the
+    time from the catalogue to the millisecond.
 16. **Rubin's reported time** is `DiaSource.midpointMjdTai`, converted from
     TAI to UTC, as Rubin's guidance for submitters requires. The X05 time
     tolerance is **temporarily 0.3 s instead of 0.1 s**, because Rubin's own
@@ -237,6 +240,7 @@ and its cassette README say how the service behaves):
 | W84 (DECam) | CADC SSOIS (`cadc_ssois`) | fallback 2 | none: SSOIS tests containment itself | testing |
 | T14 (CFHT MegaCam) | CADC TAP, CAOM tables (`cadc_cfht`) | authoritative | mosaic outline polygon | testing |
 | X05 (Rubin LSSTCam) | Rubin PPDB, `ppdb.DiaSource` by `obsSubID` (`rubin_ppdb`; needs a Rubin token) | authoritative detection source | the detection's own position | testing |
+| X05 (Rubin LSSTCam) | Rubin DP2, `dp2.DiaSource` and `dp2.Source` by `obsSubID` (`rubin_dp2`; needs a Rubin token) | authoritative detection source | the detection's own position | testing |
 | 250 (Hubble Space Telescope) | MAST ObsCore, through TAP (`mast_hst`) | authoritative | each CCD's polygon | testing |
 
 Every source stays `testing` until there is a reviewed validation record and
@@ -265,8 +269,13 @@ WFC3/UVIS CCD is not covered. See `TODO.md`, sections 2 and 6.
 
 X05 waits until the MPC has a Rubin service token and has told Rubin
 submitters that X05 observations must carry an `obsSubID`. Only
-`LSST-AP-DS-` IDs can be looked up. Real PPDB rows are restricted, so their
-tests read a private folder outside the repository.
+`LSST-AP-DS-` IDs (in the PPDB) and `LSST-DP2-DS-` and `LSST-DP2-S-` IDs (in
+DP2) can be looked up. Real PPDB rows are restricted, so their tests read a
+private folder outside the repository. The DP2 tests use the 18 detections
+that Rubin published as its example.
+
+archcheck looks up every detection itself. It does not use the signature that
+Rubin's own checker can add to a file.
 
 ## Use
 

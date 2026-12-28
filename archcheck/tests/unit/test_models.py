@@ -137,3 +137,16 @@ def test_tolerances_come_from_the_station_table_or_the_defaults():
 def test_unusable_coverage_is_refused(fields):
     with pytest.raises(ValidationError):
         Coverage(**fields)
+
+
+def test_a_source_can_have_its_own_time_tolerance():
+    from archcheck.config import Settings
+
+    s = Settings()
+    assert s.with_time_tolerance("X05", None) is s
+    own = s.with_time_tolerance("X05", 0.005)
+    assert own.time_tolerance_for("X05") == 0.005
+    assert own.detection_margin_for("X05") == s.detection_margin_for("X05")
+    # Nothing else changes: not another obscode, nor the settings themselves.
+    assert own.time_tolerance_for("W84") == s.time_tolerance_for("W84")
+    assert s.time_tolerance_for("X05") == 0.3
