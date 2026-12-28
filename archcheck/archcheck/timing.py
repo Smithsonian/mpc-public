@@ -23,6 +23,7 @@ takes more than a second.
 
 from __future__ import annotations
 
+import re
 import warnings
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -36,9 +37,22 @@ from archcheck.models import Exposure, TimeMatch
 SECONDS_PER_DAY = 86400.0
 TOLERANCE_GUARD_S = 1e-5
 
+# A complete ISO date and time. astropy fills in a missing hour, minute or
+# second with zeros, and reads 09:58:4 as 09:58:04.
+COMPLETE_ISO_TIME = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?Z?"
+)
+
 
 def _read_times(values: Sequence[Any], **kwargs: Any) -> Time:
-    """Read ISO times with astropy. Raise ValueError for a time that does not exist."""
+    """Read ISO times with astropy.
+
+    Raises:
+        ValueError: if a time is not complete, or does not exist.
+    """
+    for v in values:
+        if isinstance(v, str) and not COMPLETE_ISO_TIME.fullmatch(v):
+            raise ValueError(f"an ISO time must be YYYY-MM-DDTHH:MM:SS[.sss]: {v!r}")
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         t = Time(list(values), **kwargs)
@@ -69,7 +83,8 @@ def parse_utc_many(values: Sequence[str | float]) -> list[float]:
     """Return the MJD(UTC) of many reported UTC times, in input order.
 
     Each time is an ISO 8601 string (an ADES ``obsTime`` ending in "Z" is
-    fine) or an MJD float. Each kind is converted in one call.
+    fine) or an MJD float. Each kind is converted in one call. An ISO time
+    must be complete, down to two digits of seconds.
     """
     if any(isinstance(v, bool | np.bool_) for v in values):
         raise ValueError("a time cannot be True or False")
@@ -110,9 +125,6 @@ def _start_mid_tai(exposures: Sequence[Exposure]) -> tuple[np.ndarray, np.ndarra
         if fmt == "mjd":
             t = Time(np.array(values, dtype=float), format="mjd", scale=scale)
         else:
-            # astropy fills in a missing hour, minute or second with zeros.
-            if any(value.count(":") != 2 for value in values):
-                raise ValueError("an ISO exposure time must include HH:MM:SS")
             t = _read_times(values, format="isot", scale=scale)
         tai[idx] = t.tai.mjd
     half = np.array([e.exptime_s for e in exposures]) / 2.0 / SECONDS_PER_DAY

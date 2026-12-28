@@ -33,6 +33,32 @@ def tai(iso):
     return utc_mjd_to_tai_mjd(parse_utc(iso))
 
 
+INCOMPLETE = [
+    "2017-08-16",
+    "2017-08-16T09",
+    "2017-08-16T09:58",
+    "2017-08-16T09:58:4",
+    "2017-08-16T09:58:4.5",
+    "2017-08-16T9:58:42",
+]
+
+
+@pytest.mark.parametrize("time", INCOMPLETE)
+def test_an_incomplete_time_is_refused(time):
+    # Review of #117 (PerezHz). astropy would read each one as another time.
+    with pytest.raises(ValueError, match="must be YYYY-MM-DD"):
+        parse_utc(time)
+    with pytest.raises(ValueError, match="must be YYYY-MM-DD"):
+        exposure_times(exp(time))
+
+
+@pytest.mark.parametrize("tail", ["", "Z", ".0", ".000000Z"])
+def test_a_complete_time_is_read_with_or_without_fraction_and_z(tail):
+    assert parse_utc("2017-08-16T09:58:42" + tail) == pytest.approx(
+        57981.4157638889, abs=1e-9
+    )
+
+
 def test_start_convention_gives_mid_half_exposure_later():
     t = exposure_times(exp("2017-08-16T09:57:57"))
     assert t.start_utc.startswith("2017-08-16T09:57:57.000")

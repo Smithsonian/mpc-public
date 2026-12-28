@@ -597,10 +597,13 @@ def test_a_nearer_uncertain_time_does_not_hide_a_certain_one(order):
     assert res.match.exposure.time_native == "2017-08-16T09:58:42.000"
 
 
-@pytest.mark.parametrize("native", ["2017-08-16", "2017-08-16T09:58"])
+@pytest.mark.parametrize(
+    "native", ["2017-08-16", "2017-08-16T09:58", "2017-08-16T09:58:4"]
+)
 def test_an_archive_time_without_seconds_is_an_api_error(native):
     # Review of #117 (PerezHz): astropy reads "2017-08-16" as midnight, which
-    # gave REJECT / NO_EXPOSURE for a correct report.
+    # gave REJECT / NO_EXPOSURE for a correct report. It reads 09:58:4 as
+    # 09:58:04, which gave REJECT / TIME_MISMATCH.
     partial = mid_exposure("archive", MID, CENTER).model_copy(
         update={"time_native": native}
     )
