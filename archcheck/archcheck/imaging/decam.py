@@ -58,7 +58,7 @@ from astropy.time import Time
 from astropy.wcs import WCS, FITSFixedWarning
 from pydantic import BaseModel, ConfigDict
 
-from archcheck.adapters.base import ArchiveAPIError, HttpClient
+from archcheck.adapters.base import AdapterError, ArchiveAPIError, HttpClient
 from archcheck.imaging.shape import SourceShape, measure_shape
 
 BASE_URL = "https://astroarchive.noirlab.edu"
@@ -80,11 +80,26 @@ MAX_REFERENCE_ROWS = 500
 _STEM = re.compile(r"(c4d_\d{6}_\d{6})_o[or]i")
 _PRODUCT = re.compile(r"(c4d_\d{6}_\d{6})_oo([iwd])_([A-Za-z]+)_v(\d+)\.fits\.fz")
 _KINDS = {"i": "image", "w": "wtmap", "d": "dqmask"}
+CUTOUT_HOST = "datalab.noirlab.edu"
+CUTOUT_URL = f"https://{CUTOUT_HOST}/svc/cutout"
+CUTOUT_MARGIN_PX = 8  # beyond the stamp, so a cut-out is clipped only by the CCD
 _KEYWORD = re.compile(r"[A-Z0-9_-]{1,8}")
 
 
 def _client(http: HttpClient | None) -> HttpClient:
     return http or HttpClient(allowed_hosts=frozenset({HOST}), timeout_s=180.0)
+
+
+def _cutout_client(http: HttpClient | None) -> HttpClient:
+    # One try: on any failure the archive's whole CCD is used instead.
+    return http or HttpClient(
+        allowed_hosts=frozenset({CUTOUT_HOST}),
+        timeout_s=60.0,
+        max_download_s=120.0,
+        max_retries=0,
+        max_timeout_retries=0,
+        rate_limit_per_s=4.0,
+    )
 
 
 class InstcalProducts(BaseModel):
@@ -237,6 +252,11 @@ def locate(
 
 def _extension(http: HttpClient, md5: str, index: int) -> fits.ImageHDU:
     raw = http.request_bytes(f"{BASE_URL}/api/retrieve/{md5}/", params={"hdus": index})
+    return _hdu(raw, f"{md5} extension {index}")
+
+
+def _hdu(raw: bytes, what: str) -> fits.ImageHDU:
+    """The one 2-D image in a FITS file, without non-FITS header cards."""
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", FITSFixedWarning)
         # Some DECam headers carry a card that is not FITS (for example a
@@ -245,7 +265,7 @@ def _extension(http: HttpClient, md5: str, index: int) -> fits.ImageHDU:
         hdul = fits.open(io.BytesIO(raw))
         hdus = [h for h in hdul if h.data is not None and h.data.ndim == 2]
         if len(hdus) != 1:
-            raise ArchiveAPIError(f"{md5} extension {index}: expected one image")
+            raise ArchiveAPIError(f"{what}: expected one image")
         hdu = hdus[0]
         header = fits.Header(
             [
@@ -255,6 +275,43 @@ def _extension(http: HttpClient, md5: str, index: int) -> fits.ImageHDU:
             ]
         )
         return fits.ImageHDU(data=np.asarray(hdu.data), header=header)
+
+
+def _filename(products: InstcalProducts, kind: str) -> str:
+    return f"{products.stem}_oo{kind}_{products.band}_v{products.version}.fits.fz"
+
+
+def _cutouts(
+    http: HttpClient,
+    products: InstcalProducts,
+    index: int,
+    ra_deg: float,
+    dec_deg: float,
+    half_px: int,
+) -> tuple[fits.ImageHDU, fits.ImageHDU, fits.ImageHDU]:
+    """Cut-outs of one CCD of the three products from Astro Data Lab.
+
+    The service needs only the archive file name and the extension; the
+    file does not have to be in Data Lab's image index. Raises on any
+    failure, so that the caller can use the archive instead.
+    """
+    size = 2 * (half_px + CUTOUT_MARGIN_PX) * PIXEL_SCALE_ARCSEC / 3600
+    out = []
+    for kind in ("i", "w", "d"):
+        raw = http.request_bytes(
+            CUTOUT_URL,
+            params={
+                "col": "",
+                "siaRef": _filename(products, kind),
+                "extn": index,
+                "POS": f"{ra_deg:.7f},{dec_deg:.7f}",
+                "SIZE": f"{size:.6f},{size:.6f}",
+            },
+        )
+        if not raw.startswith(b"SIMPLE  ="):
+            raise ArchiveAPIError(f"{products.stem}: a cut-out is not FITS")
+        out.append(_hdu(raw, f"{products.stem} cut-out {kind}"))
+    return out[0], out[1], out[2]
 
 
 def gaussian_psf(
@@ -324,7 +381,9 @@ class DecamMeasurement(BaseModel):
 
     status is "off_ccd" when no CCD holds the position (in a gap or off
     the field); nothing else is then filled. x and y are zero-based
-    pixels on the CCD. core_masked_fraction counts masked pixels within
+    pixels on the CCD, from the archive's header WCS. pixels_from says
+    whether the pixels came from a Data Lab cut-out or the archive's whole
+    CCD; cutout_error why a cut-out was not used. core_masked_fraction counts masked pixels within
     one FWHM of the position; neighbour_masked_fraction the stamp's pixels
     left out because they belong to other sources. Fluxes are in image counts; scale converts
     them to the magnitude-25 scale (see the module docstring).
@@ -340,6 +399,8 @@ class DecamMeasurement(BaseModel):
     hdu: int | None = None
     x: float | None = None
     y: float | None = None
+    pixels_from: Literal["cutout", "archive"] | None = None
+    cutout_error: str | None = None
     fwhm_px: float | None = None
     magzero: float | None = None
     scale: float | None = None
@@ -404,11 +465,16 @@ def measure_instcal(
     *,
     headers: list[dict[str, Any]] | None = None,
     http: HttpClient | None = None,
+    cutout_http: HttpClient | None = None,
+    use_cutouts: bool = True,
 ) -> DecamMeasurement:
     """Measure the signal at (ra, dec) in one DECam exposure's InstCal image.
 
-    headers, from read_headers(products.image), may be passed to avoid
-    fetching them again. This diagnostic never changes a verdict.
+    The pixels come from Astro Data Lab's cut-out service when it answers
+    (about 0.1 MB a product), and otherwise from the archive's whole CCD
+    (about 8 MB); pixels_from says which. headers, from
+    read_headers(products.image), may be passed to avoid fetching them
+    again. This diagnostic never changes a verdict.
     """
     client = _client(http)
     cards = (
@@ -420,11 +486,28 @@ def measure_instcal(
         return DecamMeasurement(
             stem=products.stem, status="off_ccd", band=products.band
         )
-    index, x, y = where
-    image = _extension(client, products.image, index)
-    wtmap = _extension(client, products.wtmap, index)
-    dqmask = _extension(client, products.dqmask, index)
+    index, ccd_x, ccd_y = where
+    ccd_header = _header(cards[index])
+    fwhm = _number(ccd_header, "FWHM")
+    if not 1.0 < fwhm < 30.0:
+        raise ArchiveAPIError(f"{products.stem}: implausible FWHM {fwhm}")
+    half = max(MIN_STAMP_HALF_PX, math.ceil(STAMP_HALF_FWHM * fwhm))
+    pixels_from: Literal["cutout", "archive"] = "archive"
+    cutout_error = None
+    if use_cutouts:
+        try:
+            image, wtmap, dqmask = _cutouts(
+                _cutout_client(cutout_http), products, index, ra_deg, dec_deg, half
+            )
+            pixels_from = "cutout"
+        except (AdapterError, OSError, ValueError) as exc:
+            cutout_error = f"{type(exc).__name__}: {exc}"[:300]
+    if pixels_from == "archive":
+        image = _extension(client, products.image, index)
+        wtmap = _extension(client, products.wtmap, index)
+        dqmask = _extension(client, products.dqmask, index)
     names = {h.header.get("EXTNAME") for h in (image, wtmap, dqmask)}
+    names.add(ccd_header.get("EXTNAME"))
     if len(names) != 1 or None in names:
         raise ArchiveAPIError(
             f"{products.stem}: products disagree on extension {index}"
@@ -437,13 +520,11 @@ def measure_instcal(
     ny, nx = image.data.shape
     if not (-0.5 <= x < nx - 0.5 and -0.5 <= y < ny - 0.5):
         raise ArchiveAPIError(f"{products.stem}: header and image WCS disagree")
-    fwhm = _number(hdr, "FWHM")
-    if not 1.0 < fwhm < 30.0:
-        raise ArchiveAPIError(f"{products.stem}: implausible FWHM {fwhm}")
+    if abs(_number(hdr, "FWHM") - fwhm) > 1e-6:
+        raise ArchiveAPIError(f"{products.stem}: the products disagree on FWHM")
     magzero = (
         _number(hdr, "MAGZERO") if "MAGZERO" in hdr else _number(primary, "MAGZERO")
     )
-    half = max(MIN_STAMP_HALF_PX, math.ceil(STAMP_HALF_FWHM * fwhm))
     ix, iy = round(x), round(y)
     x0, x1 = max(0, ix - half), min(nx, ix + half + 1)
     y0, y1 = max(0, iy - half), min(ny, iy + half + 1)
@@ -490,8 +571,10 @@ def measure_instcal(
         else _number(primary, "EXPTIME"),
         ccd=str(hdr.get("EXTNAME")),
         hdu=index,
-        x=x,
-        y=y,
+        x=ccd_x,
+        y=ccd_y,
+        pixels_from=pixels_from,
+        cutout_error=cutout_error,
         fwhm_px=fwhm,
         magzero=magzero,
         scale=10 ** (-0.4 * (magzero - 25.0)),

@@ -33,15 +33,37 @@ FILES = {
 }
 
 
-class Archive:
-    """Answers like the NOIRLab archive, from the recorded data."""
+KINDS = {
+    "i": FILES["a27d8d736661f06cca1ada17cac90ccf"],
+    "w": FILES["8bd26056f59268f5fed7cfdd3061ac0b"],
+    "d": FILES["9de23492d06a293cb7c882f260149f1f"],
+}
 
-    def __init__(self, find: Any = None) -> None:
+
+class Archive:
+    """Answers like the NOIRLab archive and Data Lab, from the recorded data.
+
+    cutouts is what Data Lab's cut-out service does: "ok" answers with the
+    recorded cut-outs, an int is an HTTP status, "html" an error page.
+    """
+
+    def __init__(self, find: Any = None, cutouts: str | int = 500) -> None:
         self.find = find
+        self.cutouts = cutouts
         self.requests: list[dict[str, Any]] = []
 
     def __call__(self, method: str, url: str, **kwargs: Any) -> FakeResponse:
         self.requests.append({"method": method, "url": url, **kwargs})
+        if url == decam.CUTOUT_URL:
+            params = kwargs["params"]
+            assert params["extn"] == 35 and params["col"] == ""
+            kind = params["siaRef"].split("_")[3][2]
+            assert params["siaRef"] == f"c4d_140428_080931_oo{kind}_VR_v1.fits.fz"
+            if self.cutouts == "ok":
+                return FakeResponse(200, (DATA / KINDS[kind]).read_bytes())
+            if self.cutouts == "html":
+                return FakeResponse(200, b"<html>Internal Server Error</html>")
+            return FakeResponse(int(self.cutouts), raw_text="<html>error</html>")
         path = url.removeprefix(decam.BASE_URL)
         if path == "/api/adv_search/find/":
             rows = self.find
@@ -65,6 +87,28 @@ def client(archive: Archive) -> HttpClient:
         transport=archive,
         sleep=lambda s: None,
         allowed_hosts=frozenset({decam.HOST}),
+    )
+
+
+def cutout_client(archive: Archive) -> HttpClient:
+    return HttpClient(
+        rate_limit_per_s=1000.0,
+        transport=archive,
+        sleep=lambda s: None,
+        allowed_hosts=frozenset({decam.CUTOUT_HOST}),
+        max_retries=0,
+        max_timeout_retries=0,
+    )
+
+
+def measure(products, ra, dec, archive, **kwargs):
+    return decam.measure_instcal(
+        products,
+        ra,
+        dec,
+        http=client(archive),
+        cutout_http=cutout_client(archive),
+        **kwargs,
     )
 
 
@@ -154,9 +198,10 @@ def test_the_ccd_is_found_from_the_headers(headers):
 @pytest.fixture(scope="module")
 def star(products, headers):
     archive = Archive()
-    m = decam.measure_instcal(products, *STAR, headers=headers, http=client(archive))
+    m = measure(products, *STAR, archive, headers=headers, use_cutouts=False)
     # Three extensions, and no header request: the headers were given.
     assert [r["url"].split("/")[5] for r in archive.requests] == list(FILES)
+    assert m.pixels_from == "archive" and m.cutout_error is None
     return m
 
 
@@ -172,7 +217,8 @@ def test_a_star_is_measured(star):
 
 
 def test_a_blank_position_is_consistent_with_noise(products, headers):
-    m = decam.measure_instcal(products, *BLANK, headers=headers, http=client(Archive()))
+    m = measure(products, *BLANK, Archive(cutouts="ok"), headers=headers)
+    assert m.pixels_from == "cutout"
     assert m.status == "measured"
     assert abs(m.forced.snr) < 5
     assert m.forced.chi2_dof < 3
@@ -182,7 +228,7 @@ def test_a_blank_position_is_consistent_with_noise(products, headers):
 
 def test_headers_are_fetched_when_not_given(products):
     archive = Archive()
-    m = decam.measure_instcal(products, *STAR, http=client(archive))
+    m = measure(products, *STAR, archive, use_cutouts=False)
     assert m.status == "measured"
     assert archive.requests[0]["params"] == {"format": "json"}
     assert len(archive.requests) == 4
@@ -190,9 +236,7 @@ def test_headers_are_fetched_when_not_given(products):
 
 def test_a_position_off_every_ccd_fetches_no_pixels(products, headers):
     archive = Archive()
-    m = decam.measure_instcal(
-        products, *FIELD_CENTRE, headers=headers, http=client(archive)
-    )
+    m = measure(products, *FIELD_CENTRE, archive, headers=headers)
     assert m.status == "off_ccd" and m.forced is None
     assert archive.requests == []
 
@@ -338,4 +382,43 @@ def test_reference_gaps_must_make_sense():
 )
 def test_a_bad_position_is_refused_not_reported_off_ccd(products, headers, pos):
     with pytest.raises(ValueError):
-        decam.measure_instcal(products, *pos, headers=headers, http=client(Archive()))
+        measure(products, *pos, Archive(), headers=headers)
+
+
+def test_a_cut_out_gives_the_same_measurement_as_the_whole_ccd(products, headers, star):
+    archive = Archive(cutouts="ok")
+    m = measure(products, *STAR, archive, headers=headers)
+    assert m.pixels_from == "cutout" and m.cutout_error is None
+    # Only the three cut-outs: nothing from the archive.
+    assert [r["url"] for r in archive.requests] == [decam.CUTOUT_URL] * 3
+    size = float(archive.requests[0]["params"]["SIZE"].split(",")[0])
+    half = m.stamp_half_px + decam.CUTOUT_MARGIN_PX
+    assert size == pytest.approx(2 * half * decam.PIXEL_SCALE_ARCSEC / 3600, abs=1e-6)
+    assert m.forced == star.forced and m.free == star.free
+    assert (m.x, m.y, m.ccd) == (star.x, star.y, star.ccd)
+
+
+@pytest.mark.parametrize("failure", [500, 404, "html"])
+def test_a_failed_cut_out_falls_back_to_the_archive(products, headers, star, failure):
+    archive = Archive(cutouts=failure)
+    m = measure(products, *STAR, archive, headers=headers)
+    assert m.pixels_from == "archive" and m.cutout_error
+    urls = [r["url"] for r in archive.requests]
+    # One try at the first cut-out, then the archive's three extensions.
+    assert urls[0] == decam.CUTOUT_URL and urls.count(decam.CUTOUT_URL) == 1
+    assert len(urls) == 4
+    assert m.forced == star.forced
+
+
+def test_a_cut_out_from_another_ccd_is_refused(products, headers, monkeypatch):
+    real = decam._hdu
+
+    def renamed(raw, what):
+        hdu = real(raw, what)
+        if "cut-out" in what:
+            hdu.header["EXTNAME"] = "N4"
+        return hdu
+
+    monkeypatch.setattr(decam, "_hdu", renamed)
+    with pytest.raises(ArchiveAPIError, match="disagree"):
+        measure(products, *STAR, Archive(cutouts="ok"), headers=headers)

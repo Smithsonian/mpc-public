@@ -25,9 +25,14 @@ exposure?
    archive (about 150 kB). `locate` finds the CCD whose WCS holds the
    position. A position in a gap between CCDs is reported as off the CCD,
    not as "no signal".
-3. **Pixels.** Only that one extension of each product is downloaded:
-   about 5 MB of image, 2.5 MB of weights and 0.1 MB of mask, not the
-   316 MB file. The image's own WCS decides the pixel position.
+3. **Pixels.** A cut-out of that CCD of each product, from Astro Data
+   Lab's cut-out service (`https://datalab.noirlab.edu/svc/cutout`, given
+   the archive file name and extension; the file does not have to be in
+   Data Lab's image index). About 0.1 MB each, 1-16 s on 28 December 2026.
+   If the service fails (it answered HTTP 500 for 1 of 5 exposures tried),
+   the whole CCD comes from the archive instead: about 5 MB of image,
+   2.5 MB of weights and 0.1 MB of mask, 1-4 minutes. `pixels_from` says
+   which. The image's own WCS decides the pixel position.
 4. **Measurement.** A pixel-integrated Gaussian with the CCD's FWHM (from
    its header) and a constant background, fitted by weighted least
    squares, with masked pixels left out:
@@ -45,9 +50,11 @@ exposure?
 
 ## Known limits
 
-- **Speed.** One measurement downloads about 8 MB and the header JSON. On
-  28 December 2026 this took 1-4 minutes, mostly the weight map (once
-  197 s). The 300 s download limit (`HttpClient.max_download_s`) applies.
+- **Speed.** The header JSON (about 150 kB, 15-100 s) is still fetched to
+  find the CCD and its FWHM. The cut-outs then take about 15-30 s for all
+  three products; the archive fallback 1-4 minutes (the weight map once
+  197 s). Searching Data Lab's index (SIA) is not used: it was slow and
+  lacked most of the exposures W84 reports use.
 - **MAGZERO** is assumed to give total counts for magnitude zero, as the
   DECam Community Pipeline documents. The difference only needs it to be
   consistent between exposures; validation step B1 checks that.
