@@ -1,0 +1,341 @@
+"""The DECam (W84) image measurement, with data recorded from NOIRLab.
+
+The recorded data (tests/imaging/data/decam, 28 December 2026) are the
+InstCal product search and every extension's header for exposure 307212
+(c4d_140428_080931), and 170 x 170 pixel cut-outs of its image, weight map
+and mask on CCD N5 (extension 35). The cut-outs keep the real pixels; only
+CRPIX and NAXIS change. They hold a star and a blank position 60 pixels
+away.
+"""
+
+import json
+import math
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pytest
+from conftest import FakeResponse
+
+from archcheck.adapters.base import ArchiveAPIError, HttpClient
+from archcheck.imaging import decam
+
+DATA = Path(__file__).parent / "data" / "decam"
+RAW = "c4d_140428_080931_ori"
+MID = "2014-04-28T08:08:12.434684"
+STAR = (228.37015, -27.180096)
+BLANK = (228.375092, -27.184483)
+FIELD_CENTRE = (227.99166666666665, -27.12361111111111)  # in a gap between CCDs
+FILES = {
+    "a27d8d736661f06cca1ada17cac90ccf": "cut_image_307212_n5.fits.fz",
+    "8bd26056f59268f5fed7cfdd3061ac0b": "cut_wtmap_307212_n5.fits.fz",
+    "9de23492d06a293cb7c882f260149f1f": "cut_dqmask_307212_n5.fits.fz",
+}
+
+
+class Archive:
+    """Answers like the NOIRLab archive, from the recorded data."""
+
+    def __init__(self, find: Any = None) -> None:
+        self.find = find
+        self.requests: list[dict[str, Any]] = []
+
+    def __call__(self, method: str, url: str, **kwargs: Any) -> FakeResponse:
+        self.requests.append({"method": method, "url": url, **kwargs})
+        path = url.removeprefix(decam.BASE_URL)
+        if path == "/api/adv_search/find/":
+            rows = self.find
+            if rows is None:
+                rows = json.loads((DATA / "find_products_307212.json").read_text())
+            return FakeResponse(200, rows)
+        if path.startswith("/api/header/"):
+            return FakeResponse(
+                200, json.loads((DATA / "headers_307212.json").read_text())
+            )
+        if path.startswith("/api/retrieve/"):
+            md5 = path.split("/")[3]
+            assert kwargs["params"] == {"hdus": 35}
+            return FakeResponse(200, (DATA / FILES[md5]).read_bytes())
+        raise AssertionError(f"unexpected request {url}")
+
+
+def client(archive: Archive) -> HttpClient:
+    return HttpClient(
+        rate_limit_per_s=1000.0,
+        transport=archive,
+        sleep=lambda s: None,
+        allowed_hosts=frozenset({decam.HOST}),
+    )
+
+
+@pytest.fixture(scope="module")
+def products():
+    return decam.find_products(RAW, MID, http=client(Archive()))
+
+
+@pytest.fixture(scope="module")
+def headers():
+    return json.loads((DATA / "headers_307212.json").read_text())
+
+
+def test_products_are_found_by_name_and_mid_time(products):
+    assert products.stem == "c4d_140428_080931"
+    assert products.version == 1 and products.band == "VR"
+    assert products.image == "a27d8d736661f06cca1ada17cac90ccf"
+    assert products.wtmap == "8bd26056f59268f5fed7cfdd3061ac0b"
+    assert products.dqmask == "9de23492d06a293cb7c882f260149f1f"
+
+
+def _rows(names: list[tuple[str, str]]) -> list[dict[str, Any]]:
+    head = json.loads((DATA / "find_products_307212.json").read_text())[0]
+    kinds = {"i": "image", "w": "wtmap", "d": "dqmask"}
+    return [head] + [
+        {
+            "archive_filename": f"/net/archive/pipe/x/{name}",
+            "md5sum": md5,
+            "prod_type": kinds[name.split("_")[3][2]],
+        }
+        for name, md5 in names
+    ]
+
+
+def test_the_newest_complete_version_is_used():
+    rows = _rows(
+        [
+            ("c4d_140428_080931_ooi_VR_v1.fits.fz", "1" * 32),
+            ("c4d_140428_080931_oow_VR_v1.fits.fz", "2" * 32),
+            ("c4d_140428_080931_ood_VR_v1.fits.fz", "3" * 32),
+            ("c4d_140428_080931_ooi_VR_v2.fits.fz", "4" * 32),
+            ("c4d_140428_080931_oow_VR_v2.fits.fz", "5" * 32),
+            ("c4d_140428_080931_ood_VR_v2.fits.fz", "6" * 32),
+            # Another exposure with a mid-time in the same window.
+            ("c4d_140428_081042_ooi_VR_v3.fits.fz", "7" * 32),
+        ]
+    )
+    p = decam.find_products(RAW, MID, http=client(Archive(rows)))
+    assert (p.version, p.image, p.wtmap, p.dqmask) == (2, "4" * 32, "5" * 32, "6" * 32)
+
+
+def test_a_newest_version_without_its_mask_is_refused():
+    rows = _rows(
+        [
+            ("c4d_140428_080931_ooi_VR_v1.fits.fz", "1" * 32),
+            ("c4d_140428_080931_oow_VR_v1.fits.fz", "2" * 32),
+            ("c4d_140428_080931_ood_VR_v1.fits.fz", "3" * 32),
+            ("c4d_140428_080931_ooi_VR_v2.fits.fz", "4" * 32),
+            ("c4d_140428_080931_oow_VR_v2.fits.fz", "5" * 32),
+        ]
+    )
+    with pytest.raises(ArchiveAPIError, match="lacks"):
+        decam.find_products(RAW, MID, http=client(Archive(rows)))
+
+
+def test_no_products_and_bad_names_are_refused():
+    with pytest.raises(ArchiveAPIError, match="no InstCal"):
+        decam.find_products(RAW, MID, http=client(Archive(_rows([]))))
+    with pytest.raises(ValueError, match="raw DECam"):
+        decam.find_products("c4d_140428_080931_ooi_VR_v1", MID, http=client(Archive()))
+
+
+def test_a_full_answer_is_refused():
+    head = json.loads((DATA / "find_products_307212.json").read_text())[0]
+    rows = [head] + [{"archive_filename": "x", "md5sum": "0" * 32}] * 500
+    with pytest.raises(ArchiveAPIError, match="row limit"):
+        decam.find_products(RAW, MID, http=client(Archive(rows)))
+
+
+def test_the_ccd_is_found_from_the_headers(headers):
+    index, x, y = decam.locate(headers, *STAR)
+    assert index == 35 and headers[35]["EXTNAME"] == "N5"
+    assert x == pytest.approx(659.8, abs=0.5) and y == pytest.approx(2401.1, abs=0.5)
+    assert decam.locate(headers, *FIELD_CENTRE) is None
+
+
+@pytest.fixture(scope="module")
+def star(products, headers):
+    archive = Archive()
+    m = decam.measure_instcal(products, *STAR, headers=headers, http=client(archive))
+    # Three extensions, and no header request: the headers were given.
+    assert [r["url"].split("/")[5] for r in archive.requests] == list(FILES)
+    return m
+
+
+def test_a_star_is_measured(star):
+    assert star.status == "measured" and star.ccd == "N5" and star.hdu == 35
+    assert star.band == "VR" and star.exptime_s == 40.0
+    assert star.forced.snr > 500
+    assert star.free_offset_arcsec < 0.1
+    assert star.core_masked_fraction == 0.0
+    assert star.shape.found and star.shape.elongation < 1.2
+    assert star.scale == pytest.approx(10 ** (-0.4 * (star.magzero - 25)))
+    assert not star.at_edge
+
+
+def test_a_blank_position_is_consistent_with_noise(products, headers):
+    m = decam.measure_instcal(products, *BLANK, headers=headers, http=client(Archive()))
+    assert m.status == "measured"
+    assert abs(m.forced.snr) < 5
+    assert m.forced.chi2_dof < 3
+    # The nearby star is left out of the fit.
+    assert m.neighbour_masked_fraction > 0
+
+
+def test_headers_are_fetched_when_not_given(products):
+    archive = Archive()
+    m = decam.measure_instcal(products, *STAR, http=client(archive))
+    assert m.status == "measured"
+    assert archive.requests[0]["params"] == {"format": "json"}
+    assert len(archive.requests) == 4
+
+
+def test_a_position_off_every_ccd_fetches_no_pixels(products, headers):
+    archive = Archive()
+    m = decam.measure_instcal(
+        products, *FIELD_CENTRE, headers=headers, http=client(archive)
+    )
+    assert m.status == "off_ccd" and m.forced is None
+    assert archive.requests == []
+
+
+def test_the_psf_has_unit_total():
+    psf = decam.gaussian_psf((61, 61), 30.3, 29.8, 5.0)
+    assert psf.sum() == pytest.approx(1.0, abs=1e-6)
+    y, x = np.unravel_index(np.argmax(psf), psf.shape)
+    assert (x, y) == (30, 30)
+
+
+def test_the_forced_flux_and_its_error_are_right():
+    # Simulated stamps: a Gaussian source of known flux on a known background
+    # with Gaussian noise. The pulls must have mean 0 and spread 1.
+    rng = np.random.default_rng(20261228)
+    shape, fwhm, sigma, flux = (49, 49), 5.0, 10.0, 2000.0
+    psf = decam.gaussian_psf(shape, 24.2, 23.7, fwhm)
+    weight = np.full(shape, 1 / sigma**2)
+    pulls = []
+    for _ in range(400):
+        data = flux * psf + 400.0 + rng.normal(0, sigma, shape)
+        fit = decam.fit_fixed(data, weight, psf)
+        pulls.append((fit.flux - flux) / fit.flux_error)
+    assert abs(np.mean(pulls)) < 0.15
+    assert np.std(pulls) == pytest.approx(1.0, abs=0.1)
+
+
+def test_too_few_usable_pixels_give_no_fit():
+    psf = decam.gaussian_psf((21, 21), 10, 10, 4.0)
+    weight = np.zeros((21, 21))
+    weight[0, :5] = 1.0
+    assert decam.fit_fixed(np.ones((21, 21)), weight, psf) is None
+
+
+def test_a_bright_neighbour_does_not_bias_a_blank_position():
+    rng = np.random.default_rng(1)
+    shape, fwhm, sigma = (61, 61), 5.0, 10.0
+    neighbour = 3e5 * decam.gaussian_psf(shape, 52.0, 30.0, fwhm)
+    pulls_with, pulls_without = [], []
+    for _ in range(200):
+        noise = rng.normal(0, sigma, shape) + 400.0
+        data = noise + neighbour
+        weight = np.full(shape, 1 / sigma**2)
+        psf = decam.gaussian_psf(shape, 30.0, 30.0, fwhm)
+        cleaned, fraction = decam._mask_neighbours(data, weight, 30.0, 30.0, fwhm)
+        assert fraction > 0
+        pulls_with.append(decam.fit_fixed(data, cleaned, psf).snr)
+        pulls_without.append(decam.fit_fixed(data, weight, psf).snr)
+    assert abs(np.mean(pulls_with)) < 0.3
+    assert np.mean(pulls_without) < -1  # the reason for the mask
+
+
+def _measured(star, stem, band, mjd, flux, error, magzero):
+    forced = star.forced.model_copy(update={"flux": flux, "flux_error": error})
+    return star.model_copy(
+        update={
+            "stem": stem,
+            "band": band,
+            "mjd_obs": mjd,
+            "magzero": magzero,
+            "scale": 10 ** (-0.4 * (magzero - 25)),
+            "forced": forced,
+        }
+    )
+
+
+def test_a_difference_is_on_one_flux_scale(star):
+    # The same star, 1 magnitude fainter in counts because of a smaller zero
+    # point, cancels once both are on the magnitude-25 scale.
+    a = _measured(star, "c4d_a", "r", 57000.0, 1000.0, 10.0, 30.0)
+    b = _measured(star, "c4d_b", "r", 57000.5, 1000.0 / 10**0.4, 10.0, 29.0)
+    d = decam.difference_instcal(a, b)
+    assert d.flux == pytest.approx(0.0, abs=1e-9)
+    assert d.days == pytest.approx(0.5) and d.same_band
+    assert d.flux_error == pytest.approx(math.hypot(10.0 * a.scale, 10.0 * b.scale))
+    c = _measured(star, "c4d_c", "g", 57001.0, 1000.0, 10.0, 30.0)
+    assert not decam.difference_instcal(a, c).same_band
+
+
+def test_a_difference_needs_two_measured_exposures(star):
+    off = decam.DecamMeasurement(stem="c4d_x", status="off_ccd", band="VR")
+    assert decam.difference_instcal(star, off) is None
+    with pytest.raises(ValueError, match="another exposure"):
+        decam.difference_instcal(star, star)
+
+
+def test_references_are_filtered_and_sorted():
+    head = json.loads((DATA / "find_products_307212.json").read_text())[0]
+    mid = 57000.0
+
+    def row(name, md5, days, ra=10.0, dec=-20.0):
+        return {
+            "archive_filename": f"/net/archive/pipe/x/{name}",
+            "md5sum": md5,
+            "dateobs_center": decam._iso(mid + days),
+            "ra_center": ra,
+            "dec_center": dec,
+        }
+
+    earlier = [head, row("c4d_141001_010101_ooi_r_v1.fits.fz", "a" * 32, -3.0)]
+    later = [
+        head,
+        row("c4d_141005_010101_ooi_r_v1.fits.fz", "b" * 32, 1.0),
+        row("c4d_141005_010101_ooi_r_v2.fits.fz", "c" * 32, 1.0),
+        row("c4d_141006_010101_ooi_g_v1.fits.fz", "d" * 32, 2.0),  # other filter
+        row("c4d_141007_010101_ooi_r_v1.fits.fz", "e" * 32, 2.5, ra=12.0),  # far
+        row("c4d_141007_020202_oow_r_v1.fits.fz", "f" * 32, 2.5),  # weight map
+    ]
+    answers = iter([earlier, later])
+
+    class Seq(Archive):
+        def __call__(self, method, url, **kwargs):
+            self.requests.append({"url": url, **kwargs})
+            return FakeResponse(200, next(answers))
+
+    archive = Seq()
+    refs = decam.find_references(
+        10.0,
+        -20.0,
+        mid,
+        band="r",
+        min_gap_days=0.1,
+        max_gap_days=5.0,
+        http=client(archive),
+    )
+    assert [(r.stem, r.version, r.md5) for r in refs] == [
+        ("c4d_141005_010101", 2, "c" * 32),
+        ("c4d_141001_010101", 1, "a" * 32),
+    ]
+    search = archive.requests[0]["json"]["search"]
+    assert ["prod_type", "image"] in search and ["proc_type", "instcal"] in search
+
+
+def test_reference_gaps_must_make_sense():
+    with pytest.raises(ValueError):
+        decam.find_references(
+            10.0, -20.0, 57000.0, band="r", min_gap_days=1.0, max_gap_days=0.5
+        )
+
+
+@pytest.mark.parametrize(
+    "pos", [(math.nan, 0.0), (10.0, math.inf), (360.0, 0.0), (10.0, 91.0)]
+)
+def test_a_bad_position_is_refused_not_reported_off_ccd(products, headers, pos):
+    with pytest.raises(ValueError):
+        decam.measure_instcal(products, *pos, headers=headers, http=client(Archive()))
