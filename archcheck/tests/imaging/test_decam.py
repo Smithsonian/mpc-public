@@ -8,6 +8,7 @@ CRPIX and NAXIS change. They hold a star and a blank position 60 pixels
 away.
 """
 
+import io
 import json
 import math
 from pathlib import Path
@@ -15,6 +16,7 @@ from typing import Any
 
 import numpy as np
 import pytest
+from astropy.io import fits
 from conftest import FakeResponse
 
 from archcheck.adapters.base import ArchiveAPIError, HttpClient
@@ -423,8 +425,8 @@ def test_a_cut_out_from_another_ccd_is_refused(products, headers, monkeypatch):
         return hdu
 
     monkeypatch.setattr(decam, "_hdu", renamed)
-    with pytest.raises(ArchiveAPIError, match="disagree"):
-        measure(products, *STAR, Archive(cutouts="ok"), headers=headers)
+    m = measure(products, *STAR, Archive(cutouts="ok"), headers=headers)
+    assert m.pixels_from == "archive" and "not N5" in m.cutout_error
 
 
 def test_the_cut_out_request_keeps_its_commas():
@@ -443,3 +445,145 @@ def test_the_cut_out_client_tries_once_and_refuses_a_whole_ccd():
     assert c.allowed_hosts == frozenset({decam.CUTOUT_HOST})
     assert c.max_retries == 0 and c.max_timeout_retries == 0
     assert 1024 * 1024 <= c.max_body_bytes <= 8 * 1024 * 1024
+
+
+# The header-free path: the CCD from the packaged layout, confirmed by the
+# cut-out's own header.
+
+POINTING = (228.0, -27.12)  # stands in for the archive's ra/dec_center
+
+
+@pytest.fixture
+def layout(headers, monkeypatch):
+    built = {
+        "absent_ccdnums": [2, 61],
+        "ccds": decam.build_layout(headers, *POINTING),
+    }
+    monkeypatch.setattr(decam, "decam_layout", lambda: built)
+    return built
+
+
+@pytest.fixture
+def pointed(products):
+    return products.model_copy(
+        update={"ra_center": POINTING[0], "dec_center": POINTING[1]}
+    )
+
+
+class DataLab(Archive):
+    """Cut-outs as Data Lab gives them: the exposure's keys in the CCD header,
+    and for a wrong extension a cut-out of that other CCD."""
+
+    def __init__(self, ccd_of=lambda extn: extn + 1, **kwargs: Any) -> None:
+        super().__init__(cutouts="ok", **kwargs)
+        self.ccd_of = ccd_of
+
+    def __call__(self, method, url, **kwargs):
+        if not url.startswith(decam.CUTOUT_URL + "?"):
+            return super().__call__(method, url, **kwargs)
+        self.requests.append({"url": url})
+        q = dict(x.split("=", 1) for x in url.split("?", 1)[1].split("&"))
+        kind = q["siaRef"].split("_")[3][2]
+        hdul = fits.open(DATA / KINDS[kind])
+        hdu = hdul[1]
+        cards = json.loads((DATA / "headers_307212.json").read_text())
+        for key in ("MAGZERO", "EXPTIME", "MJD-OBS"):
+            hdu.header[key] = cards[0].get(key, cards[35].get(key))
+        ccdnum = self.ccd_of(int(q["extn"]))
+        hdu.header["CCDNUM"] = ccdnum
+        if ccdnum != 36:
+            hdu.header["EXTNAME"] = f"X{ccdnum}"
+        buf = io.BytesIO()
+        fits.HDUList([fits.PrimaryHDU(), fits.ImageHDU(hdu.data, hdu.header)]).writeto(
+            buf
+        )
+        return FakeResponse(200, buf.getvalue())
+
+
+def test_the_layout_predicts_the_ccd(headers, layout):
+    assert decam.predict_ccd(*POINTING, *STAR, layout=layout) == ("N5", 36)
+    # The field centre is in a gap: no prediction, the headers decide.
+    assert decam.predict_ccd(*POINTING, *FIELD_CENTRE, layout=layout) is None
+
+
+def test_a_position_near_a_ccd_edge_gets_no_prediction(headers, layout):
+    outline = np.array(layout["ccds"]["N5"]["outline_deg"])
+    # A point 5 arcsec inside the CCD's first edge.
+    edge = (outline[0] + outline[1]) / 2
+    inward = outline.mean(axis=0) - edge
+    inward /= np.hypot(*inward)
+    xi, eta = edge + inward * 5 / 3600
+    ra, dec = _from_tangent(*POINTING, xi, eta)
+    assert decam.predict_ccd(*POINTING, ra, dec, layout=layout) is None
+    assert decam.predict_ccd(*POINTING, ra, dec, margin_arcsec=2, layout=layout) == (
+        "N5",
+        36,
+    )
+
+
+def _from_tangent(ra0, dec0, xi, eta):
+    """The inverse of decam.tangent_plane (degrees)."""
+    ra0, dec0, xi, eta = (math.radians(v) for v in (ra0, dec0, xi, eta))
+    d = math.cos(dec0) - eta * math.sin(dec0)
+    ra = ra0 + math.atan2(xi, d)
+    dec = math.atan2(math.sin(dec0) + eta * math.cos(dec0), math.hypot(xi, d))
+    return math.degrees(ra) % 360, math.degrees(dec)
+
+
+def test_the_tangent_plane_round_trip():
+    xi, eta = decam.tangent_plane(*POINTING, *STAR)
+    ra, dec = _from_tangent(*POINTING, float(xi), float(eta))
+    assert (ra, dec) == pytest.approx(STAR, abs=1e-10)
+
+
+def test_without_headers_the_layout_cut_outs_give_the_same_measurement(
+    pointed, layout, star
+):
+    archive = DataLab()
+    m = measure(pointed, *STAR, archive)
+    assert m.ccd_from == "layout" and m.pixels_from == "cutout"
+    assert m.layout_note == "" and (m.x, m.y) == (None, None)
+    # Three cut-outs and nothing else: no header answer.
+    urls = [r["url"] for r in archive.requests]
+    assert len(urls) == 3 and all(u.startswith(decam.CUTOUT_URL) for u in urls)
+    assert "extn=35&" in urls[0] and "_ood_" in urls[0]
+    assert m.ccd == "N5" and m.forced == star.forced and m.free == star.free
+
+
+def test_a_wrong_extension_guess_is_corrected_from_the_ccd_number(
+    pointed, layout, star
+):
+    layout["absent_ccdnums"] = [61]  # an older file, say, with S30 present
+    archive = DataLab(ccd_of=lambda extn: {36: 37, 35: 36}[extn])
+    m = measure(pointed, *STAR, archive)
+    urls = [r["url"] for r in archive.requests]
+    assert ["extn=36&" in urls[0], "extn=35&" in urls[1]] == [True, True]
+    assert m.ccd_from == "layout" and m.forced == star.forced
+
+
+def test_the_headers_decide_when_the_layout_cannot(pointed, layout, products):
+    # In a gap: the header answer is fetched, and says off the CCD.
+    archive = DataLab()
+    m = measure(pointed, *FIELD_CENTRE, archive)
+    assert m.status == "off_ccd" and m.ccd_from == "headers"
+    assert "gap" in m.layout_note
+    assert [r["url"].split("/")[4] for r in archive.requests] == ["header"]
+    # Without the archive's pointing, the layout is not used either.
+    m = measure(products, *STAR, DataLab())
+    assert m.ccd_from == "headers" and m.layout_note == "no pointing"
+
+
+def test_a_cut_out_lacking_the_exposure_keys_falls_back_to_the_headers(
+    pointed, layout, star
+):
+    archive = Archive(cutouts="ok")  # the recorded cut-outs lack MAGZERO etc.
+    m = measure(pointed, *STAR, archive)
+    assert m.ccd_from == "headers" and "lacks" in m.layout_note
+    assert m.forced == star.forced
+
+
+def test_a_layout_that_points_at_another_ccd_falls_back(pointed, layout, star):
+    archive = DataLab(ccd_of=lambda extn: 20)  # always some other CCD
+    m = measure(pointed, *STAR, archive)
+    assert m.ccd_from == "headers" and m.layout_note
+    assert m.forced == star.forced

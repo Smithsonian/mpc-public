@@ -27,6 +27,7 @@ include = ["archcheck*"]
 
 [tool.setuptools.package-data]
 "archcheck.registry" = ["*.toml"]
+"archcheck.imaging" = ["*.json"]
 
 [project.urls]
 "Homepage" = "https://github.com/Smithsonian/mpc-public/"

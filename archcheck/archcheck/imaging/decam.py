@@ -46,9 +46,12 @@ in the same filter.
 from __future__ import annotations
 
 import io
+import json
 import math
 import re
 import warnings
+from functools import cache
+from importlib import resources
 from typing import Any, Literal
 
 import numpy as np
@@ -116,6 +119,10 @@ class InstcalProducts(BaseModel):
     image: str
     wtmap: str
     dqmask: str
+    # The image's ra_center and dec_center at the archive: the pointing the
+    # CCD layout is measured from.
+    ra_center: float | None = None
+    dec_center: float | None = None
 
 
 def _find(
@@ -163,9 +170,10 @@ def find_products(
             ["proc_type", "instcal"],
             ["dateobs_center", _iso(mid - 2 / 86400), _iso(mid + 2 / 86400)],
         ],
-        ["archive_filename", "md5sum", "prod_type"],
+        ["archive_filename", "md5sum", "prod_type", "ra_center", "dec_center"],
     )
     versions: dict[int, dict[str, tuple[str, str]]] = {}
+    centres: dict[int, tuple[Any, Any]] = {}
     for row in rows:
         name = str(row.get("archive_filename", "")).rsplit("/", 1)[-1]
         m = _PRODUCT.fullmatch(name)
@@ -177,6 +185,8 @@ def find_products(
         if row.get("prod_type") != _KINDS[m[2]]:
             raise ArchiveAPIError(f"{name} has prod_type {row.get('prod_type')!r}")
         versions.setdefault(int(m[4]), {})[_KINDS[m[2]]] = (md5, m[3])
+        if m[2] == "i":
+            centres[int(m[4])] = (row.get("ra_center"), row.get("dec_center"))
     if not versions:
         raise ArchiveAPIError(f"no InstCal products for {exposure_id}")
     version = max(versions)
@@ -188,6 +198,8 @@ def find_products(
     bands = {band for _, band in have.values()}
     if len(bands) != 1:
         raise ArchiveAPIError(f"{stem} products disagree on the filter")
+    ra_c, dec_c = centres.get(version, (None, None))
+    pointing = isinstance(ra_c, (int, float)) and isinstance(dec_c, (int, float))
     return InstcalProducts(
         stem=stem,
         version=version,
@@ -195,6 +207,8 @@ def find_products(
         image=have["image"][0],
         wtmap=have["wtmap"][0],
         dqmask=have["dqmask"][0],
+        ra_center=float(ra_c) if pointing else None,
+        dec_center=float(dec_c) if pointing else None,
     )
 
 
@@ -236,6 +250,192 @@ def _check_position(ra_deg: float, dec_deg: float) -> None:
         raise ValueError("ra and dec must be finite")
     if not (0 <= ra_deg < 360 and -90 <= dec_deg <= 90):
         raise ValueError("ra or dec out of range")
+
+
+def tangent_plane(
+    ra0_deg: float, dec0_deg: float, ra_deg: Any, dec_deg: Any
+) -> tuple[Any, Any]:
+    """Gnomonic offsets (xi, eta), in degrees, of (ra, dec) from (ra0, dec0)."""
+    ra0, dec0 = math.radians(ra0_deg), math.radians(dec0_deg)
+    ra, dec = np.radians(ra_deg), np.radians(dec_deg)
+    cos_c = np.sin(dec0) * np.sin(dec) + np.cos(dec0) * np.cos(dec) * np.cos(ra - ra0)
+    xi = np.cos(dec) * np.sin(ra - ra0) / cos_c
+    eta = (
+        np.cos(dec0) * np.sin(dec) - np.sin(dec0) * np.cos(dec) * np.cos(ra - ra0)
+    ) / cos_c
+    return np.degrees(xi), np.degrees(eta)
+
+
+def ccd_outline(header: fits.Header, points_per_side: int = 4) -> np.ndarray:
+    """The CCD's edge on the sky, as (ra, dec) rows, from its own WCS.
+
+    Several points per side follow the distortion, which bends the edges.
+    """
+    nx, ny = int(header["NAXIS1"]), int(header["NAXIS2"])
+    t = np.linspace(0.0, 1.0, points_per_side, endpoint=False)
+    lo_x, hi_x, lo_y, hi_y = -0.5, nx - 0.5, -0.5, ny - 0.5
+    x = np.concatenate(
+        [
+            lo_x + t * (hi_x - lo_x),
+            np.full_like(t, hi_x),
+            hi_x - t * (hi_x - lo_x),
+            np.full_like(t, lo_x),
+        ]
+    )
+    y = np.concatenate(
+        [
+            np.full_like(t, lo_y),
+            lo_y + t * (hi_y - lo_y),
+            np.full_like(t, hi_y),
+            hi_y - t * (hi_y - lo_y),
+        ]
+    )
+    ra, dec = _wcs(header).pixel_to_world_values(x, y)
+    return np.column_stack([ra, dec])
+
+
+def build_layout(
+    headers: list[dict[str, Any]], ra0_deg: float, dec0_deg: float
+) -> dict[str, dict[str, Any]]:
+    """Each CCD's outline as offsets (degrees) from the archive's ra/dec_center.
+
+    headers are one exposure's header answer (read_headers); (ra0, dec0) is
+    that exposure's ra_center and dec_center from the archive search, the
+    same values find_products gives for any exposure.
+    """
+    layout = {}
+    for card in headers[1:]:
+        header = _header(card)
+        name, ccdnum = header.get("EXTNAME"), header.get("CCDNUM")
+        if not isinstance(name, str) or not isinstance(ccdnum, int):
+            continue
+        sky = ccd_outline(header)
+        xi, eta = tangent_plane(ra0_deg, dec0_deg, sky[:, 0], sky[:, 1])
+        layout[name] = {
+            "ccdnum": ccdnum,
+            "outline_deg": np.column_stack([xi, eta]).tolist(),
+        }
+    return layout
+
+
+_EXPOSURE_KEYS = ("FWHM", "MAGZERO", "EXPTIME", "MJD-OBS")
+LAYOUT_MARGIN_ARCSEC = 20.0
+FAST_HALF_PX = 40  # the stamp half-size a layout cut-out allows (FWHM up to 10 px)
+MAX_INDEX_TRIES = 3
+
+
+@cache
+def decam_layout() -> dict[str, Any]:
+    """The packaged CCD layout (see decam_layout.json's "source")."""
+    text = (
+        resources.files("archcheck.imaging").joinpath("decam_layout.json").read_text()
+    )
+    data: dict[str, Any] = json.loads(text)
+    return data
+
+
+def _inside(point: tuple[float, float], polygon: np.ndarray) -> bool:
+    x, y = point
+    xs, ys = polygon[:, 0], polygon[:, 1]
+    x2, y2 = np.roll(xs, -1), np.roll(ys, -1)
+    crosses = (ys > y) != (y2 > y)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        at = xs + (y - ys) * (x2 - xs) / (y2 - ys)
+    return bool(np.count_nonzero(crosses & (x < at)) % 2)
+
+
+def _edge_distance(point: tuple[float, float], polygon: np.ndarray) -> float:
+    p = np.asarray(point)
+    a, b = polygon, np.roll(polygon, -1, axis=0)
+    ab = b - a
+    t = np.clip(np.sum((p - a) * ab, axis=1) / np.sum(ab * ab, axis=1), 0.0, 1.0)
+    return float(np.min(np.hypot(*(a + t[:, None] * ab - p).T)))
+
+
+def predict_ccd(
+    ra0_deg: float,
+    dec0_deg: float,
+    ra_deg: float,
+    dec_deg: float,
+    *,
+    margin_arcsec: float = LAYOUT_MARGIN_ARCSEC,
+    layout: dict[str, Any] | None = None,
+) -> tuple[str, int] | None:
+    """The CCD (name, CCDNUM) that should hold (ra, dec), from the layout.
+
+    (ra0, dec0) is the exposure's ra_center and dec_center at the archive.
+    None unless the position is inside one CCD by at least margin_arcsec:
+    near an edge or in a gap the header answer must decide. This is only a
+    prediction; a cut-out's own header confirms it.
+    """
+    _check_position(ra_deg, dec_deg)
+    ccds = (layout or decam_layout())["ccds"]
+    xi, eta = tangent_plane(ra0_deg, dec0_deg, ra_deg, dec_deg)
+    point = (float(xi), float(eta))
+    for name, ccd in ccds.items():
+        outline = np.asarray(ccd["outline_deg"])
+        if _inside(point, outline):
+            if _edge_distance(point, outline) * 3600 < margin_arcsec:
+                return None
+            return name, int(ccd["ccdnum"])
+    return None
+
+
+def _guess_index(ccdnum: int, layout: dict[str, Any]) -> int:
+    """The extension number of a CCD, assuming the layout's absent CCDs."""
+    return ccdnum - sum(1 for n in layout["absent_ccdnums"] if n < ccdnum)
+
+
+def _layout_cutouts(
+    http: HttpClient, products: InstcalProducts, ra_deg: float, dec_deg: float
+) -> tuple[tuple[fits.ImageHDU, fits.ImageHDU, fits.ImageHDU, int] | None, str]:
+    """Cut-outs of the CCD the layout predicts, without the header answer.
+
+    Returns the three cut-outs and the extension, or None and the reason
+    the header answer is needed instead. The CCD a cut-out comes from is
+    read from its own header; a wrong extension number is corrected from
+    the CCD number it names.
+    """
+    if products.ra_center is None or products.dec_center is None:
+        return None, "no pointing"
+    layout = decam_layout()
+    predicted = predict_ccd(
+        products.ra_center, products.dec_center, ra_deg, dec_deg, layout=layout
+    )
+    if predicted is None:
+        return None, "near a CCD edge or in a gap"
+    name, ccdnum = predicted
+    index = _guess_index(ccdnum, layout)
+    size = 2 * (FAST_HALF_PX + CUTOUT_MARGIN_PX) * PIXEL_SCALE_ARCSEC / 3600
+    for _ in range(MAX_INDEX_TRIES):
+        if not 1 <= index <= 70:
+            return None, f"extension {index} out of range"
+        raw = http.request_bytes(
+            _cutout_url(_filename(products, "d"), index, ra_deg, dec_deg, size)
+        )
+        if not raw.startswith(b"SIMPLE  ="):
+            raise ArchiveAPIError(f"{products.stem}: a cut-out is not FITS")
+        dqmask = _hdu(raw, f"{products.stem} cut-out d")
+        got = dqmask.header.get("CCDNUM")
+        if not isinstance(got, int):
+            return None, "a cut-out without CCDNUM"
+        if got == ccdnum:
+            break
+        index += ccdnum - got
+    else:
+        return None, f"no extension found for {name}"
+    if dqmask.header.get("EXTNAME") != name:
+        return None, f"extension {index} is {dqmask.header.get('EXTNAME')}, not {name}"
+    image, wtmap = (
+        _hdu(
+            http.request_bytes(
+                _cutout_url(_filename(products, k), index, ra_deg, dec_deg, size)
+            ),
+            f"{products.stem} cut-out {k}",
+        )
+        for k in ("i", "w")
+    )
+    return (image, wtmap, dqmask, index), ""
 
 
 def locate(
@@ -309,6 +509,7 @@ def _cutouts(
     ra_deg: float,
     dec_deg: float,
     half_px: int,
+    ccd: str,
 ) -> tuple[fits.ImageHDU, fits.ImageHDU, fits.ImageHDU]:
     """Cut-outs of one CCD of the three products from Astro Data Lab.
 
@@ -324,7 +525,12 @@ def _cutouts(
         )
         if not raw.startswith(b"SIMPLE  ="):
             raise ArchiveAPIError(f"{products.stem}: a cut-out is not FITS")
-        out.append(_hdu(raw, f"{products.stem} cut-out {kind}"))
+        hdu = _hdu(raw, f"{products.stem} cut-out {kind}")
+        if hdu.header.get("EXTNAME") != ccd:
+            raise ArchiveAPIError(
+                f"{products.stem}: cut-out of {hdu.header.get('EXTNAME')}, not {ccd}"
+            )
+        out.append(hdu)
     return out[0], out[1], out[2]
 
 
@@ -395,7 +601,10 @@ class DecamMeasurement(BaseModel):
 
     status is "off_ccd" when no CCD holds the position (in a gap or off
     the field); nothing else is then filled. x and y are zero-based
-    pixels on the CCD, from the archive's header WCS. pixels_from says
+    pixels on the CCD, from the archive's header WCS; they are None when
+    the CCD came from the packaged layout (ccd_from "layout") and the
+    header answer was never fetched. layout_note says why the layout was
+    not used, when it wasn't. pixels_from says
     whether the pixels came from a Data Lab cut-out or the archive's whole
     CCD; cutout_error why a cut-out was not used. core_masked_fraction counts masked pixels within
     one FWHM of the position; neighbour_masked_fraction the stamp's pixels
@@ -415,6 +624,8 @@ class DecamMeasurement(BaseModel):
     y: float | None = None
     pixels_from: Literal["cutout", "archive"] | None = None
     cutout_error: str | None = None
+    ccd_from: Literal["headers", "layout"] | None = None
+    layout_note: str | None = None
     fwhm_px: float | None = None
     magzero: float | None = None
     scale: float | None = None
@@ -490,28 +701,67 @@ def measure_instcal(
     read_headers(products.image), may be passed to avoid fetching them
     again. This diagnostic never changes a verdict.
     """
+    _check_position(ra_deg, dec_deg)
     client = _client(http)
-    cards = (
-        headers if headers is not None else read_headers(products.image, http=client)
-    )
-    primary = _header(cards[0])
-    where = locate(cards, ra_deg, dec_deg)
-    if where is None:
-        return DecamMeasurement(
-            stem=products.stem, status="off_ccd", band=products.band
+    ccd_from: Literal["headers", "layout"] = "headers"
+    layout_note = None
+    fast = None
+    if headers is None and use_cutouts:
+        try:
+            fast, layout_note = _layout_cutouts(
+                _cutout_client(cutout_http), products, ra_deg, dec_deg
+            )
+        except (AdapterError, OSError, ValueError) as exc:
+            fast, layout_note = None, f"{type(exc).__name__}: {exc}"[:300]
+        if fast is not None:
+            fwhm = _number(fast[0].header, "FWHM") if "FWHM" in fast[0].header else 0.0
+            missing = [k for k in _EXPOSURE_KEYS if k not in fast[0].header]
+            if missing:
+                fast, layout_note = None, f"a cut-out lacks {missing}"
+            elif (
+                max(MIN_STAMP_HALF_PX, math.ceil(STAMP_HALF_FWHM * fwhm)) > FAST_HALF_PX
+            ):
+                fast, layout_note = None, f"FWHM {fwhm:.1f} px needs a larger cut-out"
+    pixels_from: Literal["cutout", "archive"] = "archive"
+    cutout_error = None
+    if fast is not None:
+        image, wtmap, dqmask, index = fast
+        ccd_header = primary = image.header
+        ccd_x = ccd_y = None
+        ccd_from = "layout"
+        pixels_from = "cutout"
+    else:
+        cards = (
+            headers
+            if headers is not None
+            else read_headers(products.image, http=client)
         )
-    index, ccd_x, ccd_y = where
-    ccd_header = _header(cards[index])
+        primary = _header(cards[0])
+        where = locate(cards, ra_deg, dec_deg)
+        if where is None:
+            return DecamMeasurement(
+                stem=products.stem,
+                status="off_ccd",
+                band=products.band,
+                ccd_from="headers",
+                layout_note=layout_note,
+            )
+        index, ccd_x, ccd_y = where
+        ccd_header = _header(cards[index])
     fwhm = _number(ccd_header, "FWHM")
     if not 1.0 < fwhm < 30.0:
         raise ArchiveAPIError(f"{products.stem}: implausible FWHM {fwhm}")
     half = max(MIN_STAMP_HALF_PX, math.ceil(STAMP_HALF_FWHM * fwhm))
-    pixels_from: Literal["cutout", "archive"] = "archive"
-    cutout_error = None
-    if use_cutouts:
+    if use_cutouts and fast is None:
         try:
             image, wtmap, dqmask = _cutouts(
-                _cutout_client(cutout_http), products, index, ra_deg, dec_deg, half
+                _cutout_client(cutout_http),
+                products,
+                index,
+                ra_deg,
+                dec_deg,
+                half,
+                str(ccd_header.get("EXTNAME")),
             )
             pixels_from = "cutout"
         except (AdapterError, OSError, ValueError) as exc:
@@ -589,6 +839,8 @@ def measure_instcal(
         y=ccd_y,
         pixels_from=pixels_from,
         cutout_error=cutout_error,
+        ccd_from=ccd_from,
+        layout_note=layout_note,
         fwhm_px=fwhm,
         magzero=magzero,
         scale=10 ** (-0.4 * (magzero - 25.0)),
