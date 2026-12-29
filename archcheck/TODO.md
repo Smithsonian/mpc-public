@@ -145,13 +145,11 @@ CFHT (T14), `cadc_cfht` (no fallback):
 - [x] Check the times on more exposures (2026-12-28): 723 published T14
       observations. Before 2017 they agree with CADC. From 2017 on, CADC's
       start times are 2 to 3 s early, and most submitters had corrected
-      theirs. The adapter now uses the shutter times. Result: 615 PASS, 103
-      UNVERIFIED (54 reported from `MJD-OBS`, 28 without shutter times, 21 not
-      public yet), 3 REJECT (see below) and 2 before the coverage starts.
+      theirs. The adapter now uses the shutter times. Result: 615 PASS, 49
+      UNVERIFIED (28 without shutter times, 21 not public yet), 57 REJECT (54
+      calculated from `MJD-OBS`, 3 see below) and 2 before the coverage starts.
 - [ ] Tell CADC and CFHT that `time_bounds_lower` is wrong for MegaCam since
       2017-01-01. If CADC corrects it, remove the header requests.
-- [ ] Decide what happens to an observation that was reported from the wrong
-      `MJD-OBS`. It is UNVERIFIED now, and asking again will not change that.
 - [ ] Observations of proprietary exposures stay UNVERIFIED until the raw file
       is public. Ask CFHT whether the MPC may read the headers earlier.
 - [ ] One header is read for each exposure near the field, about one a second.

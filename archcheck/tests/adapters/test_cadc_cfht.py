@@ -13,11 +13,14 @@ from conftest import (
     registry_for,
 )
 
-from archcheck import Checker, Decision, Reason
+from archcheck import Checker, Decision, Reason, make_tracklet
 from archcheck.adapters.base import ArchiveAPIError
 from archcheck.adapters.cadc_cfht import CadcCfhtAdapter
 from archcheck.adapters.cadc_ssois import TELINST
+from archcheck.config import Settings
 from archcheck.models import SkyRegion, TimeWindow
+from archcheck.timing import exposure_times_many
+from archcheck.verdicts import _time_doubt
 
 DIR = Path(__file__).parent / "cassettes" / "cadc_cfht"
 ANSWER = (DIR / "tap_1605920_150.121_2.206.xml").read_text()
@@ -262,10 +265,11 @@ def test_the_shutter_times_replace_the_wrong_start_time():
     assert req["headers"]["Range"] == "bytes=0-11519"  # not the 300 MB file
 
 
-def test_a_time_from_mjd_obs_is_not_rejected_but_explained():
+def test_a_time_from_mjd_obs_is_rejected_and_explained():
     r, _ = check(SEP, SEP["from_mjd_obs"])
-    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.INCONCLUSIVE)
-    assert "SHUTOPEN" in r.hint
+    assert (r.decision, r.reason) == (Decision.REJECT, Reason.TIME_MISMATCH)
+    assert r.hint.startswith("the reported time is 2.3 s before the middle of")
+    assert "2170764" in r.hint and "MJD-OBS" in r.hint and "SHUTOPEN" in r.hint
     assert r.match.offset_from_mid_s == pytest.approx(-2.31, abs=0.02)
 
 
@@ -280,6 +284,47 @@ def test_a_time_from_mjd_obs_is_not_rejected_but_explained():
 )
 def test_any_other_wrong_time_still_rejects(time):
     assert check(SEP, time)[0].decision is Decision.REJECT
+
+
+def test_a_source_that_can_only_confirm_does_not_reject_a_time_from_mjd_obs():
+    c, _ = checker(
+        [
+            FakeResponse(200, raw_text=SEP["answer"]),
+            FakeResponse(206, raw_text=SEP["header"]),
+        ]
+    )
+    (entry,) = c.registry.source
+    limited = entry.model_copy(update={"covers_all_telescopes": False})
+    registry = c.registry.model_copy(update={"source": (limited,)})
+    c = Checker(registry=registry, adapters=c.adapters)
+    r = c.check_observation("T14", SEP["from_mjd_obs"], *SEP["pos"], now=NOW)
+    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.INCONCLUSIVE)
+    assert "can only confirm" in r.hint and "MJD-OBS" in r.hint
+
+
+def test_an_unknown_real_time_wins_over_a_known_wrong_time():
+    # Two exposures could explain the reported time. The real time of one is
+    # not known, so the observation may be right and must not be rejected.
+    a, _ = cfht(
+        FakeResponse(200, raw_text=SEP["answer"]),
+        FakeResponse(206, raw_text=SEP["header"]),
+    )
+    ra, dec = SEP["pos"]
+    (known,) = a.find_exposures(
+        "T14",
+        TimeWindow(start_mjd=58009.411, end_mjd=58009.412),
+        SkyRegion(ra_deg=ra, dec_deg=dec, radius_deg=0.0),
+    )
+    unknown = known.model_copy(
+        update={"time_error_s": 6.0, "time_note": "not sure", "wrong_time": None}
+    )
+    (obs,) = make_tracklet(
+        "T14", [SEP["from_mjd_obs"]], [ra], [dec], tracklet_id="t"
+    ).observations
+    for exposures in ([known, unknown], [unknown, known]):
+        timed = list(zip(exposures, exposure_times_many(exposures), strict=True))
+        _, note, unsure = _time_doubt(obs, timed, Settings())
+        assert (note, unsure) == ("not sure", True)
 
 
 @pytest.mark.parametrize("which", ["published", "from_mjd_obs"])

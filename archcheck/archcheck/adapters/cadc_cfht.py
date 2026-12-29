@@ -92,8 +92,8 @@ MAX_START_ERROR_S = 6.0  # CFHT's event log: "start off by up to 6 secs"
 # The header cards that are needed lie in the first 5 kB of the raw file.
 HEADER_BYTES = 11_520
 OLD_TIME_NOTE = (
-    "the reported time follows from MJD-OBS, which is 2 to 3 s too early for"
-    " MegaCam since 2017. Use the mean of SHUTOPEN and SHUTCLOS in the raw header"
+    "it matches a time calculated from MJD-OBS, which is 2 to 3 s too early for MegaCam"
+    " since 2017. Use the mean of SHUTOPEN and SHUTCLOS in the raw header"
 )
 NO_SHUTTER_NOTE = (
     "CFHT's start time for this exposure can be wrong by several seconds, and"
