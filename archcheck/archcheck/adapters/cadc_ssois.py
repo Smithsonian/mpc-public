@@ -5,7 +5,8 @@ Endpoint used:        GET https://www.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/cadcbin/s
                       (the fixed-position search behind the "Comparison Images" links)
 Published rate limit: none published; 1 request/s, 1 at a time.
 
-SSOIS is an index of image metadata from many archives, including DECam. ``TELINST`` gives SSOIS's instrument name for each obscode. The index
+SSOIS is an index of image metadata from many archives, including DECam.
+``TELINST`` gives SSOIS's instrument name for each obscode. The index
 is made from the official archives and is behind them. On 2026-12-09, its
 DECam data at COSMOS ended 2026-01-05. So SSOIS is a fallback. It can confirm
 an observation while the official archive is unreachable. If it finds
@@ -27,6 +28,9 @@ Conventions (checked live on 2026-12-09, see the cassette README):
   confirmed, and SSOIS can never cause a rejection.
 * ``Exptime`` is in seconds. For DECam, ``Image`` is "<file name> <md5>" and
   ``Datalink`` points back to the NOIRLab archive.
+* SSOIS is not used for CFHT MegaCam (T14). Its MegaCam mid-times are up to
+  2 s earlier than the raw-header mid-times, which the whole-second rule
+  above does not allow for (TODO.md).
 * SSOIS tests containment itself and gives no footprint. So each image is
   reported as a circle of zero radius at the queried position. This means
   "this image contains this point". ``max_region_deg`` is almost zero, so the

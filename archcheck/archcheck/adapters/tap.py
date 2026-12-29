@@ -14,7 +14,10 @@ status 200. This module turns the result into adapter errors:
 * any other error, or an answer that is not a VOTable, gives ``ArchiveAPIError``.
 
 It also checks that every expected column is in the answer. A missing column
-means the schema changed. Rows are returned as dicts. A missing value is None.
+means the schema changed. An adapter can also name the unit it expects for a
+column (for example ``"d"`` for an MJD). A missing or different unit is an
+``ArchiveAPIError``, so a time in days is never read as seconds. Rows are
+returned as dicts. A missing value is None.
 """
 
 from __future__ import annotations
@@ -23,6 +26,7 @@ import io
 import warnings
 from typing import Any
 
+from astropy import units as u
 from astropy.io.votable import parse
 from pyvo.dal import DALFormatError, DALQueryError
 from pyvo.dal.tap import TAPResults
@@ -53,10 +57,12 @@ def tap_query(
     max_rows: int,
     service: str,
     headers: dict[str, str] | None = None,
+    units: dict[str, str] | None = None,
 ) -> list[Row]:
     """Send one ADQL query to a TAP ``sync`` endpoint and return its rows.
 
     ``service`` is a short name used in error messages, for example "NSC TAP".
+    ``units`` maps a column to the unit the adapter expects for it.
     """
     # REQUEST=doQuery is required by TAP 1.0 (Data Lab refuses a query without
     # it) and allowed by TAP 1.1. VOTable is the default answer format.
@@ -76,6 +82,13 @@ def tap_query(
         raise ArchiveAPIError(
             f"{service} answer lacks {missing}; the schema may have changed"
         )
+    for column, expected in (units or {}).items():
+        got = table[column].unit
+        if got is None or got != u.Unit(expected):
+            raise ArchiveAPIError(
+                f"{service} column {column} has unit {got}, expected {expected};"
+                " the schema may have changed"
+            )
     values = [table[c].tolist() for c in columns]  # a masked value becomes None
     return [dict(zip(columns, row, strict=True)) for row in zip(*values, strict=True)]
 

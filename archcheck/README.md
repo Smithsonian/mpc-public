@@ -67,8 +67,12 @@ flowchart TD
     R -- yes --> AUTH[Ask the official archive]
     AUTH -- answered --> DEC{Exposure covering the position<br/>at the reported time?}
     DEC -- yes, at mid-time --> PASS([PASS: MID_MATCH])
-    DEC -- yes, but the time is the<br/>start, the end, or another instant --> REJ1([REJECT: START_TIME / END_TIME /<br/>TIME_MISMATCH])
-    DEC -- no --> REJ2([REJECT: NO_EXPOSURE])
+    DEC -- yes, but the time is the<br/>start, the end, or another instant --> ALL1{Archive holds every<br/>telescope at this obscode?}
+    DEC -- no --> ALL2{Archive holds every<br/>telescope at this obscode?}
+    ALL1 -- yes --> REJ1([REJECT: START_TIME / END_TIME /<br/>TIME_MISMATCH])
+    ALL2 -- yes --> REJ2([REJECT: NO_EXPOSURE])
+    ALL1 -- no --> INC([UNVERIFIED: INCONCLUSIVE])
+    ALL2 -- no --> INC
     AUTH -- unreachable, API error<br/>or credential failure --> FB[Ask every fallback, in priority order]
     FB --> FBD{Any fallback shows an exposure<br/>covering the position at mid-time?}
     FBD -- yes --> PASS2([PASS: MID_MATCH<br/>decided_by = first such fallback])
@@ -114,14 +118,16 @@ code that applies them is `archcheck/verdicts.py`.
    telescope that reports under the obscode (`covers_all_telescopes`). At a
    shared site, such as 568 (Maunakea), it does not. Then a result that would
    be REJECT is UNVERIFIED / INCONCLUSIVE, with the same hint.
-3. **Outages never reject.** UNVERIFIED is used only when the official
-   archive cannot be asked, or the adapter fails in any way. This includes a
+3. **Outages never reject.** UNVERIFIED is used when the official archive
+   cannot be asked, or the adapter fails in any way. This includes a
    bad row in an answer, and two rows for the same exposure and CCD that
    disagree on its time, exposure time or footprint. The result carries a
    retry-after time. A source that refuses the credential is not asked
    again in the same batch. Nor is a source that is down
    (`SourceUnavailable`, for example a timeout) for the second time in the
-   batch. A single timeout fails only its own group.
+   batch. A single timeout fails only its own group. (UNVERIFIED /
+   INCONCLUSIVE at a shared site, rule 2, is not an outage: it has no
+   retry-after time.)
 4. **Fallbacks only confirm.** A fallback is a copy or an index made from the
    archive. It is asked only while the official archive cannot be asked. A
    MID match from it gives PASS. If it finds nothing, that proves nothing.
@@ -202,9 +208,22 @@ and its cassette README say how the service behaves):
 | W84 (DECam) | NOIRLab Astro Data Archive (`noirlab_archive`) | authoritative | exposure (field circle) | testing |
 | W84 (DECam) | Data Lab NSC DR2 image table (not its detection catalogue), through TAP (`datalab_nsc`) | fallback 1 | each CCD's four corners | testing |
 | W84 (DECam) | CADC SSOIS (`cadc_ssois`) | fallback 2 | none: SSOIS tests containment itself | testing |
+| T14 (CFHT MegaCam) | CADC TAP, CAOM tables (`cadc_cfht`) | authoritative | mosaic outline polygon | testing |
 
 Every source stays `testing` until there is a reviewed validation record and
-a period in shadow mode (see `TODO.md`).
+a period in shadow mode (see `TODO.md`). T14 is CFHT alone, so CADC can
+reject a T14 observation (rule 2). CFHT observations must be reported under
+T14. The older code 568 covers all of Maunakea; the MPC refuses CFHT
+observations reported under it before archcheck is called (rule 12), so 568
+has no source here and is NOT_CHECKABLE / NO_ADAPTER. T14 has no fallback,
+because SSOIS's MegaCam times are not reliable enough.
+
+Known limit: `cadc_cfht` asks CADC only for MegaCam (CADC's instrument name
+`MegaPrime`). A real T14 observation from another CFHT camera, such as WIRCam
+or SITELLE, gets REJECT / NO_EXPOSURE. WIRCam cannot simply be added: a raw
+WIRCam file holds several separate exposures (for example five of 5 s over
+55 s), and CADC's one row for it gives neither their times nor the span.
+See `TODO.md`, section 2.
 
 ## Use
 
@@ -322,7 +341,6 @@ check the obscodes again before you register an adapter):
 | Rubin (X05) | Rubin Science Platform | ADAM | needs a data-rights credential |
 | Roman (obscode to confirm) | MAST | none yet | commissioning data public since Dec 8 2026 |
 | SkyMapper (Q55) | SkyMapper DR4 | MAST DR4 mirror; ADAM | |
-| CFHT MegaCam (568) | CADC TAP (ObsCore) | CADC SSOIS | |
 | ESO: VST/OmegaCAM, VISTA (309) | ESO TAP | | |
 | WISE/NEOWISE (C51) | IRSA | | static final release |
 | MAST: HST, JWST, TESS (250, 274, C57) | MAST CAOM/ObsCore TAP | | |

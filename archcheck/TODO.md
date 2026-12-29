@@ -21,7 +21,7 @@ the next changes to `main`.
 1. #117 `archcheck/part-a`: the core. No archive is registered in it.
 2. #122 `archcheck/decam`: DECam (W84), with NSC and SSOIS as fallbacks.
 3. #120 `archcheck/reader`: the submission reader.
-4. #118 `archcheck/cfht-rubin`: CFHT MegaCam (568). The branch name is older
+4. #118 `archcheck/cfht-rubin`: CFHT MegaCam (T14). The branch name is older
    than the split of 2026-12-11; the branch now holds only CFHT.
 5. #119 `archcheck/rubin`: Rubin PPDB, detection sources, and tolerances
    for each obscode.
@@ -132,10 +132,38 @@ DECam (W84), added by #122 (review, 2026-12-13):
       mid-time and on coverage. Look first at cases where NOIRLab would
       reject an observation that NSC places on a CCD (review of #122,
       2026-12-14).
+- [ ] Check SSOIS's DECam mid-times against NOIRLab on a large sample, not
+      just a few exposures: its MegaCam times break the whole-second rule
+      (review of #118, 2026-12-14). The comparison above can do this.
 - [ ] Decide the two section 5 items that change how often W84 rejects:
       recent data (ingest lag), and exposures in their proprietary period.
 
-CFHT MegaCam (568) is added by #118.
+CFHT (T14), `cadc_cfht` (no fallback):
+
+- [ ] Known limit (decided 2026-12-16): only MegaCam (`MegaPrime`) is asked
+      for, yet T14 can reject. So a real T14 observation from WIRCam or
+      SITELLE gets REJECT / NO_EXPOSURE. Fix before T14 is active, or accept
+      in writing. Options: (a) ask for every CFHT instrument and give
+      UNVERIFIED when a non-MegaCam frame covers the position and time;
+      (b) time each WIRCam slice from its raw header (`SLDATE01`..,
+      `NEXP`; check whether SLDATE marks the reset or the first read).
+      Raw 1605992o and 1605994o: five 5 s slices about 11.25 s apart over
+      55 s, while CADC gives `time_exposure` 5 s and a 25 s time span.
+      CADC holds 38 CFHT instrument names (most older or spectrographs);
+      find which imagers were in use after 2003.
+
+- [x] Check `time_bounds_lower` against raw MegaCam headers for 1605920o,
+      1605921o and 1605958o (2026-12-14; see the cassette README).
+- [ ] Check the times on more exposures, across the years 2003 to now, and
+      that `time_exposure` equals `EXPTIME` for long exposures.
+- [ ] Run the live test (`-m integration`), write the validation record and
+      run in shadow mode, as for W84.
+- [ ] Before SSOIS is ever a fallback for T14: ask CADC how SSOIS makes its
+      MegaCam mid-times (up to 2 s earlier than the raw headers). A review of
+      #118 found 38 of 96 science exposures outside SSOIS's whole-second
+      interval. SSOIS also lists flats and other non-sky frames, which
+      `cadc_cfht` leaves out. (This is the only open item on it; section 3
+      points here.)
 
 Rubin DP2 and PPDB (X05) are added by #119.
 
@@ -145,6 +173,7 @@ Rubin: the questions are added by #119.
 
 CADC:
 
+- How SSOIS makes its MegaCam mid-times: see the CFHT item in section 2.
 - [ ] The missing `userephem` search format. It would let SSOIS queries carry
       a time window.
 - [ ] Agree a usage pattern for SSOIS before heavy use (answers of up to
@@ -173,6 +202,12 @@ NOIRLab Astro Data Archive and Data Lab:
       example: a private table of exceptions, with history, an owner and an
       end date for each; exceptions based on who submitted the data, not on
       the program code; fail towards checking if the table cannot be read.
+- [ ] In MPC processing (mpc-software): refuse CFHT observations reported
+      under 568 (Maunakea), with a message to report them under T14 (decided
+      2026-12-16). archcheck has no 568 source, so it gives NOT_CHECKABLE /
+      NO_ADAPTER. Decide whether this applies to all 568 observations or only
+      to those that need archival checks, and how an old CFHT submission under
+      568 is told apart from one by another Maunakea telescope.
 - [ ] Decide what MPC processing does with recent data. A team that submits
       its own data before the archive has them gets REJECT / NO_EXPOSURE. One
       option: for recent observations, treat NO_EXPOSURE as "check again
@@ -189,6 +224,11 @@ NOIRLab Astro Data Archive and Data Lab:
       retry time. Matt (2026-12-14): holding back recent data stays an MPC
       decision in MPC processing (rule 12), for example through a private
       table; a registry field is still possible.
+- [ ] Decide whether a local copy of an archive's index (section 6) may
+      reject. Under rule 4 a copy is a fallback, which only confirms, so a
+      REJECT would still need a live answer from the archive. Option: treat
+      the copy as official when it was brought up to date recently enough
+      and covers the observation's night.
 - [ ] Decide what to do when an archive's own data are broken (2026-12-12).
       One bad row makes its whole group UNVERIFIED / API_ERROR, with a 6 h
       `retry_after`. A retry will find the same row. Options: no
@@ -230,6 +270,15 @@ NOIRLab Astro Data Archive and Data Lab:
 
 ## 6. Later work
 
+- [ ] A local copy of CADC's CFHT index, so that checks seldom need CADC's
+      database. CADC is CFHT's only public archive and has no mirror; its
+      TAP service often refuses queries ("Pool empty", 2026-12-16), as Data
+      Lab does. The index is small and mostly historical: one row per raw
+      sky exposure (ID, start time, exposure time, outline, release date),
+      a few million rows for MegaCam and WIRCam. Download it once, add new
+      nights on a schedule, and keep the date of the last update. It would
+      be a new fallback for T14 (or official, if section 5 decides so). The
+      same idea could serve other archives (DECam, NSC).
 - [ ] Hand the reading of ADES to `iau-ades` (we plan to return to this
       in early January 2027). The reader in `submissions.py` re-implements
       part of what the ADES schema already defines. Issue
@@ -253,6 +302,10 @@ NOIRLab Astro Data Archive and Data Lab:
 - [ ] A writer for annotated ADES, so that MPC processing can use the results.
       Wait for `iau-ades` to write ADES from memory (step 5 of
       IAU-ADES/ADES-Master#103), rather than write one here.
+- [ ] CFHT detector-level coverage: the raw headers of all 36 MegaCam CCDs
+      (about 1.2 MB, with `?fhead=true`) give each CCD's WCS and data
+      section. They would show whether a position falls in a chip gap, and
+      are a first step towards Part B for CFHT (review of #118).
 - [ ] Logs and counts (by obscode and reason) before archcheck runs in the
       pipeline. Unexpected adapter errors are logged with their traceback
       (since 2026-12-12). Retries, redirects and splits still leave no trace.
@@ -303,6 +356,18 @@ NOIRLab Astro Data Archive and Data Lab:
 
 ## Done
 
+- 2026-12-14: reviews of #118. CADC's CFHT times were checked against raw
+  headers, which are public with the full `.fits.fz` file name. SSOIS is no
+  longer a fallback for 568, because its MegaCam mid-times can be 2 s early.
+  The CADC query no longer asks for `intent = 'science'`, so sky frames
+  marked as calibration count. `max_exptime_s` is 3600 s for CFHT. The README
+  flowchart shows the shared-site branch.
+- 2026-12-15: review of #118 by Ben. The CFHT cassettes were recorded again
+  with the current query. An exposure time outside 0 to 3600 s, or a
+  missing productID, is an API error.
+- 2026-12-16: CFHT moved from 568 to T14 (CFHT's own obscode), so CADC can
+  reject. 568 has no source. Review of #118 by PerezHz: a zero exposure time
+  is an API error, and the units of CADC's time columns are checked.
 - 2026-12-14: reviews of #120. The reader is ADES only (PSV and XML); the
   80-column reader was removed. A file that is not ADES, a missing column,
   an incomplete obsTime, an RA or Dec out of range and a repeated obsID are
@@ -368,8 +433,8 @@ NOIRLab Astro Data Archive and Data Lab:
 - 2026-12-11: draft pull requests opened: #117 (`archcheck/part-a`) and #118
   (`archcheck/cfht-rubin`).
 - 2026-12-12: #117 was split into #117 (the core) and #122 (DECam).
-- 2026-12-11: NSC asks for VOTable; its answers were recorded again, and the
-  CSV code was removed.
+- 2026-12-11: NSC and CFHT ask for VOTable; their answers were recorded again,
+  and the CSV code was removed.
 - 2026-12-10: the reader keeps `obsSubID` (`d77af47`).
 - 2026-12-10: the review fixes on both branches (`1310615`, `690c634`),
   pyvo, `DESIGN.md` in place of `HANDOFF.md`, and the SSOIS cache.
