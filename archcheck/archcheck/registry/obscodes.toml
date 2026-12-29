@@ -90,7 +90,8 @@ obscode            = "T14"
 adapter            = "cadc_cfht"
 role               = "authoritative"
 priority           = 0
-# The times were checked against raw MegaCam headers on 2026-12-14. It stays
+# The times were checked against raw MegaCam headers on 2026-12-14, and against
+# published observations on 2026-12-28 (from 2017, shutter times are used). It stays
 # "testing" until the validation record and shadow mode (TODO.md). Until
 # then T14 observations are NOT_CHECKABLE.
 status             = "testing"

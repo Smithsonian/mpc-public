@@ -142,8 +142,26 @@ CFHT (T14), `cadc_cfht` (no fallback):
 
 - [x] Check `time_bounds_lower` against raw MegaCam headers for 1605920o,
       1605921o and 1605958o (2026-12-14; see the cassette README).
-- [ ] Check the times on more exposures, across the years 2003 to now, and
-      that `time_exposure` equals `EXPTIME` for long exposures.
+- [x] Check the times on more exposures (2026-12-28): 723 published T14
+      observations. Before 2017 they agree with CADC. From 2017 on, CADC's
+      start times are 2 to 3 s early, and most submitters had corrected
+      theirs. The adapter now uses the shutter times. Result: 615 PASS, 49
+      UNVERIFIED (28 without shutter times, 21 not public yet), 57 REJECT (54
+      calculated from `MJD-OBS`, 3 see below) and 2 before the coverage starts.
+- CFHT has documented the early `MJD-OBS` (event log, and the May 2017 SAC
+  report). CADC's `time_bounds_lower` still has it. If CADC ever corrects its
+  table, remove the header requests.
+- [ ] Observations of proprietary exposures stay UNVERIFIED until the raw file
+      is public. Ask CFHT whether the MPC may read the headers earlier.
+- [ ] One header is read for each exposure near the field, about one a second.
+      Skip exposures that end before the first reported time.
+- [ ] Ask CADC for a full list of its file servers. The adapter allows the
+      four that we know, and any other gives API_ERROR.
+- [ ] CFHT files are about 300 MB. The adapter asks for the first 11.5 kB. If
+      CADC ever ignores `Range`, it would send the whole file: add a size
+      limit to `HttpClient`.
+- [ ] Three published observations of 2016 UF101 (2025-08-20 and 2025-08-23)
+      have no exposure in CADC's list. Ask CADC why.
 - [ ] Run the live test (`-m integration`), write the validation record and
       run in shadow mode, as for W84.
 - [ ] Before SSOIS is ever a fallback for T14: ask CADC how SSOIS makes its
@@ -438,6 +456,8 @@ NOIRLab Astro Data Archive and Data Lab:
 
 ## Done
 
+- 2026-12-28: `cadc_cfht` uses MegaCam's shutter times from 2017 on. An
+  exposure can say that its own time is unreliable or was wrong.
 - 2026-12-14: reviews of #118. CADC's CFHT times were checked against raw
   headers, which are public with the full `.fits.fz` file name. SSOIS is no
   longer a fallback for 568, because its MegaCam mid-times can be 2 s early.

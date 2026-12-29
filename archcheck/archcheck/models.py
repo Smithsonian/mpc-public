@@ -48,7 +48,8 @@ class Reason(StrEnum):
     SOURCE_DOWN = "SOURCE_DOWN"
     API_ERROR = "API_ERROR"
     CREDENTIAL_FAILED = "CREDENTIAL_FAILED"
-    # UNVERIFIED: the source can only confirm, and did not.
+    # UNVERIFIED: the source can only confirm, and did not; or the archive's
+    # own time for the exposure is unreliable or was wrong.
     INCONCLUSIVE = "INCONCLUSIVE"
     # NOT_CHECKABLE: no adapter for the obscode; the date is outside the
     # archive's coverage; the adapter is not yet validated (status "testing").
@@ -246,6 +247,19 @@ class Detection(_Frozen):
     )
 
 
+class WrongTime(_Frozen):
+    """A time that the archive also gives for an exposure, and that is known to be wrong.
+
+    It is in the exposure's own time scale and convention. It never confirms
+    an observation. It only explains why a submitter may have reported it.
+    """
+
+    time_native: str
+    time_format: Literal["isot", "mjd"]
+    exptime_s: float = Field(ge=0.0, allow_inf_nan=False)
+    note: str = Field(description="What is wrong, for the submitter")
+
+
 class Exposure(_Frozen):
     """An exposure as the archive reports it, in its own native terms."""
 
@@ -270,6 +284,18 @@ class Exposure(_Frozen):
             " is then up to this much later than time_native"
         ),
     )
+    time_error_s: float = Field(
+        default=0.0,
+        ge=0.0,
+        allow_inf_nan=False,
+        description=(
+            "0 if the time can be trusted. Otherwise the archive's time is known"
+            " to be unreliable, and this is the largest error expected. Such a"
+            " time never confirms, and never rejects a time this close to it"
+        ),
+    )
+    time_note: str = Field(default="", description="Why ``time_error_s`` is not 0")
+    wrong_time: WrongTime | None = None
     coverage: Coverage
     detection: Detection | None = None
     extra: dict[str, Any] = Field(default_factory=dict)

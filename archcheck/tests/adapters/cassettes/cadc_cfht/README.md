@@ -41,3 +41,26 @@ the adapter's START, UTC and MJD declaration is right. SSOIS's mid-times for
 the same exposures (13:11:03, 13:23:25, 14:40:43) are 1.28 s, 1.99 s and
 0.33 s earlier than the header mid-times. That is why SSOIS is not a
 fallback for T14.
+
+Recorded on 2026-12-28, for the shutter times:
+
+- `tap_2170764o.xml` and `tap_2074708o.xml`: one exposure each, from the
+  adapter's own query at the position of a published T14 observation.
+- `header_2170764o.txt` and `header_2074708o.txt`: the first 5040 bytes of the
+  raw files (`Range: bytes=0-11519`, cut after the last card that is used).
+
+| Keyword | 2074708o (2017-01-29) | 2170764o (2017-09-13) |
+|---|---|---|
+| `UTC-OBS` (start) | 06:05:33.67 | 09:52:14.13 |
+| `SHUTOPEN` | 0.0000 | 09:52:16.455 |
+| `SHUTCLOS` | 0.0000 | 09:53:36.467 |
+| `EXPTIME` (s) | 600.046 | 80.047 |
+| Published mid-time | 06:10:36.422 | 09:52:56.496 |
+
+The published time of 2170764o is 0.04 s after the middle of the shutter
+times, and 2.35 s after the mid-time from `UTC-OBS`. CFHT's event log says, for
+2017-01-01: "fits header exp end time off by 1.5 sec; start off by up to 6
+secs"
+(https://www.cfht.hawaii.edu/en/science/ObservatoryLog/reports/Observatory_event_log_07_11_18.pdf).
+
+A raw file that is not public yet answers HTTP 401, for its header too.
