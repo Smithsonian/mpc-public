@@ -43,12 +43,32 @@ README):
   before 250 may reject (``TODO.md``, section 2).
 * A polygon may start with a frame name (``POLYGON ICRS ra1 dec1 ...``). The
   frame name is skipped.
-* The service refuses ``INTERSECTS`` ("Unsupported ADQL feature"). So the
-  query selects on the field centre (``s_ra``, ``s_dec``) inside a box. The box
-  is the region made larger by ``FIELD_REACH_DEG``, which is more than the
-  distance from the centre to the farthest corner of any ACS/WFC or
-  WFC3/UVIS frame. So every exposure whose field touches the region is
-  returned.
+* The query is bounded by time and the row limit, not by the sky (the
+  exception in ``AGENTS.md`` rule 7). Hubble is one spacecraft, so few
+  exposures start in any window: on 2026-12-22, windows of 1 hour held 1 to
+  8 of them, and windows of 1 day 31 to 110, each answered in about 1 s.
+  The core then checks every CCD outline against each observation. A sky
+  condition would have to use ``s_ra``, ``s_dec`` (the service refuses
+  ``INTERSECTS``), and that is not always the centre of the field: for the
+  parallel exposure ``jfcpaoatq`` it is the prime target, IC 1613, 0.23
+  degrees from the farthest CCD corner. Since the sky region does not change
+  the query, ``max_region_deg`` is 360, so one query serves every
+  observation in a time run, wherever it is.
+* Calibration frames (darks, biases, lamp flats) are in the table too, with
+  the position and outline of wherever Hubble pointed. They hold no image of
+  the sky, so they must never confirm an observation. ObsCore has no column
+  that marks them, so the query leaves them out by ``target_name``
+  (``CALIBRATION_TARGETS``; about 32,000 exposures on 2026-12-22). In MAST's
+  CAOM table ``dbo.allpointing``, the exposures with ``intenttype =
+  'calibration'`` have five of these names (``BIAS``, ``DARK``, ``DARK-NM``,
+  ``DEUTERIUM``, ``TUNGSTEN``) and no others, and no exposure with one of the
+  six names has ``intenttype = 'science'``. ``EARTH-CALIB`` (Earth flats) was
+  found in ``ivoa.obscore`` only. ``ANY`` is not a calibration target: it is
+  a pure-parallel exposure of the sky.
+* No row has a NULL or empty ``target_name`` (2026-12-22). ``NOT IN`` leaves
+  a NULL one out, which can only miss an exposure, never confirm a wrong
+  one. An empty one would pass ``NOT IN``, so the adapter raises
+  ArchiveAPIError for a row with no ``target_name``.
 * MAST ends every answer to a query without ``TOP`` with a second
   ``QUERY_STATUS`` of ``OVERFLOW``, even an answer with no rows. With ``TOP``
   in the query, it says ``OVERFLOW`` only when its own limit of 100,000 rows
@@ -73,7 +93,6 @@ from archcheck.adapters.base import (
     SkyRegion,
     TimeWindow,
     corners_to_footprint,
-    radec_box,
 )
 from archcheck.adapters.tap import tap_query
 
@@ -91,11 +110,16 @@ COLUMNS = (
     "target_name",
 )
 INSTRUMENTS = ("ACS/WFC", "WFC3/UVIS")
-# The farthest corner of an ACS/WFC frame is about 0.04 degrees from its
-# centre (WFC3/UVIS: about 0.032). A subarray is smaller, and its s_ra and
-# s_dec are the subarray's own centre, so it is inside these distances too.
-# 0.1 degrees leaves a wide margin.
-FIELD_REACH_DEG = 0.1
+# target_name of calibration frames, which hold no image of the sky
+# (checked on MAST, 2026-12-22). "ANY" (pure parallels) is sky, so it stays.
+CALIBRATION_TARGETS = (
+    "BIAS",
+    "DARK",
+    "DARK-NM",
+    "DEUTERIUM",
+    "EARTH-CALIB",
+    "TUNGSTEN",
+)
 # Units that MAST declares for the time columns (checked live, 2026-12-20).
 UNITS = {"t_min": "d", "t_exptime": "s"}
 # At most this many polygons (CCDs) in one s_region.
@@ -112,7 +136,8 @@ class MastHstAdapter(ArchiveAdapter):
     time_format = "mjd"
 
     max_rows_per_query: ClassVar[int] = 2_000
-    max_region_deg: ClassVar[float] = 1.0
+    # The query has no sky condition, so the planner need not split by sky.
+    max_region_deg: ClassVar[float] = 360.0
     max_exptime_s: ClassVar[float] = 3600.0
     allowed_hosts: ClassVar[frozenset[str]] = frozenset({"mast.stsci.edu"})
 
@@ -127,15 +152,17 @@ class MastHstAdapter(ArchiveAdapter):
 
     def build_query(self, window: TimeWindow, region: SkyRegion) -> str:
         """Return the ADQL for one bounded search (public so tests can check the bounds)."""
-        box = radec_box(region, FIELD_REACH_DEG)
+        # No sky condition: see the module docstring. ``region`` is not used.
         where = [
             "obs_collection = 'HST'",
             "dataproduct_type = 'image'",
             "calib_level = 2",
             "instrument_name IN (" + ", ".join(f"'{i}'" for i in INSTRUMENTS) + ")",
             "obs_id NOT LIKE 'hst%'",
+            "target_name NOT IN ("
+            + ", ".join(f"'{t}'" for t in CALIBRATION_TARGETS)
+            + ")",
             f"t_min BETWEEN {window.start_mjd!r} AND {window.end_mjd!r}",
-            *box.adql("s_ra", "s_dec"),
         ]
         return (
             f"SELECT DISTINCT TOP {self.top} "
@@ -174,6 +201,15 @@ class MastHstAdapter(ArchiveAdapter):
         obs_id = row["obs_id"]
         if not obs_id:
             raise ArchiveAPIError("MAST row has no obs_id")
+        target = str(row["target_name"] or "").strip().upper()
+        if not target:
+            # Without a name, a calibration frame cannot be told from the sky.
+            raise ArchiveAPIError(f"MAST row {obs_id} has no target_name")
+        if target in CALIBRATION_TARGETS:
+            # The query leaves these out, so this means it did not work.
+            raise ArchiveAPIError(
+                f"MAST row {obs_id} is a calibration frame ({target})"
+            )
         try:
             start = float(row["t_min"])  # a VOTable double
             exptime = float(row["t_exptime"])
