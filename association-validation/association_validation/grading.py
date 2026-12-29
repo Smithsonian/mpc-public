@@ -22,8 +22,9 @@ def grade_set(
     """Decide what happens to a set of detections that may be one unknown object.
 
     1. If the set is worth an IOD, the grade is IOD, and the whole set is one group.
-    2. If it is not, try the smaller sets that the IOD rule gives (for example, each apparition
-       alone). If one or more of them are worth an IOD, the grade is also IOD.
+    2. If it is not, try the smaller sets that the IOD rule gives (for example, the set without
+       a single detection at its end, or each apparition alone). Test each one in the same way,
+       with even smaller sets if needed. If one or more are worth an IOD, the grade is also IOD.
     3. The ITF rule judges all the tracklets that do not get an IOD.
 
     If an IOD of this set was tried and failed (`iod_failed`), the detections probably do not
@@ -55,23 +56,17 @@ def grade_set(
     """
     _check_input(tracklets, already_in_itf)
 
-    to_iod: list[Selection] = []
     reasons: list[str] = []
     if iod_failed:
         reasons.append("the IOD of this set failed")
+        to_iod = _search_smaller_sets(tracklets, iod_rule, reasons)
     else:
         answer = iod_rule.check(tracklets)
         reasons.append(answer.reason)
         if answer.passed:
-            to_iod.append(_all_of(tracklets))
-    if not to_iod:
-        smaller_sets = iod_rule.smaller_sets(tracklets)
-        _check_smaller_sets(smaller_sets, tracklets)
-        for part in smaller_sets:
-            answer = iod_rule.check(part)
-            reasons.append(f"only {', '.join(part)}: {answer.reason}")
-            if answer.passed:
-                to_iod.append(_all_of(part))
+            to_iod = [_all_of(tracklets)]
+        else:
+            to_iod = _search_smaller_sets(tracklets, iod_rule, reasons)
 
     in_an_iod = {trkid for group in to_iod for trkid in group}
     rest = {t: d for t, d in tracklets.items() if t not in in_an_iod}
@@ -110,6 +105,27 @@ def grade_set(
     return SetResult(
         grade, tuple(to_iod), tuple(kept), rejected, "; ".join(reasons), rule
     )
+
+
+def _search_smaller_sets(
+    tracklets: Tracklets, iod_rule: IodRule, reasons: list[str]
+) -> list[Selection]:
+    """Find the smaller sets that are worth an IOD, and add the reasons to `reasons`.
+
+    If a smaller set is not worth an IOD, this function calls itself to try even smaller sets.
+    It always stops, because each set must be smaller than the one before.
+    """
+    smaller_sets = iod_rule.smaller_sets(tracklets)
+    _check_smaller_sets(smaller_sets, tracklets)
+    found: list[Selection] = []
+    for part in smaller_sets:
+        answer = iod_rule.check(part)
+        reasons.append(f"only {', '.join(part)}: {answer.reason}")
+        if answer.passed:
+            found.append(_all_of(part))
+        else:
+            found.extend(_search_smaller_sets(part, iod_rule, reasons))
+    return found
 
 
 def _all_of(tracklets: Tracklets) -> Selection:

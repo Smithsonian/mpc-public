@@ -34,8 +34,9 @@ class IodRule(Protocol):
         """Which smaller sets should we try, if this set does not get an orbit?
 
         That is, if this set is not worth an IOD, or if its IOD failed. Each smaller set has
-        some of the tracklets, and no tracklet is in two of them. No smaller sets: the ITF rule
-        judges what is left.
+        some of the tracklets, and no tracklet is in two of them. `grade_set` tests each smaller
+        set in the same way, and asks again for even smaller sets if it is not worth an IOD. No
+        smaller sets: the ITF rule judges what is left.
         """
         ...
 
@@ -165,9 +166,29 @@ class IodPatternRule:
         )
 
     def smaller_sets(self, tracklets: Tracklets) -> Sequence[Tracklets]:
-        """Try each apparition alone, if there is more than one."""
+        """Remove the single detections at the two ends. If there are none, split the set.
+
+        - If the set starts or ends with single detections, try the set without them. For
+          example, 2 + 2 + 2 + 1 + 1 becomes 2 + 2 + 2. Those in the middle stay.
+        - If it does not, try each apparition alone, if there is more than one.
+        """
+        without_single_ends = self._without_small_ends(tracklets)
+        if len(without_single_ends) < len(tracklets):
+            return (without_single_ends,) if without_single_ends else ()
         apparitions = split_into_apparitions(tracklets)
         return apparitions if len(apparitions) > 1 else ()
+
+    def _without_small_ends(self, tracklets: Tracklets) -> Tracklets:
+        """Remove tracklets that are too small from the start and the end, but not the middle."""
+        order = in_order_of_time(tracklets)
+        large = [
+            k
+            for k, trkid in enumerate(order)
+            if len(tracklets[trkid]) >= self.min_tracklet_detections
+        ]
+        if not large:
+            return {}
+        return {t: tracklets[t] for t in order[large[0] : large[-1] + 1]}
 
 
 def _enough_nights_per_apparition(nights: Sequence[int]) -> bool:

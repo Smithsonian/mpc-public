@@ -31,9 +31,9 @@ flowchart TD
     S["A set of detections:<br/>one tracklet for each night"] --> F{"Did an IOD of<br/>this set fail?"}
     F -- no --> Q1{"IOD rule: is the whole set<br/>worth an IOD?"}
     Q1 -- yes --> IOD(["IOD: the whole set"])
-    Q1 -- no --> Q2{"IOD rule: is one apparition<br/>alone worth an IOD?"}
+    Q1 -- no --> Q2{"IOD rule: is a smaller<br/>set worth an IOD?"}
     F -- yes --> Q2
-    Q2 -- yes --> PART(["IOD: each apparition<br/>that is good enough"])
+    Q2 -- yes --> PART(["IOD: each smaller set<br/>that is good enough"])
     Q2 -- no --> R["ITF rule: judge<br/>what is left"]
     PART -- the rest --> R
     R --> K(["Keep in the ITF,<br/>or reject"])
@@ -41,6 +41,15 @@ flowchart TD
 
 An **apparition** is a time when we can see an object from the Earth. A new apparition starts
 after a gap of more than 237 days between two nights.
+
+**The smaller sets.** If a set is not worth an IOD, we make it smaller and test it again:
+
+1. If it starts or ends with single detections, remove them. For example, 2 + 2 + 2 + 1 becomes
+   2 + 2 + 2. A single detection in the middle stays.
+2. If it does not, and it has more than one apparition, test each apparition alone. Start again
+   at step 1 for each one.
+
+The ITF rule judges the detections that we remove. In version 0.1, it rejects single detections.
 
 **If an IOD fails**, ask again with `iod_failed=True`, and give only the tracklets of the group
 that failed. Each time, the sets are smaller:
@@ -93,7 +102,8 @@ one after the other, if the table does not say something else:
 | 3 + 2 + 2, the IOD failed | | the 3 | 2 + 2 |
 | 2 + 2 + 2, on days 0, 10 and 20 | | | all |
 | 2 + 2 + 2, and a 2 one year later | 2 + 2 + 2 | | the last 2 |
-| 2 + 2 + 2 + 1 | | | all |
+| 2 + 2 + 2 + 1 | 2 + 2 + 2 | | the 1 |
+| 2 + 2 + 1 | | | all |
 | 3 + 2 | | the 3 | the 2 |
 | 4 + 1 | | the 4 | the 1 |
 | 3 + 3 | | all, as two groups | |
@@ -115,7 +125,7 @@ the size of the residuals), or positions, so they are not in this package.
 ### Version zero
 
 Version zero (`IodCountRule`) asks only for 6 detections, 3 nights and an arc of 1 day. It never
-tries one apparition alone. You can still use it:
+tries smaller sets. You can still use it:
 
 ```python
 grade_set(tracklets, iod_rule=IodCountRule())
@@ -176,7 +186,8 @@ Two smaller ideas for the simple rules:
   not only single nights.
 
 A new rule is a class with a `name` and a `check` method (see `ItfRule` in `itf.py` and
-`IodRule` in `iod.py`). An IOD rule also says which smaller sets to try. A new rule can be tried without changing anything else:
+`IodRule` in `iod.py`). An IOD rule also says which smaller sets to try. A new rule can be tried
+without changing anything else:
 
 ```python
 grade_set(tracklets, itf_rule=MyNewItfRule())

@@ -114,10 +114,38 @@ def test_a_set_that_is_worth_an_iod_is_one_group():
     assert (result.kept, result.rejected) == ((), {})
 
 
-def test_a_single_detection_at_the_end_stops_the_iod():
-    result = grade_set(nights(3, 2, 2, 1))
-    assert (result.grade, ids(result.kept)) == (PARTIAL, "a")
-    assert grade_set(nights(3, 2, 2, 1), iod_rule=IodCountRule()).grade == IOD
+@pytest.mark.parametrize(
+    ("sizes", "to_iod", "rejected"),
+    [
+        ((2, 2, 2, 1), "abc", "d"),
+        ((1, 2, 2, 2), "bcd", "a"),
+        ((1, 1, 2, 2, 2, 1), "cde", "abf"),  # more than one at an end
+        ((1, 2, 1, 2, 2), "bcde", "a"),  # in the middle, it stays
+        ((2, 2, 1, 1), "", "abcd"),  # the rest is not worth an IOD
+        ((1, 1, 1), "", "abc"),  # nothing is left
+    ],
+)
+def test_single_detections_at_the_ends_are_removed_before_the_iod(
+    sizes, to_iod, rejected
+):
+    result = grade_set(nights(*sizes))
+    assert (ids(result.to_iod), result.kept) == (to_iod, ())
+    assert "".join(result.rejected) == rejected
+
+
+def test_a_removed_single_detection_stays_in_the_itf_if_it_was_there():
+    result = grade_set(nights(2, 2, 2, 1), already_in_itf={"d"})
+    assert (ids(result.to_iod), ids(result.kept)) == ("abc", "d")
+
+
+def test_the_search_goes_on_inside_each_apparition():
+    """Remove the ends of the whole set, split it, then remove the ends of each part."""
+    tracklets = on_days(
+        a=(0, 1), b=(1, 2), c=(3, 2), d=(5, 2), e=(6, 1), f=(365, 1), g=(366, 2)
+    )
+    result = grade_set(tracklets)
+    assert ids(result.to_iod) == "bcd"
+    assert set(result.rejected) == set("aefg")
 
 
 def test_one_good_apparition_gets_an_iod_and_the_itf_rule_judges_the_rest():
@@ -149,7 +177,8 @@ def test_the_rest_is_judged_alone_after_a_failed_iod():
     good = on_days(a=(0, 2), b=(3, 2), c=(7, 2))
     rest = on_days(d=(365, 3), e=(366, 2))
     together = FixedItfRule({"d": (0, 1, 2), "e": (0, 1)})
-    iod_rule = FixedIodRule(False, good, rest)
+    iod_rule = FixedIodRule(False)
+    iod_rule.smaller_sets = lambda t: (good, rest) if len(t) == 5 else ()
     iod_rule.check = lambda t: IodResult(set(t) == set(good), "only the first part")
     result = grade_set(good | rest, iod_rule=iod_rule, itf_rule=together)
     assert (ids(result.to_iod), ids(result.kept)) == ("abc", "de")
