@@ -116,3 +116,40 @@ def test_only_an_authoritative_source_covers_all_telescopes():
 
 def test_covers_all_telescopes_is_false_unless_stated():
     assert reg(ENTRY).source[0].covers_all_telescopes is False
+
+
+PPDB = dict(ENTRY, adapter="ppdb", sub_id_pattern="AB-[0-9]+")
+
+
+def test_sub_id_pattern_must_match_the_whole_id():
+    r = reg(PPDB)
+    assert [s.adapter for s in r.sources_for("T01", DAY, "AB-12")] == ["ppdb"]
+    for other in ("AB-12-A", "", "XAB-12"):
+        assert r.sources_for("T01", DAY, other) == ()
+        assert r.not_checkable_reason("T01", DAY, other) is Reason.UNSUPPORTED_ID
+
+
+def test_bad_sub_id_pattern_rejected():
+    with pytest.raises(ValidationError, match="sub_id_pattern"):
+        reg(dict(PPDB, sub_id_pattern="("))
+
+
+def test_authoritative_sources_may_overlap_with_different_id_patterns():
+    r = reg(PPDB, ENTRY)
+    assert [s.adapter for s in r.sources_for("T01", DAY, "AB-12")] == ["ppdb"]
+    assert [s.adapter for s in r.sources_for("T01", DAY, "other")] == ["a"]
+
+
+def test_out_of_coverage_comes_before_unsupported_id():
+    r = reg(PPDB)
+    assert (
+        r.not_checkable_reason("T01", date(2010, 1, 1), "x") is Reason.OUT_OF_COVERAGE
+    )
+
+
+def test_packaged_x05_ppdb_takes_only_alert_production_ids():
+    r = load_registry()
+    day = date(2026, 6, 1)
+    assert r.not_checkable_reason("X05", day, "LSST-AP-DS-123") is Reason.NOT_VALIDATED
+    for sub_id in ("LSST-AP-DS-123-A", "LSST-AP-DS-123-B", ""):
+        assert r.not_checkable_reason("X05", day, sub_id) is Reason.UNSUPPORTED_ID

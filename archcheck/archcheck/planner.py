@@ -17,6 +17,10 @@ returns every exposure that the core could count as covering.
 
 Each group becomes one adapter call. Many tracklets from one night and field
 share one call.
+
+A detection source (an adapter with ``lookup = "id"``) is asked by ID, not
+by time and sky. So its observations are only split into groups small enough
+for one query, in time order.
 """
 
 from __future__ import annotations
@@ -89,11 +93,11 @@ def build_plan(
     )
     for obs in observations:
         day = obs_date(obs)
-        sources = registry.sources_for(obs.obscode, day)
+        sources = registry.sources_for(obs.obscode, day, obs.obs_sub_id)
         if sources:
             by_chain[(obs.obscode, sources)].append(obs)
         else:
-            reason = registry.not_checkable_reason(obs.obscode, day)
+            reason = registry.not_checkable_reason(obs.obscode, day, obs.obs_sub_id)
             plan.not_checkable.append((obs, reason))
 
     for (obscode, sources), obs_list in by_chain.items():
@@ -103,12 +107,17 @@ def build_plan(
         # smaller limits. The executor asks those once per sub-region, and only
         # when needed.
         auth = adapter_classes[sources[0].adapter]
+        if auth.lookup == "id":
+            plan.groups += _id_groups(obscode, sources, obs_list, auth, settings)
+            continue
         max_exptime = max(
             adapter_classes[s.adapter].max_exptime_s
             for s in sources
             if s.adapter in adapter_classes
         )
-        pad_before, pad_after = window_padding(max_exptime, settings.time_tolerance_s)
+        pad_before, pad_after = window_padding(
+            max_exptime, settings.time_tolerance_for(obscode)
+        )
         # The padded window, with the later end the adapter adds
         # (query_window), must fit in max_window_days.
         max_span = max(auth.planned_window_days() - pad_before - pad_after, 0.0)
@@ -142,6 +151,34 @@ def window_padding(max_exptime_s: float, tol_s: float) -> tuple[float, float]:
 def cluster_radius(max_region_deg: float, margin_deg: float) -> float:
     """The largest cluster radius whose padded region still fits in ``max_region_deg``."""
     return max(max_region_deg / 2.0 - margin_deg, 0.0)
+
+
+def _id_groups(
+    obscode: str,
+    sources: tuple[SourceEntry, ...],
+    obs: list[Observation],
+    adapter: type[ArchiveAdapter],
+    settings: Settings,
+) -> list[QueryGroup]:
+    size = adapter.max_rows_per_query - 1  # a full answer would count as truncated
+    ordered = sorted(obs, key=lambda o: o.mjd_utc)
+    chunks = [ordered[i : i + size] for i in range(0, len(ordered), size)]
+    pad_before, pad_after = window_padding(
+        adapter.max_exptime_s, settings.time_tolerance_for(obscode)
+    )
+    margin = settings.edge_margin_deg
+    return [
+        QueryGroup(
+            obscode,
+            sources,
+            TimeWindow(
+                start_mjd=c[0].mjd_utc - pad_before, end_mjd=c[-1].mjd_utc + pad_after
+            ),
+            region_of(c, margin),
+            c,
+        )
+        for c in chunks
+    ]
 
 
 def _time_runs(
