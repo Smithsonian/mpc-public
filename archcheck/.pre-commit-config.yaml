@@ -15,8 +15,10 @@ repos:
     rev: "v6.0.0"
     hooks:
       - id: trailing-whitespace
+        exclude: '\.fz$'  # compressed FITS, which the hooks don't know is binary
       - id: end-of-file-fixer
         exclude_types: [json, binary]
+        exclude: '\.fz$'
       - id: check-added-large-files
         args: ["--maxkb=2048"]
 
@@ -24,7 +26,7 @@ repos:
     rev: v2.4.2
     hooks:
     - id: codespell
-      exclude: '\.ipynb$'
+      exclude: '\.(ipynb|fz)$'
 
   - repo: https://github.com/Yelp/detect-secrets
     rev: v1.5.0

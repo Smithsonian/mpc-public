@@ -19,6 +19,7 @@ dependencies = [
     "pydantic>=2",
     "pyvo>=1.10.0",
     "requests>=2.32",
+    "sep>=1.4",
 ]
 
 [tool.setuptools.packages.find]
@@ -26,6 +27,7 @@ include = ["archcheck*"]
 
 [tool.setuptools.package-data]
 "archcheck.registry" = ["*.toml"]
+"archcheck.imaging" = ["*.json"]
 
 [project.urls]
 "Homepage" = "https://github.com/Smithsonian/mpc-public/"
@@ -54,7 +56,7 @@ plugins = ["pydantic.mypy"]
 exclude = ["tests/"]
 
 [[tool.mypy.overrides]]
-module = ["astropy.*", "pyvo.*", "requests.*"]
+module = ["astropy.*", "pyvo.*", "requests.*", "sep.*"]
 ignore_missing_imports = true
 
 [dependency-groups]

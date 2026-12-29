@@ -32,15 +32,25 @@ class FakeResponse:
     body: Any = None
     headers: dict[str, str] = field(default_factory=dict)
     raw_text: str | None = None
+    closed: bool = False
 
     @property
     def text(self) -> str:
         return self.raw_text if self.raw_text is not None else json.dumps(self.body)
 
+    @property
+    def content(self) -> bytes:
+        if isinstance(self.body, bytes):
+            return self.body
+        return self.text.encode()
+
     def json(self) -> Any:
         if self.raw_text is not None:
             return json.loads(self.raw_text)
         return self.body
+
+    def close(self) -> None:
+        self.closed = True
 
 
 @dataclass

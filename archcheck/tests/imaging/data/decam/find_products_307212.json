@@ -1,0 +1,71 @@
+[
+ {
+  "META": {
+   "endpoint": "adv_search/find"
+  },
+  "PARAMETERS": {
+   "rectype": "file",
+   "limit": 500,
+   "default_limit": 1000,
+   "default_offset": 0,
+   "default_sort": "md5sum",
+   "oldest": null,
+   "previd": null,
+   "last": 500,
+   "json_payload": {
+    "outfields": [
+     "archive_filename",
+     "md5sum",
+     "prod_type"
+    ],
+    "search": [
+     [
+      "instrument",
+      "decam"
+     ],
+     [
+      "proc_type",
+      "instcal"
+     ],
+     [
+      "dateobs_center",
+      "2014-04-28T08:08:10.435Z",
+      "2014-04-28T08:08:14.435Z"
+     ]
+    ]
+   }
+  },
+  "HEADER": {
+   "archive_filename": "str",
+   "md5sum": "str",
+   "prod_type": "category",
+   "file:archive_filename": "str",
+   "file:md5sum": "str",
+   "file:prod_type": "category"
+  }
+ },
+ {
+  "archive_filename": "/net/archive/pipe/20140427/ct4m/2013B-0536/c4d_140428_080931_oow_VR_v1.fits.fz",
+  "md5sum": "8bd26056f59268f5fed7cfdd3061ac0b",
+  "prod_type": "wtmap",
+  "file:archive_filename": "/net/archive/pipe/20140427/ct4m/2013B-0536/c4d_140428_080931_oow_VR_v1.fits.fz",
+  "file:md5sum": "8bd26056f59268f5fed7cfdd3061ac0b",
+  "file:prod_type": "wtmap"
+ },
+ {
+  "archive_filename": "/net/archive/pipe/20140427/ct4m/2013B-0536/c4d_140428_080931_ooi_VR_v1.fits.fz",
+  "md5sum": "a27d8d736661f06cca1ada17cac90ccf",
+  "prod_type": "image",
+  "file:archive_filename": "/net/archive/pipe/20140427/ct4m/2013B-0536/c4d_140428_080931_ooi_VR_v1.fits.fz",
+  "file:md5sum": "a27d8d736661f06cca1ada17cac90ccf",
+  "file:prod_type": "image"
+ },
+ {
+  "archive_filename": "/net/archive/pipe/20140427/ct4m/2013B-0536/c4d_140428_080931_ood_VR_v1.fits.fz",
+  "md5sum": "9de23492d06a293cb7c882f260149f1f",
+  "prod_type": "dqmask",
+  "file:archive_filename": "/net/archive/pipe/20140427/ct4m/2013B-0536/c4d_140428_080931_ood_VR_v1.fits.fz",
+  "file:md5sum": "9de23492d06a293cb7c882f260149f1f",
+  "file:prod_type": "dqmask"
+ }
+]

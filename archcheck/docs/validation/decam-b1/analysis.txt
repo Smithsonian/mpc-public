@@ -1,0 +1,40 @@
+observations 60 Counter({'measured': 51, 'unmatched': 9})
+A on a CCD 51 of 51
+
+quantity (10th / 50th / 90th), robust spread, fraction >= 3 / 5 / 10
+  A (asteroid)      2.32 /     6.93 /    63.64  spread   6.69   80%  65%  37%  (n=51)
+  D (blank)        -1.75 /    -0.01 /     1.84  spread   1.52    6%   4%   4%  (n=51)
+  A - T             1.10 /     3.60 /    26.42  spread   2.92   59%  41%  24%  (n=29)
+  D - DT           -1.44 /     0.01 /     1.27  spread   0.88    3%   0%   0%  (n=29)
+
+with a reference: 29 of 51
+  gap hours     2.02 /    23.07 /   448.76
+  motion over the gap, FWHM     3.54 /    56.52 /  1222.30
+  same filter Counter({True: 29})
+
+A free-fit offset (arcsec)     0.02 /     0.14 /     0.97
+A reduced chi2     0.96 /     1.05 /     1.29
+D reduced chi2     0.98 /     1.06 /     1.17
+A core masked > 0: 17
+Horizons 3-sigma (arcsec, larger axis)     0.05 /     0.13 /     0.68
+
+by Horizons V: n, median A, median A - T, A >= 5, A - T >= 5
+  V  0-20 n=  5     33.66 /    79.88 /   519.43 |       - | 100%    -
+  V 20-21 n=  2      5.30 /     7.03 /     8.76 |     5.26 /     6.83 /     8.39 |  50%  50%
+  V 21-22 n= 12      2.71 /    22.64 /    61.01 |     2.97 /    20.43 /    62.07 |  75%  71%
+  V 22-23 n= 16      1.99 /     4.96 /    36.48 |     1.86 /     3.70 /    12.46 |  50%  43%
+  V 23-30 n= 16      1.16 /     6.05 /     8.29 |     0.28 /     1.44 /     2.32 |  62%   0%
+
+by filter: Counter({'VR': 17, 'r': 13, 'g': 10, 'z': 8, 'i': 2, 'Y': 1})
+by class: Counter({'TNO': 30, 'Centaur': 21})
+
+not measured:
+   307616 2014-11-13T01:33:06.019Z unmatched
+   364171 2015-05-24T00:04:58.080Z unmatched
+   364171 2015-05-22T00:20:32.064Z unmatched
+   459865 2022-07-27T23:45:17.856Z unmatched
+   471318 2015-05-22T03:22:14.016Z unmatched
+   471318 2015-05-21T01:27:13.248Z unmatched
+   134210 2013-09-11T06:11:57.034Z unmatched
+   472232 2015-04-20T23:52:46.272Z unmatched
+   472232 2016-03-28T09:47:30.336Z unmatched

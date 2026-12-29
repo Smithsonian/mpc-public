@@ -1,3 +1,5 @@
+import io
+
 import pytest
 import requests
 from conftest import FakeResponse, FakeTransport, make_client
@@ -266,3 +268,129 @@ def test_adapters_cannot_share_a_client_with_other_hosts():
     HostA(http=shared)
     with pytest.raises(ValueError, match="Give each adapter its own client"):
         HostB(http=shared)
+
+
+class _Clock:
+    """A fake clock, moved on by the fake bodies as they are read."""
+
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def _real_response(body: bytes, clock: _Clock, step: float) -> requests.Response:
+    """A real requests.Response whose body trickles in, one byte per read."""
+
+    class Raw(io.BytesIO):
+        def read(self, n=-1):
+            clock.now += step
+            return super().read(1)
+
+    resp = requests.Response()
+    resp.status_code = 200
+    resp.headers["Content-Type"] = "application/json"
+    resp.raw = Raw(body)
+    resp.url = "https://x.example/a"
+    return resp
+
+
+def _slow_client(t, clock):
+    c = make_client(t)
+    c.clock = clock
+    c.max_download_s = 10.0
+    return c
+
+
+def test_json_that_trickles_past_the_overall_limit_is_a_timeout():
+    # Each byte arrives well within timeout_s, but the whole read takes too long.
+    clock = _Clock()
+    body = b'{"rows": [1, 2, 3, 4, 5, 6, 7, 8, 9]}'
+    t = FakeTransport(
+        [_real_response(body, clock, 1.0), _real_response(body, clock, 1.0)]
+    )
+    c = _slow_client(t, clock)
+    with pytest.raises(SourceUnavailable, match="DownloadTooSlow after 2 attempts"):
+        c.request_json("GET", "https://x.example/a")
+    # It counts as a timeout, so it is sent once more, not three more times.
+    assert len(t.requests) == 2 and all(r["stream"] for r in t.requests)
+
+
+def test_json_streamed_within_the_overall_limit_is_decoded():
+    clock = _Clock()
+    t = FakeTransport([_real_response(b'{"rows": [1, 2]}', clock, 0.1)])
+    assert _slow_client(t, clock).request_json("GET", "https://x.example/a") == {
+        "rows": [1, 2]
+    }
+
+
+def test_the_overall_limit_starts_before_the_request_is_sent():
+    # A slow answer to the request itself uses up part of the time.
+    clock = _Clock()
+
+    class SlowStart(FakeTransport):
+        def __call__(self, method, url, **kwargs):
+            clock.now += 9.5
+            return super().__call__(method, url, **kwargs)
+
+    body = b'{"rows": [1, 2]}'
+    t = SlowStart([_real_response(body, clock, 0.1), _real_response(body, clock, 0.1)])
+    with pytest.raises(SourceUnavailable, match="DownloadTooSlow"):
+        _slow_client(t, clock).request_json("GET", "https://x.example/a")
+
+
+def test_default_overall_limit():
+    from archcheck.adapters.base import HttpClient
+
+    assert HttpClient().max_download_s == 300.0
+
+
+def test_every_answer_is_closed_after_use():
+    answers = [FakeResponse(500), FakeResponse(200, {"ok": 1})]
+    make_client(FakeTransport(list(answers))).request_json("GET", "https://x.example/a")
+    assert all(a.closed for a in answers)
+
+
+def test_request_bytes_returns_the_body():
+    t = FakeTransport([FakeResponse(200, b"SIMPLE  =")])
+    assert make_client(t).request_bytes("https://x.example/f", params={"hdus": 3}) == (
+        b"SIMPLE  ="
+    )
+    assert t.requests[0]["params"] == {"hdus": 3}
+
+
+def test_an_answer_longer_than_the_limit_is_refused():
+    clock = _Clock()
+    t = FakeTransport([_real_response(b"x" * 200, clock, 0.0)])
+    c = _slow_client(t, clock)
+    c.max_body_bytes = 100
+    with pytest.raises(ArchiveAPIError, match="longer than 100 bytes"):
+        c.request_bytes("https://x.example/a")
+    # Refused at once, not retried.
+    assert len(t.requests) == 1
+
+
+def test_requests_transport_never_reads_a_redirect_body(monkeypatch):
+    # A redirect's body could be a whole image: requests must not read it.
+    read = []
+
+    class Raw(io.BytesIO):
+        def read(self, n=-1):
+            read.append(n)
+            return super().read(n)
+
+    def fake_send(self, request, **kwargs):
+        resp = requests.Response()
+        resp.status_code = 302
+        resp.headers["Location"] = "https://x.example/b"
+        resp.raw = Raw(b"x" * 1000)
+        resp.url = request.url
+        resp.request = request
+        return resp
+
+    monkeypatch.setattr(requests.Session, "send", fake_send)
+    from archcheck.adapters.base import _requests_transport
+
+    resp = _requests_transport("GET", "https://x.example/a", stream=True, timeout=5)
+    assert resp.status_code == 302 and read == []
