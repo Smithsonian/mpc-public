@@ -41,7 +41,8 @@ exposure?
    - other sources in the stamp are masked, so they don't bias the
      background.
 
-   SEP's shape at the position is added, as for Hubble.
+   SEP's shape at the position is added (`imaging/shape.py`, as in the
+   Hubble prototype, #139).
 5. **Difference.** Fluxes are put on a magnitude-25 scale from MAGZERO.
    `find_references` lists other InstCal images of the field in the same
    filter; `difference_instcal` subtracts the forced flux at the same sky
@@ -50,20 +51,25 @@ exposure?
 
 ## Known limits
 
-- **Speed.** The header JSON (about 150 kB, 15-100 s) is still fetched to
-  find the CCD and its FWHM. The cut-outs then take about 15-30 s for all
-  three products; the archive fallback 1-4 minutes (the weight map once
-  197 s). Searching Data Lab's index (SIA) is not used: it was slow and
+- **Speed.** The CCD is predicted from the exposure's pointing and a fixed
+  CCD layout (`imaging/decam_layout.json`, measured from 16 exposures; see
+  `docs/validation/decam-layout/`), and the cut-outs carry the CCD's FWHM.
+  A measurement then takes about 30-60 s. Within 20 arcsec of a CCD edge,
+  or for a CCD absent from files of that date, the header JSON (about
+  150 kB, 15-100 s) decides instead. Data Lab refuses some files (HTTP 500,
+  about a third of those tried); the archive fallback then takes 2-5
+  minutes. Searching Data Lab's index (SIA) is not used: it was slow and
   lacked most of the exposures W84 reports use.
 - **MAGZERO** is assumed to give total counts for magnitude zero, as the
   DECam Community Pipeline documents. The difference only needs it to be
   consistent between exposures; validation step B1 checks that.
 - **Point sources only.** TNOs move about 1-5 arcsec per hour, so they
   barely trail in a DECam exposure. Faster objects (NEOs, main belt) trail,
-  and the Hubble trail fit (`imaging/trail.py`) would be the model.
+  and the Hubble trail fit (`imaging/trail.py` in #139) would be the model.
 - **The reference gap.** It has to be long enough for the object to move
-  several FWHM, which for a TNO can be hours. The TESS study (B3) showed a
-  shorter gap is better once that's met, because the sky changes less.
+  several FWHM, which for a TNO can be hours. The TESS study (B3, on the
+  #145 branch) showed a shorter gap is better once that's met, because the
+  sky changes less.
 - **Reference images can be in another filter or a different pipeline
   version.** `same_band` is recorded; validation uses the same filter only.
 
