@@ -1,7 +1,8 @@
 """association-validation: decide what happens to detections of an unknown object."""
 
+from association_validation.apparitions import split_into_apparitions
 from association_validation.grading import grade_set
-from association_validation.iod import IodCountRule, IodResult, IodRule
+from association_validation.iod import IodCountRule, IodPatternRule, IodResult, IodRule
 from association_validation.itf import ItfCountRule, ItfResult, ItfRule
 from association_validation.models import (
     Detection,
@@ -16,6 +17,7 @@ __all__ = [
     "Detection",
     "Grade",
     "IodCountRule",
+    "IodPatternRule",
     "IodResult",
     "IodRule",
     "ItfCountRule",
@@ -25,5 +27,6 @@ __all__ = [
     "SetResult",
     "Tracklets",
     "grade_set",
+    "split_into_apparitions",
     "split_into_nights",
 ]

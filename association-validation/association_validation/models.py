@@ -8,10 +8,10 @@ from enum import StrEnum
 
 @dataclass(frozen=True)
 class Detection:
-    """One detection. Version zero uses only the time.
+    """One detection. The rules of today use only the time.
 
     Later versions will add more fields (for example the position), with default values, so
-    that code written for version zero still works.
+    that code written for this version still works.
     """
 
     obstime: datetime
@@ -51,7 +51,7 @@ class Grade(StrEnum):
     """Some detections are worth keeping in the ITF, and the others are rejected."""
 
     IOD = "iod"
-    """The whole set is worth an initial orbit determination."""
+    """The set, or at least one part of it, is worth an initial orbit determination."""
 
 
 @dataclass(frozen=True)
@@ -60,15 +60,20 @@ class SetResult:
 
     grade: Grade
 
+    to_iod: tuple[Selection, ...]
+    """The groups of detections to send for an IOD. Do one IOD for each group. There are no
+    groups here if the grade is not IOD."""
+
     kept: tuple[Selection, ...]
-    """The groups of detections to keep. Detections are in the same group if we want to keep
-    them together, as detections of one object. Each detection is in one group at most."""
+    """The groups of detections to keep in the ITF. Detections are in the same group if we want
+    to keep them together, as detections of one object."""
 
     rejected: Selection
-    """The detections to reject. Every detection is either here or in one of the groups."""
+    """The detections to reject. Every detection is in exactly one place: in one group of
+    `to_iod`, in one group of `kept`, or here."""
 
     reason: str
     """Why, in words. For a person to read, not for code to use."""
 
     rule: str
-    """The name of the rule that decided."""
+    """The name of the rule that decided. If both rules decided, both names."""

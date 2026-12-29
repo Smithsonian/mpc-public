@@ -4,7 +4,15 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from association_validation import Detection, Grade, IodResult, ItfResult, grade_set
+from association_validation import (
+    Detection,
+    Grade,
+    IodCountRule,
+    IodResult,
+    ItfResult,
+    grade_set,
+    split_into_apparitions,
+)
 
 START = datetime(2028, 1, 23, 10, tzinfo=UTC)
 IOD, ITF, PARTIAL, REJECT = (
@@ -23,6 +31,27 @@ def nights(*sizes):
     }
 
 
+def ids(groups):
+    """Write groups in a short form: "ab c" is one group with a and b, and one with c."""
+    return " ".join("".join(group) for group in groups)
+
+
+def on_days(**days_and_sizes):
+    """Make tracklets from (day, number of detections)."""
+    return {
+        t: [Detection(START + timedelta(days=d, minutes=20 * i)) for i in range(n)]
+        for t, (d, n) in days_and_sizes.items()
+    }
+
+
+# Three good nights of pairs, and one more pair a year later.
+ONE_NIGHT_NEXT_YEAR = on_days(a=(0, 2), b=(3, 2), c=(7, 2), d=(365, 2))
+# Three nights in each of two years.
+TWO_GOOD_YEARS = on_days(
+    a=(0, 3), b=(3, 2), c=(7, 2), d=(365, 2), e=(368, 4), f=(370, 2)
+)
+
+
 class FixedItfRule:
     """An ITF rule that keeps the given groups. It stands in for a future rule."""
 
@@ -36,23 +65,24 @@ class FixedItfRule:
 
 
 class FixedIodRule:
-    """An IOD rule that always gives the same answer."""
+    """An IOD rule that always gives the same answer, and the same smaller sets."""
 
     name = "fixed"
 
-    def __init__(self, passed):
+    def __init__(self, passed, *smaller_sets):
         self.passed = passed
+        self.parts = smaller_sets
 
     def check(self, _):
         return IodResult(self.passed, "always the same")
+
+    def smaller_sets(self, _):
+        return self.parts
 
 
 @pytest.mark.parametrize(
     ("sizes", "iod_failed", "grade", "kept"),
     [
-        # Worth an IOD: everything is kept, small nights too.
-        ((2, 2, 2), False, IOD, "abc"),
-        ((3, 2, 2, 1), False, IOD, "abcd"),
         # The IOD failed: each night is judged alone.
         ((2, 2, 2), True, REJECT, ""),
         ((3, 2, 2), True, PARTIAL, "a"),
@@ -67,33 +97,107 @@ class FixedIodRule:
         ((3, 3), False, ITF, "ab"),
     ],
 )
-def test_version_zero(sizes, iod_failed, grade, kept):
-    result = grade_set(nights(*sizes), iod_failed=iod_failed)
-    assert result.grade == grade
-    assert "".join(t for group in result.kept for t in group) == kept
-    assert set(result.rejected) == set("abcdef"[: len(sizes)]) - set(kept)
+def test_sets_that_do_not_get_an_iod(sizes, iod_failed, grade, kept):
+    """Both versions of the IOD rule give the same answers here."""
+    for iod_rule in ({}, {"iod_rule": IodCountRule()}):
+        result = grade_set(nights(*sizes), iod_failed=iod_failed, **iod_rule)
+        assert (result.grade, result.to_iod) == (grade, ())
+        assert "".join(t for group in result.kept for t in group) == kept
+        assert set(result.rejected) == set("abcdef"[: len(sizes)]) - set(kept)
+
+
+def test_a_set_that_is_worth_an_iod_is_one_group():
+    """Small nights in the middle of the set are in the group too."""
+    result = grade_set(nights(3, 1, 2, 2))
+    assert result.grade == IOD
+    assert result.to_iod == ({"a": (0, 1, 2), "b": (0,), "c": (0, 1), "d": (0, 1)},)
+    assert (result.kept, result.rejected) == ((), {})
+
+
+def test_a_single_detection_at_the_end_stops_the_iod():
+    result = grade_set(nights(3, 2, 2, 1))
+    assert (result.grade, ids(result.kept)) == (PARTIAL, "a")
+    assert grade_set(nights(3, 2, 2, 1), iod_rule=IodCountRule()).grade == IOD
+
+
+def test_one_good_apparition_gets_an_iod_and_the_itf_rule_judges_the_rest():
+    result = grade_set(ONE_NIGHT_NEXT_YEAR)
+    assert (result.grade, ids(result.to_iod), result.kept) == (IOD, "abc", ())
+    assert result.rejected == {"d": (0, 1)}
+    assert result.rule == "iod-pattern-v0.1, itf-count-v0"
+    result = grade_set(ONE_NIGHT_NEXT_YEAR, already_in_itf={"a", "d"})
+    assert (ids(result.to_iod), ids(result.kept)) == ("abc", "d")
+    assert result.rejected == {}
+
+
+def test_after_each_failed_iod_the_sets_are_smaller():
+    """First the whole set, then each apparition, then each night."""
+    whole = grade_set(TWO_GOOD_YEARS)
+    assert ids(whole.to_iod) == "abcdef"
+    years = grade_set(TWO_GOOD_YEARS, iod_failed=True)
+    assert (years.grade, ids(years.to_iod)) == (IOD, "abc def")
+    assert (years.kept, years.rejected) == ((), {})
+    first_year = {t: TWO_GOOD_YEARS[t] for t in years.to_iod[0]}
+    nights_alone = grade_set(first_year, iod_failed=True)
+    assert (nights_alone.grade, nights_alone.to_iod) == (PARTIAL, ())
+    assert ids(nights_alone.kept) == "a"
+    assert set(nights_alone.rejected) == {"b", "c"}
+
+
+def test_the_rest_is_judged_alone_after_a_failed_iod():
+    """The rest is two nights. They can stay together only if no IOD failed."""
+    good = on_days(a=(0, 2), b=(3, 2), c=(7, 2))
+    rest = on_days(d=(365, 3), e=(366, 2))
+    together = FixedItfRule({"d": (0, 1, 2), "e": (0, 1)})
+    iod_rule = FixedIodRule(False, good, rest)
+    iod_rule.check = lambda t: IodResult(set(t) == set(good), "only the first part")
+    result = grade_set(good | rest, iod_rule=iod_rule, itf_rule=together)
+    assert (ids(result.to_iod), ids(result.kept)) == ("abc", "de")
+    with pytest.raises(ValueError, match="unknown or repeated"):
+        grade_set(good | rest, iod_failed=True, iod_rule=iod_rule, itf_rule=together)
+
+
+def test_version_zero_never_tries_smaller_sets():
+    rule = IodCountRule()
+    assert ids(grade_set(ONE_NIGHT_NEXT_YEAR, iod_rule=rule).to_iod) == "abcd"
+    result = grade_set(TWO_GOOD_YEARS, iod_failed=True, iod_rule=rule)
+    assert (result.to_iod, ids(result.kept)) == ((), "a e")
+
+
+def test_every_detection_is_in_exactly_one_place():
+    for tracklets in (ONE_NIGHT_NEXT_YEAR, TWO_GOOD_YEARS, nights(4, 1, 3, 2, 1)):
+        for iod_failed in (False, True):
+            r = grade_set(tracklets, iod_failed=iod_failed)
+            places = [
+                (t, i)
+                for group in (*r.to_iod, *r.kept, r.rejected)
+                for t, positions in group.items()
+                for i in positions
+            ]
+            everything = [(t, i) for t, d in tracklets.items() for i in range(len(d))]
+            assert sorted(places) == sorted(everything)
 
 
 def test_kept_groups_and_rejected_detections():
-    """In version zero, an IOD keeps one group. For the ITF, each tracklet is its own group."""
+    """For the ITF, each tracklet is its own group today."""
     result = grade_set(nights(3, 4, 1), iod_failed=True)
     assert result.kept == ({"a": (0, 1, 2)}, {"b": (0, 1, 2, 3)})
     assert result.rejected == {"c": (0,)}
-    result = grade_set(nights(2, 2, 2))
-    assert result.kept == ({"a": (0, 1), "b": (0, 1), "c": (0, 1)},)
-    assert result.rejected == {}
 
 
 def test_the_result_says_which_rule_decided_and_why():
     result = grade_set(nights(2, 2, 2))
-    assert result.rule == "iod-count-v0"
+    assert result.rule == "iod-pattern-v0.1"
     assert "6 detection(s) on 3 night(s)" in result.reason
     result = grade_set(nights(3, 2))
     assert result.rule == "itf-count-v0"
-    assert result.reason == "a tracklet needs at least 3 detections; a has 3, b has 2"
+    assert "fewer than 3 nights" in result.reason
+    assert result.reason.endswith(
+        "a tracklet needs at least 3 detections; a has 3, b has 2"
+    )
     result = grade_set(nights(2, 2, 2), iod_failed=True)
     assert result.reason.startswith(
-        "the IOD failed, so each tracklet was judged alone; "
+        "the IOD of this set failed; each remaining tracklet was judged alone; "
     )
 
 
@@ -101,7 +205,7 @@ def test_tracklets_that_are_already_in_the_itf_are_kept():
     result = grade_set(nights(2, 2), already_in_itf={"a"})
     assert (result.grade, result.kept) == (PARTIAL, ({"a": (0, 1)},))
     assert result.rejected == {"b": (0, 1)}
-    assert result.reason.startswith("already in the ITF: a; ")
+    assert "; already in the ITF: a; " in result.reason
     result = grade_set(
         nights(2, 2), already_in_itf={"a", "b"}, itf_rule=FixedItfRule({"x": (0,)})
     )
@@ -150,6 +254,20 @@ def test_the_iod_rule_can_be_replaced_alone():
 def test_impossible_answers_of_a_rule_are_errors(kept):
     with pytest.raises(ValueError, match="the ITF rule kept"):
         grade_set(nights(3), itf_rule=FixedItfRule(*kept))
+
+
+@pytest.mark.parametrize("bad", [[{}], ["abc"], ["a", "ab"], ["x"]])
+def test_impossible_smaller_sets_are_errors(bad):
+    parts = [{t: nights(2, 2, 2).get(t, []) for t in part} for part in bad]
+    with pytest.raises(ValueError, match="the IOD rule gave"):
+        grade_set(nights(2, 2, 2), iod_rule=FixedIodRule(False, *parts))
+
+
+def test_split_into_apparitions():
+    assert split_into_apparitions({}) == []
+    assert ids(split_into_apparitions(TWO_GOOD_YEARS)) == "abc def"
+    for days, expected in ((237, "ab"), (238, "a b")):
+        assert ids(split_into_apparitions(on_days(b=(days, 1), a=(0, 1)))) == expected
 
 
 def test_bad_input():

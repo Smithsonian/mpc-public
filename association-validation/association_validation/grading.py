@@ -3,12 +3,12 @@
 from collections import Counter
 from collections.abc import Collection
 
-from association_validation.iod import IodCountRule, IodRule
+from association_validation.iod import IodPatternRule, IodRule
 from association_validation.itf import ItfCountRule, ItfResult, ItfRule
 from association_validation.models import Grade, Selection, SetResult, Tracklets
 
 DEFAULT_ITF_RULE: ItfRule = ItfCountRule()
-DEFAULT_IOD_RULE: IodRule = IodCountRule()
+DEFAULT_IOD_RULE: IodRule = IodPatternRule()
 
 
 def grade_set(
@@ -21,65 +21,95 @@ def grade_set(
 ) -> SetResult:
     """Decide what happens to a set of detections that may be one unknown object.
 
-    1. If the set is worth an IOD, the grade is IOD. All detections are kept, in one group.
-    2. If it is not worth an IOD, the ITF rule judges the whole set.
-    3. If an IOD was tried and failed (`iod_failed`), the detections probably do not all belong
-       to one object. So the set is split, and the ITF rule judges each tracklet alone.
+    1. If the set is worth an IOD, the grade is IOD, and the whole set is one group.
+    2. If it is not, try the smaller sets that the IOD rule gives (for example, each apparition
+       alone). If one or more of them are worth an IOD, the grade is also IOD.
+    3. The ITF rule judges all the tracklets that do not get an IOD.
+
+    If an IOD of this set was tried and failed (`iod_failed`), the detections probably do not
+    all belong to one object. So step 1 is left out, and in step 3 the ITF rule judges each
+    tracklet alone.
+
+    So ask again after each failed IOD, with only the tracklets of the group that failed. Each
+    time the sets are smaller, until only single nights are left.
 
     Args:
         tracklets: The set: each tracklet's ID, and its detections. Give one tracklet for each
             night (see `split_into_nights`).
-        iod_failed: True if an orbit fit of this set was done, and gave no acceptable orbit. Do
-            not use it if the fit could not be done, for example because software crashed.
-        already_in_itf: The IDs of tracklets that are in the ITF now. If the set does not get
-            an IOD, they are kept as they are, and the ITF rule does not see them.
+        iod_failed: True if an orbit fit of exactly this set was done, and gave no acceptable
+            orbit. Do not use it if the fit could not be done, for example because software
+            crashed.
+        already_in_itf: The IDs of tracklets that are in the ITF now. If they do not get an
+            IOD, they are kept as they are, and the ITF rule does not see them.
         itf_rule: The rule that decides which detections are worth keeping in the ITF.
-        iod_rule: The rule that decides if the set is worth an IOD.
+        iod_rule: The rule that decides if a set is worth an IOD.
 
     Returns:
-        One grade for the set, the groups of detections to keep, and the detections to reject.
+        One grade for the set, the groups of detections to send for an IOD, the groups to keep
+        in the ITF, and the detections to reject.
 
     Raises:
         ValueError: If there are no detections, if a tracklet is empty, if `already_in_itf` has
-            an unknown ID, or if the ITF rule gives an impossible answer.
+            an unknown ID, or if a rule gives an impossible answer.
         TypeError: If `already_in_itf` is one string.
     """
     _check_input(tracklets, already_in_itf)
 
-    if not iod_failed:
-        iod = iod_rule.check(tracklets)
-        if iod.passed:
-            return SetResult(
-                Grade.IOD, (_all_of(tracklets),), {}, iod.reason, iod_rule.name
-            )
-
-    to_judge = {t: d for t, d in tracklets.items() if t not in already_in_itf}
-    kept: list[Selection] = [
-        _all_of({t: tracklets[t]}) for t in tracklets if t in already_in_itf
-    ]
-    reasons = (
-        [f"already in the ITF: {', '.join(t for g in kept for t in g)}"] if kept else []
-    )
-
+    to_iod: list[Selection] = []
+    reasons: list[str] = []
     if iod_failed:
-        reasons.append("the IOD failed, so each tracklet was judged alone")
+        reasons.append("the IOD of this set failed")
+    else:
+        answer = iod_rule.check(tracklets)
+        reasons.append(answer.reason)
+        if answer.passed:
+            to_iod.append(_all_of(tracklets))
+    if not to_iod:
+        smaller_sets = iod_rule.smaller_sets(tracklets)
+        _check_smaller_sets(smaller_sets, tracklets)
+        for part in smaller_sets:
+            answer = iod_rule.check(part)
+            reasons.append(f"only {', '.join(part)}: {answer.reason}")
+            if answer.passed:
+                to_iod.append(_all_of(part))
+
+    in_an_iod = {trkid for group in to_iod for trkid in group}
+    rest = {t: d for t, d in tracklets.items() if t not in in_an_iod}
+    if not rest:
+        return SetResult(
+            Grade.IOD, tuple(to_iod), (), {}, "; ".join(reasons), iod_rule.name
+        )
+
+    kept: list[Selection] = [_all_of({t: rest[t]}) for t in rest if t in already_in_itf]
+    if kept:
+        reasons.append(f"already in the ITF: {', '.join(t for g in kept for t in g)}")
+    to_judge = {t: d for t, d in rest.items() if t not in already_in_itf}
+    if iod_failed:
+        if to_judge:
+            reasons.append("each remaining tracklet was judged alone")
         parts = [{t: d} for t, d in to_judge.items()]
     else:
         parts = [to_judge] if to_judge else []
     for part in parts:
-        answer = itf_rule.check(part)
-        _check_answer(answer, part)
-        kept.extend(answer.kept)
-        reasons.append(answer.reason)
+        itf_answer = itf_rule.check(part)
+        _check_answer(itf_answer, part)
+        kept.extend(itf_answer.kept)
+        reasons.append(itf_answer.reason)
 
-    rejected = _the_rest(tracklets, kept)
-    if not kept:
+    rejected = _the_rest(rest, kept)
+    rule = itf_rule.name
+    if to_iod:
+        grade = Grade.IOD
+        rule = f"{iod_rule.name}, {itf_rule.name}"
+    elif not kept:
         grade = Grade.REJECT
     elif rejected:
         grade = Grade.ITF_WITH_PARTIAL_REJECTION
     else:
         grade = Grade.ITF
-    return SetResult(grade, tuple(kept), rejected, "; ".join(reasons), itf_rule.name)
+    return SetResult(
+        grade, tuple(to_iod), tuple(kept), rejected, "; ".join(reasons), rule
+    )
 
 
 def _all_of(tracklets: Tracklets) -> Selection:
@@ -114,6 +144,17 @@ def _check_input(tracklets: Tracklets, already_in_itf: Collection[str]) -> None:
     unknown = sorted(set(already_in_itf) - set(tracklets))
     if unknown:
         raise ValueError(f"already_in_itf has unknown tracklets: {', '.join(unknown)}")
+
+
+def _check_smaller_sets(
+    smaller_sets: Collection[Tracklets], tracklets: Tracklets
+) -> None:
+    """Check that the smaller sets are smaller, and that no tracklet is in two of them."""
+    count = Counter(t for part in smaller_sets for t in part)
+    if any(n > 1 or t not in tracklets for t, n in count.items()):
+        raise ValueError("the IOD rule gave unknown or repeated tracklets")
+    if not all(0 < len(part) < len(tracklets) for part in smaller_sets):
+        raise ValueError("the IOD rule gave a set that is empty or not smaller")
 
 
 def _check_answer(answer: ItfResult, tracklets: Tracklets) -> None:

@@ -1,4 +1,4 @@
-"""Tests of the two version-zero rules, each one alone."""
+"""Tests of the rules, each one alone."""
 
 from datetime import UTC, datetime, timedelta, timezone
 
@@ -7,6 +7,7 @@ import pytest
 from association_validation import (
     Detection,
     IodCountRule,
+    IodPatternRule,
     ItfCountRule,
     split_into_nights,
 )
@@ -75,6 +76,75 @@ def test_each_limit_can_stop_an_iod():
     assert IodCountRule(min_nights=1, min_arc=timedelta(hours=1)).check(one_date).passed
     assert not IodCountRule(min_nights=2).check(nights(3, 2)).passed
     assert IodCountRule(min_nights=2, min_detections=5).check(nights(3, 2)).passed
+
+
+def pattern(*days, sizes=None):
+    """Make one tracklet on each of these days, with 2 detections if no sizes are given."""
+    sizes = sizes or [2] * len(days)
+    return {
+        f"t{k}": tracklet(n, START + timedelta(days=d))
+        for k, (d, n) in enumerate(zip(days, sizes, strict=True))
+    }
+
+
+@pytest.mark.parametrize(
+    ("days", "problem"),
+    [
+        ((0, 1, 2), None),
+        ((0, 0.6, 1.5), "the arc is shorter than 1.6 days"),  # 3 dates, 1.52 days
+        ((0, 1), "fewer than 3 nights"),
+        # Exactly 3 nights: the arc must not be longer than 15 days.
+        ((0, 7, 14.9), None),
+        ((0, 10, 20), "only 3 night(s) in an arc of more than 15 days"),
+        ((0, 7, 14, 20), None),  # 4 nights
+        # 2 apparitions: 3 nights and 2 nights.
+        ((0, 3, 7, 365, 368), None),
+        ((0, 3, 365, 368, 371), None),
+        ((0, 3, 7, 365), "too few nights in its apparitions"),
+        ((0, 3, 365, 368), "too few nights in its apparitions"),
+        # 3 or 4 apparitions: 3 nights in one of them.
+        ((0, 400, 403, 406, 800), None),
+        ((0, 3, 400, 403, 800, 803), "too few nights in its apparitions"),
+        ((0, 400, 800, 1200, 1203, 1206), None),
+        ((0, 3, 400, 403, 800, 1200), "too few nights in its apparitions"),
+        # 5 or more: 3 nights in one of them, or 2 nights in two of them.
+        ((0, 400, 800, 1200, 1600, 1603, 1606), None),
+        ((0, 3, 400, 403, 800, 1200, 1600), None),
+        ((0, 3, 400, 800, 1200, 1600), "too few nights in its apparitions"),
+    ],
+)
+def test_the_pattern_of_the_nights(days, problem):
+    result = IodPatternRule().check(pattern(*days))
+    assert result.passed is (problem is None)
+    assert (problem or "enough for an IOD") in result.reason
+
+
+@pytest.mark.parametrize(
+    ("sizes", "passed"),
+    [
+        ((2, 2, 2, 1), False),
+        ((1, 2, 2, 2), False),
+        ((2, 1, 2, 2), True),  # in the middle, a single detection is allowed
+        ((2, 2, 1, 2), True),
+        ((2, 1, 2), False),  # but it adds no night
+    ],
+)
+def test_no_single_detection_at_the_start_or_the_end(sizes, passed):
+    group = pattern(*range(len(sizes)), sizes=sizes)
+    backwards = dict(reversed(group.items()))
+    for tracklets in (group, backwards):  # the order of the IDs does not matter
+        result = IodPatternRule().check(tracklets)
+        assert result.passed is passed
+        if 1 in (sizes[0], sizes[-1]):
+            assert "the first or the last tracklet has fewer than 2" in result.reason
+
+
+def test_the_reason_gives_the_numbers_and_every_problem():
+    assert IodPatternRule().check(pattern(0, 300)).reason == (
+        "4 detection(s) on 2 night(s), with an arc of 300.02 day(s); nights in each "
+        "apparition: 1, 1 (fewer than 6 detections; fewer than 3 nights; only 2 night(s) in "
+        "an arc of more than 15 days; too few nights in its apparitions)"
+    )
 
 
 def test_times_are_put_in_utc():

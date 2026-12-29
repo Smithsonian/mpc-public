@@ -5,19 +5,21 @@ object, it must decide what to do with them. This package makes that decision. Y
 whole set of detections that may be one object, on one night or on several nights. It gives:
 
 - one **grade** for the set;
-- the detections to **keep**, in groups;
+- the detections to send for an **IOD** (initial orbit determination), in groups;
+- the detections to **keep** in the ITF (Isolated Tracklet File), in groups;
 - the detections to **reject**.
 
 | Grade | Meaning |
 |---|---|
-| **IOD** | The whole set is worth an initial orbit determination: try to compute an orbit |
-| **ITF** | No orbit determination now, but all of it is worth keeping in the Isolated Tracklet File |
+| **IOD** | The set, or at least one part of it, is worth an IOD: try to compute an orbit |
+| **ITF** | No IOD now, but all of it is worth keeping in the ITF |
 | **ITF_WITH_PARTIAL_REJECTION** | Some detections are worth keeping in the ITF, and the others are rejected |
 | **REJECT** | Nothing is worth keeping |
 
-**Status: version zero (0.0.1.dev0).** The MPC does not use this package yet. Version zero
-only counts detections and nights. It does not check whether the detections really belong to
-one object. A statistical method is planned (see [What comes next](#what-comes-next)).
+**Status: version 0.1 (0.1.0.dev0).** The MPC does not use this package yet. Version 0.1 looks
+only at the times of the detections: how many there are, on how many nights, and how the nights
+are spread. It does not check whether the detections really belong to one object. A statistical
+method is planned (see [What comes next](#what-comes-next)).
 
 This is stage 3 (linkage) of
 [how archival observations are validated](https://docs.minorplanetcenter.net/mpc-ops-docs/archival-submissions/how-archival-observations-are-validated/).
@@ -26,53 +28,98 @@ This is stage 3 (linkage) of
 
 ```mermaid
 flowchart TD
-    S["A set of detections:<br/>one tracklet for each night"] --> F{"Was an IOD tried,<br/>and did it fail?"}
+    S["A set of detections:<br/>one tracklet for each night"] --> F{"Did an IOD of<br/>this set fail?"}
     F -- no --> Q1{"IOD rule: is the whole set<br/>worth an IOD?"}
-    Q1 -- yes --> IOD(["IOD: keep everything<br/>as one group"])
-    Q1 -- no --> W["ITF rule: judge<br/>the whole set"]
-    F -- yes --> N["ITF rule: judge<br/>each tracklet alone"]
-    W --> R(["ITF, ITF_WITH_PARTIAL_REJECTION<br/>or REJECT"])
-    N --> R
+    Q1 -- yes --> IOD(["IOD: the whole set"])
+    Q1 -- no --> Q2{"IOD rule: is one apparition<br/>alone worth an IOD?"}
+    F -- yes --> Q2
+    Q2 -- yes --> PART(["IOD: each apparition<br/>that is good enough"])
+    Q2 -- no --> R["ITF rule: judge<br/>what is left"]
+    PART -- the rest --> R
+    R --> K(["Keep in the ITF,<br/>or reject"])
 ```
 
-**If the IOD failed**, the detections probably do not all belong to one object. We do not know
-which ones are wrong. So the set is split, and each tracklet must be good enough alone.
+An **apparition** is a time when we can see an object from the Earth. A new apparition starts
+after a gap of more than 237 days between two nights.
 
-**If no IOD was tried**, there is nothing against the set, so the ITF rule sees all of it. A
-future rule can then keep detections of different nights together.
+**If an IOD fails**, ask again with `iod_failed=True`, and give only the tracklets of the group
+that failed. Each time, the sets are smaller:
 
-## The rules of version zero
+1. the whole set;
+2. each apparition alone;
+3. each night alone. There is no IOD for one night, so the ITF rule judges it.
 
-**Is the set worth an IOD?** (`IodCountRule`) Yes, if the whole set has:
+**What the ITF rule sees.** If no IOD was tried, there is nothing against the set, so the ITF
+rule sees all that is left as one set. A future rule can then keep detections of different nights
+together. If an IOD failed, the detections probably do not all belong to one object, and we do
+not know which ones are wrong. So each tracklet must be good enough alone.
 
-- 6 or more detections;
-- on 3 or more nights;
-- with an arc of 1 day or more, from the first detection to the last.
+## The rules of version 0.1
+
+**Is a set worth an IOD?** (`IodPatternRule`) Yes, if all of these are true:
+
+| Limit | Where it comes from |
+|---|---|
+| 6 or more detections, on 3 or more nights | version zero |
+| An arc of 1.6 days or more, from the first detection to the last | MPC software |
+| If there are only 3 nights: an arc of 15 days or less | MPC software, and Rubin's checker |
+| The first tracklet and the last tracklet have 2 or more detections | MPC software (Rubin's checker has a similar rule) |
+| Enough nights in the apparitions (see below) | MPC acceptance criteria |
+
+If the set has more than one apparition, it needs:
+
+| Apparitions | Nights |
+|---|---|
+| 2 | 3 or more in one, and 2 or more in the other |
+| 3 or 4 | 3 or more in one of them |
+| 5 or more | 3 or more in one of them, or 2 or more in two of them |
 
 A night is a UTC date. A tracklet counts on the date of its first detection. A tracklet with
 only one detection does not add a night.
 
 **What is worth keeping in the ITF?** (`ItfCountRule`) Each tracklet with 3 or more
 detections. The other tracklets are rejected. This rule looks at each tracklet alone, so it
-never keeps two nights together as one group.
+never keeps two nights together as one group. It is the same as in version zero.
 
 A tracklet that is in the ITF already is never rejected.
 
-Some examples. "3 + 2" means 3 detections on one night, and 2 on another night:
+Some examples. "3 + 2" means 3 detections on one night, and 2 on another night. The nights are
+one after the other, if the table does not say something else:
 
-| Set | Grade | Keep |
-|---|---|---|
-| 2 + 2 + 2 | IOD | all |
-| 2 + 2 + 2, the IOD failed | REJECT | nothing |
-| 3 + 2 + 2, the IOD failed | ITF_WITH_PARTIAL_REJECTION | the 3 |
-| 3 + 2 | ITF_WITH_PARTIAL_REJECTION | the 3 |
-| 4 + 1 | ITF_WITH_PARTIAL_REJECTION | the 4 |
-| 3 + 3 | ITF | all, as two groups |
-| 2 + 2 | REJECT | nothing |
+| Set | IOD | Keep in the ITF | Reject |
+|---|---|---|---|
+| 2 + 2 + 2 | all | | |
+| 2 + 2 + 2, the IOD failed | | | all |
+| 3 + 2 + 2, the IOD failed | | the 3 | 2 + 2 |
+| 2 + 2 + 2, on days 0, 10 and 20 | | | all |
+| 2 + 2 + 2, and a 2 one year later | 2 + 2 + 2 | | the last 2 |
+| 2 + 2 + 2 + 1 | | | all |
+| 3 + 2 | | the 3 | the 2 |
+| 4 + 1 | | the 4 | the 1 |
+| 3 + 3 | | all, as two groups | |
 
-IOD means only that an orbit fit is worth trying. The MPC's
-[acceptance criteria](https://docs.minorplanetcenter.net/mpc-ops-docs/identifications/acceptance-criteria/)
-say what the fitted orbit needs before the MPC accepts it.
+IOD means only that an orbit fit is worth trying. It does not mean that the MPC accepts the
+orbit.
+
+### Where the limits come from
+
+- **MPC acceptance criteria:** the rules for
+  [ITF-to-ITF submissions](https://docs.minorplanetcenter.net/mpc-ops-docs/identifications/acceptance-criteria/).
+- **MPC software:** the MPC's program that checks submitted links has these limits too.
+- **Rubin's checker:** [Rubin Observatory's rules](https://github.com/lsst-ssp/sarc-guidance/blob/main/RULES.md)
+  for links between its own detections.
+
+We use only the limits that need nothing but times. The other rules need an orbit (for example
+the size of the residuals), or positions, so they are not in this package.
+
+### Version zero
+
+Version zero (`IodCountRule`) asks only for 6 detections, 3 nights and an arc of 1 day. It never
+tries one apparition alone. You can still use it:
+
+```python
+grade_set(tracklets, iod_rule=IodCountRule())
+```
 
 ## Example
 
@@ -90,17 +137,21 @@ result = grade_set(tracklets)
 print(result.grade)  # itf_with_partial_rejection
 print(result.kept)  # ({'1': (0, 1, 2)},)
 print(result.rejected)  # {'2': (0, 1)}
-print(result.reason)  # a tracklet needs at least 3 detections; 1 has 3, 2 has 2
+print(result.reason)  # says why, in words
 ```
 
-`kept` and `rejected` give each tracklet's ID, and the positions of the detections in that
+`to_iod`, `kept` and `rejected` give each tracklet's ID, and the positions of the detections in that
 tracklet (the first is 0). If you have tracklets already, give them directly:
 `grade_set({"trk_a": [...], "trk_b": [...]})`.
 
-If you tried an orbit fit, and it gave no acceptable orbit, ask again:
+Do one orbit fit for each group in `result.to_iod`. If a fit gives no acceptable orbit, ask
+again with the tracklets of that group:
 
 ```python
-grade_set(tracklets, iod_failed=True)
+for group in result.to_iod:
+    part = {trkid: tracklets[trkid] for trkid in group}
+    if not fit_is_good(part):  # your own orbit fit
+        next_result = grade_set(part, iod_failed=True)
 ```
 
 ## What this package does not do
@@ -117,11 +168,15 @@ The two rules will be replaced by statistical rules, one at a time:
    together, or reject one bad detection in a good tracklet.
 2. **IOD:** how likely is it that all the detections of a set belong to one object?
 
-After a failed IOD, a future version could also try parts of the set (for example, "3 + 2" from
-"3 + 2 + 2"), and not only single nights.
+Two smaller ideas for the simple rules:
+
+- Allow an IOD for a set of many single detections, for example 8 detections on 6 nights in less
+  than 30 nights. Rubin Observatory does this for distant objects.
+- After a failed IOD, try other parts of the set (for example, "3 + 2" from "3 + 2 + 2"), and
+  not only single nights.
 
 A new rule is a class with a `name` and a `check` method (see `ItfRule` in `itf.py` and
-`IodRule` in `iod.py`). It can be tried without changing anything else:
+`IodRule` in `iod.py`). An IOD rule also says which smaller sets to try. A new rule can be tried without changing anything else:
 
 ```python
 grade_set(tracklets, itf_rule=MyNewItfRule())

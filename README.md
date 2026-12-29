@@ -33,5 +33,5 @@ Last Update: 2026-02-10
 
 ### association-validation
  - Decides what happens to detections that do not belong to any known object: initial
-   orbit determination, the Isolated Tracklet File, or rejection. Version zero: simple
+   orbit determination, the Isolated Tracklet File, or rejection. Version 0.1: simple
    rules, not used by the MPC yet.
