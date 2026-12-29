@@ -6,12 +6,18 @@ exposure; a measurement that needed stacked images is out of scope.
 
 Data, from the NOIRLab Astro Data Archive (checked live on 2026-12-28):
 
-* Each raw DECam exposure that Part A matches (``c4d_YYMMDD_HHMMSS_ori``)
-  has Community Pipeline "InstCal" products with the same start time and
-  name stem: the calibrated image (``_ooi``), its weight map (``_oow``,
-  inverse variance) and its data-quality mask (``_ood``, 0 = good). They
-  are found by the exposure's mid-time, and the newest version that has
-  all three is used.
+* Each raw DECam exposure that Part A matches has "InstCal" products with
+  the same mid-time: the calibrated image (``_ooi``), its weight map
+  (``_oow``, inverse variance) and its data-quality mask (``_ood``, 0 =
+  good). They are found by the exposure's mid-time. Part A's exposure name
+  is ``c4d_YYMMDD_HHMMSS_ori`` from the archive, but a fallback source may
+  name it otherwise (SSOIS: ``dec<number>``), so a name of another form is
+  matched by time alone. One exposure may have several processings, told
+  apart by the file name's last part: the Community Pipeline's ``v1``,
+  ``v2`` ... (the newest is used), ``vx`` (an unnumbered Community Pipeline
+  run, used when there is no numbered one), and others such as DES (``d1``)
+  or the Legacy Surveys (``ls9``), used only when there is no Community
+  Pipeline one. All three products must come from the same processing.
 * ``/api/header/<md5>/?format=json`` gives every extension's header as
   JSON (about 150 kB, but slow: 15-100 s). Each CCD's TPV WCS in it is the
   same as in the CCD's own file. It is used to find the CCD that holds the
@@ -81,13 +87,30 @@ NEIGHBOUR_RADIUS_FWHM = 1.5
 FIELD_RADIUS_DEG = 1.1
 MAX_REFERENCE_ROWS = 500
 _STEM = re.compile(r"(c4d_\d{6}_\d{6})_o[or]i")
-_PRODUCT = re.compile(r"(c4d_\d{6}_\d{6})_oo([iwd])_([A-Za-z]+)_v(\d+)\.fits\.fz")
+# A processing label: v1, v2 ... or vx (Community Pipeline), or another
+# pipeline's, such as d1 (DES) or ls9 (Legacy Surveys).
+_VERSION = r"(v\d+|vx|[a-z]+\d+)"
+_PRODUCT = re.compile(
+    rf"(c4d_\d{{6}}_\d{{6}})_oo([iwd])_([A-Za-z]+)_{_VERSION}\.fits\.fz"
+)
 _KINDS = {"i": "image", "w": "wtmap", "d": "dqmask"}
 CUTOUT_HOST = "datalab.noirlab.edu"
 CUTOUT_URL = f"https://{CUTOUT_HOST}/svc/cutout"
-_FILE = re.compile(r"c4d_\d{6}_\d{6}_oo[iwd]_[A-Za-z]+_v\d+\.fits\.fz")
+_FILE = re.compile(rf"c4d_\d{{6}}_\d{{6}}_oo[iwd]_[A-Za-z]+_{_VERSION}\.fits\.fz")
 CUTOUT_MARGIN_PX = 8  # beyond the stamp, so a cut-out is clipped only by the CCD
 _KEYWORD = re.compile(r"[A-Z0-9_-]{1,8}")
+
+
+def version_rank(label: str) -> tuple[int, int, str]:
+    """Sort key for processings: the preferred one sorts first.
+
+    Numbered Community Pipeline versions (newest first), then its
+    unnumbered ``vx``, then any other pipeline's.
+    """
+    m = re.fullmatch(r"v(\d+)", label)
+    if m:
+        return (0, -int(m[1]), "")
+    return (1, 0, "") if label == "vx" else (2, 0, label)
 
 
 def _client(http: HttpClient | None) -> HttpClient:
@@ -114,7 +137,7 @@ class InstcalProducts(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
     stem: str
-    version: int
+    version: str  # the processing label, such as "v1" (see version_rank)
     band: str
     image: str
     wtmap: str
@@ -123,6 +146,15 @@ class InstcalProducts(BaseModel):
     # CCD layout is measured from.
     ra_center: float | None = None
     dec_center: float | None = None
+
+
+class SearchTruncated(ArchiveAPIError):
+    """An archive search answer reached the row limit, so it may be cut off."""
+
+
+# A reference search that reaches the row limit is split in time, down to
+# this span; a busier hour than that is an error.
+MIN_SPLIT_DAYS = 1 / 24
 
 
 def _find(
@@ -140,7 +172,7 @@ def _find(
         raise ArchiveAPIError("NOIRLab search answer has an unexpected form")
     found = rows[1:]
     if len(found) >= MAX_REFERENCE_ROWS:
-        raise ArchiveAPIError("NOIRLab search answer reached its row limit")
+        raise SearchTruncated("NOIRLab search answer reached its row limit")
     if not all(isinstance(r, dict) for r in found):
         raise ArchiveAPIError("NOIRLab search answer has an unexpected row")
     return found
@@ -155,13 +187,16 @@ def find_products(
 ) -> InstcalProducts:
     """The InstCal image, weight map and mask of a raw DECam exposure.
 
-    exposure_id is Part A's (``c4d_YYMMDD_HHMMSS_ori``); mid_utc its UTC
-    mid-time. Raises ArchiveAPIError if the newest version lacks a product.
+    exposure_id is Part A's; mid_utc its UTC mid-time. For an archive name
+    (``c4d_YYMMDD_HHMMSS_ori``) only products of that name are used; for
+    any other name (a fallback source's, such as SSOIS's ``dec<number>``)
+    the products at that mid-time must all have one name. Raises
+    ArchiveAPIError if the preferred processing lacks a product.
     """
+    if not isinstance(exposure_id, str) or not exposure_id:
+        raise ValueError("exposure_id must be a non-empty string")
     match = _STEM.fullmatch(exposure_id)
-    if not match:
-        raise ValueError(f"not a raw DECam exposure name: {exposure_id!r}")
-    stem = match[1]
+    want = match[1] if match else None
     mid = Time(mid_utc, scale="utc").mjd
     rows = _find(
         _client(http),
@@ -172,28 +207,33 @@ def find_products(
         ],
         ["archive_filename", "md5sum", "prod_type", "ra_center", "dec_center"],
     )
-    versions: dict[int, dict[str, tuple[str, str]]] = {}
-    centres: dict[int, tuple[Any, Any]] = {}
+    versions: dict[str, dict[str, tuple[str, str]]] = {}
+    centres: dict[str, tuple[Any, Any]] = {}
+    stems: set[str] = set()
     for row in rows:
         name = str(row.get("archive_filename", "")).rsplit("/", 1)[-1]
         m = _PRODUCT.fullmatch(name)
-        if not m or m[1] != stem:
+        if not m or (want is not None and m[1] != want):
             continue
+        stems.add(m[1])
         md5 = row.get("md5sum")
         if not isinstance(md5, str) or not re.fullmatch(r"[0-9a-f]{32}", md5):
             raise ArchiveAPIError(f"bad md5sum for {name}")
         if row.get("prod_type") != _KINDS[m[2]]:
             raise ArchiveAPIError(f"{name} has prod_type {row.get('prod_type')!r}")
-        versions.setdefault(int(m[4]), {})[_KINDS[m[2]]] = (md5, m[3])
+        versions.setdefault(m[4], {})[_KINDS[m[2]]] = (md5, m[3])
         if m[2] == "i":
-            centres[int(m[4])] = (row.get("ra_center"), row.get("dec_center"))
+            centres[m[4]] = (row.get("ra_center"), row.get("dec_center"))
     if not versions:
         raise ArchiveAPIError(f"no InstCal products for {exposure_id}")
-    version = max(versions)
+    if len(stems) != 1:
+        raise ArchiveAPIError(f"InstCal products of several exposures: {sorted(stems)}")
+    stem = stems.pop()
+    version = min(versions, key=version_rank)
     have = versions[version]
     if set(have) != set(_KINDS.values()):
         raise ArchiveAPIError(
-            f"{stem} v{version} lacks {sorted(set(_KINDS.values()) - set(have))}"
+            f"{stem} {version} lacks {sorted(set(_KINDS.values()) - set(have))}"
         )
     bands = {band for _, band in have.values()}
     if len(bands) != 1:
@@ -318,7 +358,10 @@ def build_layout(
     return layout
 
 
-_EXPOSURE_KEYS = ("FWHM", "MAGZERO", "EXPTIME", "MJD-OBS")
+# MAGZERO is not among them: some images have none (for example VR images
+# without a photometric calibration), and then only the difference with
+# another exposure is lost.
+_EXPOSURE_KEYS = ("FWHM", "EXPTIME", "MJD-OBS")
 LAYOUT_MARGIN_ARCSEC = 20.0
 FAST_HALF_PX = 40  # the stamp half-size a layout cut-out allows (FWHM up to 10 px)
 MAX_INDEX_TRIES = 3
@@ -499,7 +542,7 @@ def _hdu(raw: bytes, what: str) -> fits.ImageHDU:
 
 
 def _filename(products: InstcalProducts, kind: str) -> str:
-    return f"{products.stem}_oo{kind}_{products.band}_v{products.version}.fits.fz"
+    return f"{products.stem}_oo{kind}_{products.band}_{products.version}.fits.fz"
 
 
 def _cutout_url(
@@ -692,6 +735,14 @@ def _mask_neighbours(
     return np.where(mask, 0.0, weight), fraction
 
 
+def _optional_number(header: fits.Header, key: str) -> float | None:
+    """A finite number, or None if the header lacks one."""
+    value = header.get(key)
+    if isinstance(value, (int, float)) and math.isfinite(value):
+        return float(value)
+    return None
+
+
 def _number(header: fits.Header, *keys: str) -> float:
     for key in keys:
         value = header.get(key)
@@ -803,9 +854,9 @@ def measure_instcal(
         raise ArchiveAPIError(f"{products.stem}: header and image WCS disagree")
     if abs(_number(hdr, "FWHM") - fwhm) > 1e-6:
         raise ArchiveAPIError(f"{products.stem}: the products disagree on FWHM")
-    magzero = (
-        _number(hdr, "MAGZERO") if "MAGZERO" in hdr else _number(primary, "MAGZERO")
-    )
+    magzero = _optional_number(hdr, "MAGZERO")
+    if magzero is None:
+        magzero = _optional_number(primary, "MAGZERO")
     ix, iy = round(x), round(y)
     x0, x1 = max(0, ix - half), min(nx, ix + half + 1)
     y0, y1 = max(0, iy - half), min(ny, iy + half + 1)
@@ -860,7 +911,7 @@ def measure_instcal(
         layout_note=layout_note,
         fwhm_px=fwhm,
         magzero=magzero,
-        scale=10 ** (-0.4 * (magzero - 25.0)),
+        scale=None if magzero is None else 10 ** (-0.4 * (magzero - 25.0)),
         stamp_half_px=half,
         at_edge=(x0, y0, x1, y1)
         != (ix - half, iy - half, ix + half + 1, iy + half + 1),
@@ -919,10 +970,27 @@ class Reference(BaseModel):
 
     model_config = ConfigDict(frozen=True, extra="forbid")
     stem: str
-    version: int
+    version: str
     md5: str
     band: str
     mid_mjd: float
+
+
+def _find_in_time(
+    http: HttpClient, search: list[Any], fields: list[str], lo: float, hi: float
+) -> list[dict[str, Any]]:
+    """Search dateobs_center from lo to hi (MJD), splitting in half when cut off."""
+    try:
+        return _find(http, [*search, ["dateobs_center", _iso(lo), _iso(hi)]], fields)
+    except SearchTruncated:
+        if hi - lo <= MIN_SPLIT_DAYS:
+            raise
+    middle = (lo + hi) / 2
+    # The two halves share their edge; a row on it is kept once below.
+    first = _find_in_time(http, search, fields, lo, middle)
+    seen = {r.get("archive_filename") for r in first}
+    second = _find_in_time(http, search, fields, middle, hi)
+    return first + [r for r in second if r.get("archive_filename") not in seen]
 
 
 def find_references(
@@ -947,62 +1015,56 @@ def find_references(
     cos_dec = max(math.cos(math.radians(dec_deg)), 1e-6)
     dra = min(FIELD_RADIUS_DEG / cos_dec, 180.0)
     found: list[Reference] = []
+    sky = [
+        ["instrument", "decam"],
+        ["proc_type", "instcal"],
+        ["prod_type", "image"],
+        ["obs_type", "object"],
+        [
+            "dec_center",
+            max(-90.0, dec_deg - FIELD_RADIUS_DEG),
+            min(90.0, dec_deg + FIELD_RADIUS_DEG),
+        ],
+    ]
+    if ra_deg - dra >= 0 and ra_deg + dra < 360:
+        sky.append(["ra_center", ra_deg - dra, ra_deg + dra])
+    fields = ["archive_filename", "md5sum", "dateobs_center", "ra_center", "dec_center"]
+    rows: list[dict[str, Any]] = []
     for lo, hi in (
         (mid_mjd - max_gap_days, mid_mjd - min_gap_days),
         (mid_mjd + min_gap_days, mid_mjd + max_gap_days),
     ):
-        search = [
-            ["instrument", "decam"],
-            ["proc_type", "instcal"],
-            ["prod_type", "image"],
-            ["obs_type", "object"],
-            ["dateobs_center", _iso(lo), _iso(hi)],
-            [
-                "dec_center",
-                max(-90.0, dec_deg - FIELD_RADIUS_DEG),
-                min(90.0, dec_deg + FIELD_RADIUS_DEG),
-            ],
-        ]
-        if ra_deg - dra >= 0 and ra_deg + dra < 360:
-            search.append(["ra_center", ra_deg - dra, ra_deg + dra])
-        rows = _find(
-            _client(http),
-            search,
-            ["archive_filename", "md5sum", "dateobs_center", "ra_center", "dec_center"],
+        rows += _find_in_time(_client(http), sky, fields, lo, hi)
+    for row in rows:
+        name = str(row.get("archive_filename", "")).rsplit("/", 1)[-1]
+        m = _PRODUCT.fullmatch(name)
+        if not m or m[2] != "i" or m[3] != band:
+            continue
+        try:
+            ra_c, dec_c = float(row["ra_center"]), float(row["dec_center"])
+            mid = Time(str(row["dateobs_center"]).removesuffix("Z"), scale="utc").mjd
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ArchiveAPIError(f"bad row for {name}") from exc
+        cos_sep = math.sin(math.radians(dec_deg)) * math.sin(math.radians(dec_c)) + (
+            math.cos(math.radians(dec_deg))
+            * math.cos(math.radians(dec_c))
+            * math.cos(math.radians(ra_deg - ra_c))
         )
-        for row in rows:
-            name = str(row.get("archive_filename", "")).rsplit("/", 1)[-1]
-            m = _PRODUCT.fullmatch(name)
-            if not m or m[2] != "i" or m[3] != band:
-                continue
-            try:
-                ra_c, dec_c = float(row["ra_center"]), float(row["dec_center"])
-                mid = Time(
-                    str(row["dateobs_center"]).removesuffix("Z"), scale="utc"
-                ).mjd
-            except (KeyError, TypeError, ValueError) as exc:
-                raise ArchiveAPIError(f"bad row for {name}") from exc
-            cos_sep = math.sin(math.radians(dec_deg)) * math.sin(
-                math.radians(dec_c)
-            ) + (
-                math.cos(math.radians(dec_deg))
-                * math.cos(math.radians(dec_c))
-                * math.cos(math.radians(ra_deg - ra_c))
+        if math.degrees(math.acos(max(-1.0, min(1.0, cos_sep)))) > FIELD_RADIUS_DEG:
+            continue
+        found.append(
+            Reference(
+                stem=m[1],
+                version=m[4],
+                md5=str(row["md5sum"]),
+                band=m[3],
+                mid_mjd=mid,
             )
-            if math.degrees(math.acos(max(-1.0, min(1.0, cos_sep)))) > FIELD_RADIUS_DEG:
-                continue
-            found.append(
-                Reference(
-                    stem=m[1],
-                    version=int(m[4]),
-                    md5=str(row["md5sum"]),
-                    band=m[3],
-                    mid_mjd=mid,
-                )
-            )
-    # Keep the newest version of each exposure.
+        )
+    # Keep the preferred processing of each exposure.
     newest: dict[str, Reference] = {}
     for ref in found:
-        if ref.stem not in newest or ref.version > newest[ref.stem].version:
+        best = newest.get(ref.stem)
+        if best is None or version_rank(ref.version) < version_rank(best.version):
             newest[ref.stem] = ref
     return sorted(newest.values(), key=lambda r: abs(r.mid_mjd - mid_mjd))

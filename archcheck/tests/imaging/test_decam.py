@@ -128,7 +128,7 @@ def headers():
 
 def test_products_are_found_by_name_and_mid_time(products):
     assert products.stem == "c4d_140428_080931"
-    assert products.version == 1 and products.band == "VR"
+    assert products.version == "v1" and products.band == "VR"
     assert products.image == "a27d8d736661f06cca1ada17cac90ccf"
     assert products.wtmap == "8bd26056f59268f5fed7cfdd3061ac0b"
     assert products.dqmask == "9de23492d06a293cb7c882f260149f1f"
@@ -161,7 +161,12 @@ def test_the_newest_complete_version_is_used():
         ]
     )
     p = decam.find_products(RAW, MID, http=client(Archive(rows)))
-    assert (p.version, p.image, p.wtmap, p.dqmask) == (2, "4" * 32, "5" * 32, "6" * 32)
+    assert (p.version, p.image, p.wtmap, p.dqmask) == (
+        "v2",
+        "4" * 32,
+        "5" * 32,
+        "6" * 32,
+    )
 
 
 def test_a_newest_version_without_its_mask_is_refused():
@@ -181,8 +186,61 @@ def test_a_newest_version_without_its_mask_is_refused():
 def test_no_products_and_bad_names_are_refused():
     with pytest.raises(ArchiveAPIError, match="no InstCal"):
         decam.find_products(RAW, MID, http=client(Archive(_rows([]))))
-    with pytest.raises(ValueError, match="raw DECam"):
-        decam.find_products("c4d_140428_080931_ooi_VR_v1", MID, http=client(Archive()))
+    with pytest.raises(ValueError, match="non-empty"):
+        decam.find_products("", MID, http=client(Archive()))
+
+
+def _three(stem, label, start=1):
+    return [
+        (f"{stem}_oo{k}_VR_{label}.fits.fz", str(start + i) * 32)
+        for i, k in enumerate("iwd")
+    ]
+
+
+def test_a_fallback_name_is_matched_by_time_alone():
+    # SSOIS names a 2013 exposure dec<number>; the archive names its products
+    # c4d_..., so the name cannot be matched, only the mid-time.
+    rows = _rows(_three("c4d_130911_062753", "v1"))
+    p = decam.find_products("dec104376", MID, http=client(Archive(rows)))
+    assert (p.stem, p.version, p.image) == ("c4d_130911_062753", "v1", "1" * 32)
+
+
+def test_a_fallback_name_with_two_exposures_in_the_window_is_refused():
+    rows = _rows(
+        _three("c4d_130911_062753", "v1") + _three("c4d_130911_062900", "v1", 4)
+    )
+    with pytest.raises(ArchiveAPIError, match="several exposures"):
+        decam.find_products("dec104376", MID, http=client(Archive(rows)))
+
+
+@pytest.mark.parametrize(
+    ("labels", "chosen"),
+    [
+        (["d1", "v1", "ls9"], "v1"),  # the Community Pipeline first
+        (["v1", "v3", "v2"], "v3"),  # its newest numbered version
+        (["vx", "d1"], "vx"),  # its unnumbered run before other pipelines
+        (["ls9", "d1"], "d1"),  # otherwise other pipelines, by name
+    ],
+)
+def test_the_preferred_processing_is_used(labels, chosen):
+    rows: list[tuple[str, str]] = []
+    for n, label in enumerate(labels):
+        rows += _three("c4d_140428_080931", label, 3 * n + 1)
+    p = decam.find_products(RAW, MID, http=client(Archive(_rows(rows))))
+    assert p.version == chosen
+    assert decam._filename(p, "i") == f"c4d_140428_080931_ooi_VR_{chosen}.fits.fz"
+
+
+def test_version_rank_orders_processings():
+    labels = ["ls9", "v1", "vx", "d1", "v10", "v2"]
+    assert sorted(labels, key=decam.version_rank) == [
+        "v10",
+        "v2",
+        "v1",
+        "vx",
+        "d1",
+        "ls9",
+    ]
 
 
 def test_a_full_answer_is_refused():
@@ -367,11 +425,81 @@ def test_references_are_filtered_and_sorted():
         http=client(archive),
     )
     assert [(r.stem, r.version, r.md5) for r in refs] == [
-        ("c4d_141005_010101", 2, "c" * 32),
-        ("c4d_141001_010101", 1, "a" * 32),
+        ("c4d_141005_010101", "v2", "c" * 32),
+        ("c4d_141001_010101", "v1", "a" * 32),
     ]
     search = archive.requests[0]["json"]["search"]
     assert ["prod_type", "image"] in search and ["proc_type", "instcal"] in search
+
+
+def test_a_cut_off_reference_search_is_split_in_time(monkeypatch):
+    head = json.loads((DATA / "find_products_307212.json").read_text())[0]
+    mid = 57000.0
+    monkeypatch.setattr(decam, "MAX_REFERENCE_ROWS", 3)
+    # Six images 1.5 to 4 days after mid; a search may return at most 2.
+    images = [
+        {
+            "archive_filename": f"/x/c4d_14100{n}_010101_ooi_r_v1.fits.fz",
+            "md5sum": str(n) * 32,
+            "dateobs_center": decam._iso(mid + 1.5 + n / 2),
+            "ra_center": 10.0,
+            "dec_center": -20.0,
+        }
+        for n in range(6)
+    ]
+    spans = []
+
+    class Busy(Archive):
+        def __call__(self, method, url, **kwargs):
+            self.requests.append({"url": url, **kwargs})
+            lo, hi = next(
+                t[1:] for t in kwargs["json"]["search"] if t[0] == "dateobs_center"
+            )
+            lo_mjd = decam.Time(lo.removesuffix("Z"), scale="utc").mjd
+            hi_mjd = decam.Time(hi.removesuffix("Z"), scale="utc").mjd
+            spans.append(hi_mjd - lo_mjd)
+            inside = [
+                r
+                for r in images
+                if lo_mjd
+                <= decam.Time(r["dateobs_center"].removesuffix("Z"), scale="utc").mjd
+                <= hi_mjd
+            ]
+            return FakeResponse(200, [head, *inside])
+
+    refs = decam.find_references(
+        10.0,
+        -20.0,
+        mid,
+        band="r",
+        min_gap_days=1.0,
+        max_gap_days=5.0,
+        http=client(Busy()),
+    )
+    assert sorted(r.md5 for r in refs) == sorted(str(n) * 32 for n in range(6))
+    assert min(spans) < 4.0  # the later window was split
+
+
+def test_a_busy_hour_is_still_refused(monkeypatch):
+    monkeypatch.setattr(decam, "MAX_REFERENCE_ROWS", 1)
+    head = json.loads((DATA / "find_products_307212.json").read_text())[0]
+    full = [head, {"archive_filename": "/x/y", "md5sum": "0" * 32}]
+
+    class Full(Archive):
+        def __call__(self, method, url, **kwargs):
+            self.requests.append({"url": url, **kwargs})
+            return FakeResponse(200, full)
+
+    with pytest.raises(decam.SearchTruncated):
+        decam.find_references(
+            10.0,
+            -20.0,
+            57000.0,
+            band="r",
+            min_gap_days=0.01,
+            max_gap_days=0.03,
+            http=client(Full()),
+        )
 
 
 def test_reference_gaps_must_make_sense():
@@ -604,3 +732,13 @@ def test_a_ccd_absent_at_the_file_date_sends_it_to_the_headers(pointed, layout):
     m = measure(pointed, *STAR, archive)
     assert m.ccd_from == "headers" and "absent" in m.layout_note
     assert archive.requests[0]["url"].split("/")[4] == "header"
+
+
+def test_an_image_without_magzero_is_measured_but_not_differenced(products, headers):
+    # Some images (VR without a photometric calibration) have no MAGZERO.
+    bare = [{k: v for k, v in h.items() if k != "MAGZERO"} for h in headers]
+    m = measure(products, *STAR, Archive(), headers=bare, use_cutouts=False)
+    assert m.status == "measured" and m.forced is not None and m.forced.snr > 50
+    assert m.magzero is None and m.scale is None
+    other = m.model_copy(update={"stem": "c4d_140429_080931"})
+    assert decam.difference_instcal(m, other) is None
