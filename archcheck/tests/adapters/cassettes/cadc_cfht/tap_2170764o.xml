@@ -2,8 +2,8 @@
 <VOTABLE xmlns="http://www.ivoa.net/xml/VOTable/v1.3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.4">
   <RESOURCE type="results">
     <INFO name="QUERY_STATUS" value="OK" />
-    <INFO name="QUERY_TIMESTAMP" value="2026-12-28T22:03:42.927" />
-    <INFO name="QUERY" value="SELECT o.observationID, p.productID, p.time_bounds_lower, p.time_exposure, p.position_bounds, p.dataRelease, o.proposal_id FROM caom2.Observation o JOIN caom2.Plane p ON p.obsID = o.obsID WHERE o.collection = 'CFHT' AND o.instrument_name = 'MegaPrime' AND o.type = 'OBJECT' AND p.calibrationLevel = 1 AND p.time_bounds_lower BETWEEN 58009.41118602431 AND 58009.411417505784 AND INTERSECTS(CIRCLE('ICRS', 351.7969, 0.881, 0.0002777777777777778), p.position_bounds) = 1" />
+    <INFO name="QUERY_TIMESTAMP" value="2026-12-29T15:39:20.991" />
+    <INFO name="QUERY" value="SELECT o.observationID, p.productID, o.instrument_name, p.time_bounds_lower, p.time_bounds_upper, p.time_exposure, p.position_bounds, p.position_bounds_size, p.dataRelease, o.proposal_id FROM caom2.Observation o JOIN caom2.Plane p ON p.obsID = o.obsID WHERE o.collection = 'CFHT' AND o.type IN ('OBJECT', 'STARING OBJECT', 'SCIENCE') AND p.calibrationLevel = 1 AND p.time_bounds_lower BETWEEN 58009.4107746 AND 58009.411774600005 AND (p.position_bounds IS NULL OR INTERSECTS(CIRCLE('ICRS', 351.7969, 0.881, 0.0002777777777777778), p.position_bounds) = 1)" />
     <TABLE>
       <FIELD name="observationID" datatype="char" arraysize="128*" utype="caom2:Observation.observationID">
         <DESCRIPTION>collection-specific unique observation identifier</DESCRIPTION>
@@ -11,14 +11,23 @@
       <FIELD name="productID" datatype="char" arraysize="64*" utype="caom2:Plane.productID">
         <DESCRIPTION>name of this product</DESCRIPTION>
       </FIELD>
+      <FIELD name="instrument_name" datatype="char" arraysize="32*" utype="caom2:Observation.instrument.name">
+        <DESCRIPTION>name of instrument used to acquire observation</DESCRIPTION>
+      </FIELD>
       <FIELD name="time_bounds_lower" datatype="double" unit="d" utype="caom2:Plane.time.bounds.lower">
         <DESCRIPTION>lower bound on time axis (Modified Julian Day)</DESCRIPTION>
+      </FIELD>
+      <FIELD name="time_bounds_upper" datatype="double" unit="d" utype="caom2:Plane.time.bounds.upper">
+        <DESCRIPTION>upper bound on time axis (Modified Julian Day)</DESCRIPTION>
       </FIELD>
       <FIELD name="time_exposure" datatype="double" unit="s" utype="caom2:Plane.time.exposure">
         <DESCRIPTION>median exposure time per pixel</DESCRIPTION>
       </FIELD>
       <FIELD name="position_bounds" datatype="char" arraysize="*" unit="deg" utype="caom2:Plane.position.bounds" xtype="shape">
         <DESCRIPTION>positional coverage of the data</DESCRIPTION>
+      </FIELD>
+      <FIELD name="position_bounds_size" datatype="double" unit="deg" utype="caom2:Plane.position.bounds.size">
+        <DESCRIPTION>size of the polygon bounds (diameter of minimum spanning circle)</DESCRIPTION>
       </FIELD>
       <FIELD name="dataRelease" datatype="char" arraysize="23*" utype="caom2:Plane.dataRelease" xtype="timestamp">
         <DESCRIPTION>date the data for a plane is public (UTC)</DESCRIPTION>
@@ -28,7 +37,7 @@
       </FIELD>
       <DATA>
         <TABLEDATA>
-<TR><TD>2170764</TD><TD>2170764o</TD><TD>58009.4112746</TD><TD>80.04700000000001</TD><TD>polygon 351.3093852785249 0.49375468794427224 351.1985446816619 0.753155167022658 351.19710686752416 1.2328435785446992 351.3058656441779 1.4917038162922065 352.2877519422976 1.4948155211406569 352.3988954854349 1.2354562914026943 352.40069370475914 0.7561464428451667 352.2920083442685 0.49716127368293633</TD><TD>2019-02-28T00:00:00.000</TD><TD>17BH18</TD></TR></TABLEDATA>
+<TR><TD>2170764</TD><TD>2170764o</TD><TD>MegaPrime</TD><TD>58009.4112746</TD><TD>58009.41220106991</TD><TD>80.04700000000001</TD><TD>polygon 351.3093852785249 0.49375468794427224 351.1985446816619 0.753155167022658 351.19710686752416 1.2328435785446992 351.3058656441779 1.4917038162922065 352.2877519422976 1.4948155211406569 352.3988954854349 1.2354562914026943 352.40069370475914 0.7561464428451667 352.2920083442685 0.49716127368293633</TD><TD>1.400568560978586</TD><TD>2019-02-28T00:00:00.000</TD><TD>17BH18</TD></TR></TABLEDATA>
       </DATA>
     </TABLE>
     <INFO name="placeholder" value="ignore" />

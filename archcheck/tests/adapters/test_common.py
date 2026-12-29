@@ -21,6 +21,10 @@ def text(path):
     return (DIR / path).read_text()
 
 
+# Wide enough to hold every row of each ``full`` answer.
+WINDOW = TimeWindow(start_mjd=50000.0, end_mjd=62000.0)  # 1995 to 2028
+
+
 @dataclass(frozen=True)
 class Case:
     adapter: str
@@ -31,6 +35,7 @@ class Case:
     bad_query: FakeResponse  # what the archive says to a bad query
     schema_changed: FakeResponse  # ``full`` with a needed column renamed
     ids: tuple[str, ...] = ()  # detection sources only: the IDs to look up
+    window: TimeWindow = WINDOW
 
 
 NSC = text("datalab_nsc/tap_fixture_227.525_-27.026.xml")
@@ -75,6 +80,8 @@ CASES = [
         FakeResponse(200, raw_text=text("cadc_cfht/tap_empty.xml")),
         FakeResponse(400, raw_text=text("cadc_cfht/tap_bad_column.txt")),
         FakeResponse(200, raw_text=CFHT.replace('name="time_exposure"', 'name="texp"')),
+        # For later dates it also asks CFHT for its own list (test_cadc_cfht.py).
+        window=TimeWindow(start_mjd=50000.0, end_mjd=60000.0),
     ),
     Case(
         "mast_hst",
@@ -97,8 +104,6 @@ CASES = [
         ids=("LSST-AP-DS-9099010100001000001", "LSST-AP-DS-9099010100001000002"),
     ),
 ]
-# Wide enough to hold every row of each ``full`` answer.
-WINDOW = TimeWindow(start_mjd=50000.0, end_mjd=62000.0)  # 1995 to 2028
 REGION = SkyRegion(ra_deg=180.0, dec_deg=0.0, radius_deg=0.0)
 
 
@@ -107,7 +112,7 @@ def run(case, response, **attrs):
     a = ADAPTER_CLASSES[case.adapter](http=make_client(t), credential="test-token")
     for k, v in attrs.items():
         setattr(a, k, v)
-    return a.find_exposures(case.obscode, WINDOW, REGION, case.ids), t
+    return a.find_exposures(case.obscode, case.window, REGION, case.ids), t
 
 
 @pytest.fixture(params=CASES, ids=[c.adapter for c in CASES])

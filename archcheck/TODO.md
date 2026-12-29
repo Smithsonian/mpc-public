@@ -128,18 +128,24 @@ DECam (W84), added by #122 (review, 2026-12-13):
 
 CFHT (T14), `cadc_cfht` (no fallback):
 
-- [ ] Known limit (decided 2026-12-16): only MegaCam (`MegaPrime`) is asked
-      for, yet T14 can reject. So a real T14 observation from WIRCam or
-      SITELLE gets REJECT / NO_EXPOSURE. Fix before T14 is active, or accept
-      in writing. Options: (a) ask for every CFHT instrument and give
-      UNVERIFIED when a non-MegaCam frame covers the position and time;
-      (b) time each WIRCam slice from its raw header (`SLDATE01`..,
-      `NEXP`; check whether SLDATE marks the reset or the first read).
-      Raw 1605992o and 1605994o: five 5 s slices about 11.25 s apart over
-      55 s, while CADC gives `time_exposure` 5 s and a 25 s time span.
-      CADC holds 38 CFHT instrument names (most older or spectrographs);
-      find which imagers were in use after 2003.
-
+- [x] Every CFHT camera is asked for (2026-12-29). MegaCam, SITELLE and CFH12K
+      are checked. A match with any other camera is UNVERIFIED. The study is in
+      `docs/cfht/README.md`.
+- [ ] Ask CFHT: may the MPC read its nightly exposure list by program? The
+      adapter uses it to avoid wrong rejections, and it is not documented.
+- [ ] Ask CFHT and CADC why some runs are hidden at CADC, and until when. Were
+      exposures hidden before August 2024 too? Such an observation would still be
+      rejected.
+- [ ] CFHT's list and CADC's list of exposure numbers are read again for every
+      query. Keep them for some minutes, so that a large batch is quicker.
+- [ ] WIRCam: ask CFHT what `SLDATEnn` marks. Then each exposure in a file
+      could be checked.
+- [ ] MOS could be checked too: 98 published observations are in
+      `docs/cfht/published_observations.csv`.
+- [ ] Before 2003-02-01 the hint says that CADC "may not hold every telescope". The
+      real reason is that old outlines and times are not exact enough. Let a
+      registry entry give its own reason.
+- [ ] SITELLE has not been tested on published observations. None were found.
 - [x] Check `time_bounds_lower` against raw MegaCam headers for 1605920o,
       1605921o and 1605958o (2026-12-14; see the cassette README).
 - [x] Check the times on more exposures (2026-12-28): 723 published T14
@@ -160,9 +166,11 @@ CFHT (T14), `cadc_cfht` (no fallback):
 - [ ] CFHT files are about 300 MB. The adapter asks for the first 11.5 kB. If
       CADC ever ignores `Range`, it would send the whole file: add a size
       limit to `HttpClient`.
-- [ ] Three published observations of 2016 UF101 (2025-08-20 and 2025-08-23)
-      have no exposure in CADC's list. Ask CADC why.
-- [ ] Run the live test (`-m integration`), write the validation record and
+- [x] Three published observations of 2016 UF101 (2025-08-20 and 2025-08-23)
+      had no exposure in CADC's list. CFHT's own list has them (2026-12-29). They
+      are UNVERIFIED now, not REJECT.
+- [ ] Run the live test regularly (`-m integration`; it passed on 2026-12-29 after a
+      repair, CI does not run it), write the validation record and
       run in shadow mode, as for W84.
 - [ ] Before SSOIS is ever a fallback for T14: ask CADC how SSOIS makes its
       MegaCam mid-times (up to 2 s earlier than the raw headers). A review of
@@ -456,6 +464,10 @@ NOIRLab Astro Data Archive and Data Lab:
 
 ## Done
 
+- 2026-12-29: T14 covers every CFHT camera, and CFHT's own exposure list prevents
+  a REJECT for an exposure that CADC hides. New T14 entry for 1999-02-09 to
+  2003-01-31 that can only confirm. 617 published CFH12K observations: 597 PASS,
+  20 UNVERIFIED, 0 REJECT.
 - 2026-12-28: `cadc_cfht` uses MegaCam's shutter times from 2017 on. An
   exposure can say that its own time is unreliable or was wrong.
 - 2026-12-14: reviews of #118. CADC's CFHT times were checked against raw

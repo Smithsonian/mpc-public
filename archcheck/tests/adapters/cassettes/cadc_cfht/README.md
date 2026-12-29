@@ -64,3 +64,22 @@ secs"
 (https://www.cfht.hawaii.edu/en/science/ObservatoryLog/reports/Observatory_event_log_07_11_18.pdf).
 
 A raw file that is not public yet answers HTTP 401, for its header too.
+
+Recorded on 2026-12-29, when the query began to ask for every camera. All
+`tap_*.xml` files were recorded again with the new query. New files:
+
+- `tap_sitelle_2438730o.xml`, `header_sitelle_2438730o.txt`: a SITELLE exposure
+  of 45 s. `UTC-OBS` is 07:33:38.87, `SHUTOPEN` is 07:33:41.218.
+- `tap_cfh12k_616150o.xml`, `header_cfh12k_616150o.txt`: a CFH12K exposure of 30 s.
+- `header_cfh12k_526743o.txt`: a CFH12K header with `DATE-OBS = '2020-0/-3/25'`.
+- `tap_wircam_1605992o.xml`: a WIRCam file with five exposures of 5 s.
+- `tap_no_outline_733243o.xml`: a MegaCam exposure without an outline.
+- `tap_small_outline_551141o.xml`: a CFH12K exposure with an outline that is much
+  too small.
+- `cfht_list_2025-08-22.json`: five entries of CFHT's own list for that night, with
+  only the fields that are used.
+- `tap_ids_2025-08-23.xml`, `tap_uf101_none.xml`: what CADC shows for the same time.
+
+In every header file, the value of `PI_NAME` was replaced by `removed`. The tests
+change some values on purpose (another camera name, shutter times two minutes
+earlier). Each such test says so.

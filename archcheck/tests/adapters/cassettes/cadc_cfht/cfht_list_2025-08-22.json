@@ -1,0 +1,90 @@
+{
+ "success": true,
+ "exposure": [
+  {
+   "obsid": "3214601",
+   "exposure_status": {
+    "megacam_status": {
+     "elixir_processing_result": {
+      "iq": 2.91,
+      "sky_background": 8.9
+     }
+    },
+    "exposure_time": {
+     "exposure_time_ms": 40143
+    },
+    "is_photometric": true,
+    "qc_comment": "Non-sidereal Guided - Trails should be (11.79,8.83) pixels - Look straight",
+    "grade": 1,
+    "read_obs_date_millis": 1755959356129
+   },
+   "prg_run_id": "25BH27"
+  },
+  {
+   "obsid": "3214602",
+   "exposure_status": {
+    "megacam_status": {
+     "elixir_processing_result": {
+      "iq": 1.09,
+      "sky_background": 15.69
+     }
+    },
+    "exposure_time": {
+     "exposure_time_ms": 1100
+    },
+    "is_photometric": true,
+    "grade": 1,
+    "read_obs_date_millis": 1755959511658
+   },
+   "prg_run_id": "25BQ97"
+  },
+  {
+   "obsid": "3214603",
+   "exposure_status": {
+    "megacam_status": {
+     "elixir_processing_result": {
+      "iq": 5.58,
+      "sky_background": 12.33
+     }
+    },
+    "exposure_time": {
+     "exposure_time_ms": 300149
+    },
+    "is_photometric": true,
+    "qc_comment": "Non-sidereal Guided - Trails should be (40.63,8.04) pixels - Look mostly straight - sky getting brighter",
+    "grade": 2,
+    "read_obs_date_millis": 1755959585435
+   },
+   "prg_run_id": "25BH35"
+  },
+  {
+   "obsid": "3214604",
+   "exposure_status": {
+    "megacam_status": {
+     "elixir_processing_result": {
+      "sky_background": 12.17
+     }
+    },
+    "exposure_time": {
+     "exposure_time_ms": 300159
+    },
+    "is_photometric": true,
+    "qc_comment": "Non-sidereal Guided - Trails should be (40.88,8.25) pixels - Look mostly straight",
+    "grade": 2,
+    "read_obs_date_millis": 1755959929315
+   },
+   "prg_run_id": "25BH35"
+  },
+  {
+   "obsid": "3214631",
+   "exposure_status": {
+    "megacam_status": {
+     "elixir_processing_result": {}
+    },
+    "exposure_time": {},
+    "read_obs_date_millis": 1755967635461
+   },
+   "prg_run_id": "25BQ99"
+  }
+ ]
+}

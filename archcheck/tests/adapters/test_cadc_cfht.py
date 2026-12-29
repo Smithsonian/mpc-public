@@ -1,6 +1,7 @@
 """cadc_cfht on answers recorded live from CADC TAP (2026-12-09)."""
 
-from datetime import UTC, datetime
+import json
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pytest
@@ -57,6 +58,7 @@ def test_parses_live_answer():
         "observation_id": "1605920",
         "data_release": "2014-08-31T00:00:00.000",
         "proposal_id": "13AD99",
+        "instrument": "MegaPrime",
     }
     t = exposure_times(e)
     assert (t.start_utc, t.mid_utc) == (START, MID)
@@ -76,9 +78,10 @@ def test_query_is_bounded_in_time_sky_and_rows():
     assert "FORMAT" not in p  # VOTable, the default answer format
     q = p["QUERY"]
     sent = a.query_window(WINDOW)  # the planned window, ended later
-    assert f"time_bounds_lower BETWEEN {sent.start_mjd!r} AND {sent.end_mjd!r}" in q
+    end = sent.end_mjd + 180.0 / 86400.0  # and later again (OTHER_CAMERA_MARGIN_S)
+    assert f"time_bounds_lower BETWEEN {sent.start_mjd!r} AND {end!r}" in q
     assert f"CIRCLE('ICRS', {RA!r}, {DEC!r}, " in q
-    assert "p.calibrationLevel = 1" in q and "o.type = 'OBJECT'" in q
+    assert "p.calibrationLevel = 1" in q and "o.type IN ('OBJECT', " in q
     # Sky frames that CADC marks as calibration count too.
     assert "intent" not in q
 
@@ -142,16 +145,19 @@ def test_empty_answer_rejects():
 def test_t14_has_no_fallback():
     # SSOIS's MegaCam mid-times can be 2 s early, so it is not used for T14.
     assert "T14" not in TELINST
-    assert [s.adapter for s in all_active("T14").source] == ["cadc_cfht"]
+    assert [s.adapter for s in all_active("T14").source] == ["cadc_cfht"] * 2
     c, _ = checker([FakeResponse(503)])
     r = c.check_observation("T14", MID, RA, DEC, now=NOW)
     assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.SOURCE_DOWN)
     assert [a.outcome for a in r.attempts] == ["unavailable"]
 
 
-def test_t14_is_registered_as_covering_every_telescope():
-    (entry,) = all_active("T14").source
-    assert entry.covers_all_telescopes is True
+def test_t14_can_reject_only_from_february_2003():
+    # Before that, the camera was CFH12K. Its outlines and the old published
+    # times are not exact enough to reject.
+    now, old = all_active("T14").source
+    assert (now.covers_all_telescopes, now.coverage_start) == (True, date(2003, 2, 1))
+    assert (old.covers_all_telescopes, old.coverage_end) == (False, date(2003, 1, 31))
 
 
 def test_568_has_no_source():
@@ -293,7 +299,7 @@ def test_a_source_that_can_only_confirm_does_not_reject_a_time_from_mjd_obs():
             FakeResponse(206, raw_text=SEP["header"]),
         ]
     )
-    (entry,) = c.registry.source
+    entry = c.registry.source[0]
     limited = entry.model_copy(update={"covers_all_telescopes": False})
     registry = c.registry.model_copy(update={"source": (limited,)})
     c = Checker(registry=registry, adapters=c.adapters)
@@ -418,3 +424,221 @@ def test_each_header_is_read_once():
     first = a.find_exposures("T14", when, where)
     assert a.find_exposures("T14", when, where) == first
     assert len(first) == 1 and len(t.requests) == 3
+
+
+# ---------------------------------------------------------------- CFHT's other cameras
+#
+# Real CADC answers, and one real raw header (SITELLE).
+
+SITELLE = {
+    "answer": (DIR / "tap_sitelle_2438730o.xml").read_text(),
+    "header": (DIR / "header_sitelle_2438730o.txt").read_text(),
+    "pos": (328.40, 17.67),
+}
+CFH12K = (DIR / "tap_cfh12k_616150o.xml").read_text()
+WIRCAM = (DIR / "tap_wircam_1605992o.xml").read_text()
+NO_OUTLINE = (DIR / "tap_no_outline_733243o.xml").read_text()
+
+
+HEADER_12K = (DIR / "header_cfh12k_616150o.txt").read_text()
+SMALL = (DIR / "tap_small_outline_551141o.xml").read_text()
+
+
+def one(answer, start, pos, *header):
+    a, _ = cfht(FakeResponse(200, raw_text=answer), *header)
+    window = TimeWindow(start_mjd=start - 0.01, end_mjd=start + 0.01)
+    region = SkyRegion(ra_deg=pos[0], dec_deg=pos[1], radius_deg=0.0)
+    (e,) = a.find_exposures("T14", window, region)
+    return e
+
+
+def test_sitelle_uses_its_shutter_times():
+    # The shutter was open from 07:33:41.218 to 07:34:26.269.
+    r, _ = check(SITELLE, "2019-09-27T07:34:03.744Z")
+    assert (r.decision, r.reason) == (Decision.PASS, Reason.MID_MATCH)
+    # SITELLE writes "T7:33:41.218". The hour gets its missing zero.
+    assert r.match.exposure.time_native == "2019-09-27T07:33:41.218"
+    # MJD-OBS (07:33:38.87) plus half of the 45 s is 2.4 s too early.
+    r, _ = check(SITELLE, "2019-09-27T07:34:01.370Z")
+    assert (r.decision, r.reason) == (Decision.REJECT, Reason.TIME_MISMATCH)
+    assert "SITELLE" in r.hint and "SHUTOPEN" in r.hint
+
+
+def cfh12k(header):
+    pos = (58.4, -9.37)
+    return one(CFH12K, 52265.1938527, pos, FakeResponse(206, raw_text=header))
+
+
+def test_cfh12k_uses_the_start_time_in_its_header():
+    e = cfh12k(HEADER_12K)
+    assert (e.exposure_id, e.time_native, e.exptime_s) == (
+        "616150o",
+        "2001-12-22T04:39:08.87",
+        30.0,
+    )
+    assert e.time_error_s == 0.0 and e.wrong_time is None
+    assert exposure_times(e).mid_utc == "2001-12-22T04:39:23.870"
+
+
+def test_cfh12k_dates_with_slashes_are_read():
+    # Written like this for a few weeks in March and April 2000.
+    e = cfh12k(HEADER_12K.replace("'2001-12-22'", "'2001/12/22'"))
+    assert e.time_native == "2001-12-22T04:39:08.87"
+
+
+def test_a_cfh12k_header_without_a_usable_date_is_not_trusted():
+    # Real header of 526743o, from March 2000: DATE-OBS = '2020-0/-3/25'.
+    broken = (DIR / "header_cfh12k_526743o.txt").read_text()
+    e = cfh12k(broken.replace("526743o", "616150o"))
+    assert e.time_error_s == 3600.0 and "can be wrong by minutes" in e.time_note
+
+
+def test_a_cfh12k_file_that_cannot_be_read_does_not_stop_the_source():
+    e = one(CFH12K, 52265.1938527, (58.4, -9.37), FakeResponse(401, raw_text="no"))
+    assert e.time_error_s == 3600.0
+
+
+def test_the_search_for_cfh12k_allows_for_a_late_start_at_cadc():
+    # On 2000-01-01, CADC's start of 515611o is 7 minutes after the real start.
+    a, t = cfht(FakeResponse(200, raw_text=EMPTY))
+    a.find_exposures("T14", TimeWindow(start_mjd=51544.0, end_mjd=51544.5), POINT)
+    end = float(t.requests[0]["params"]["QUERY"].split(" AND ")[4].split()[0])
+    assert end >= 51544.5 + 3600 / 86400
+
+
+def test_an_outline_that_is_too_small_does_not_reject():
+    # Published observation of 1998 DU9. CADC's outline of 551141o is 0.06 by
+    # 0.11 deg. CFH12K's field is about 0.7 by 0.47 deg, so it holds the object.
+    c, _ = checker([FakeResponse(200, raw_text=SMALL)])
+    time = "2000-09-30T13:08:36.960Z"
+    r = c.check_observation("T14", time, 119.51358, 19.41494, now=NOW)
+    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.INCONCLUSIVE)
+    assert "outline of it is too small" in r.hint
+    r = c.check_observation("T14", time, 125.0, 19.41494, now=NOW)
+    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.INCONCLUSIVE)
+    assert "can only confirm" in r.hint
+
+
+def test_shutter_times_far_from_the_start_time_are_not_trusted():
+    # Seen in SITELLE 2711627o: the shutter opens 112 s before UTC-OBS.
+    header = SITELLE["header"].replace("T7:33:41.218", "T7:31:41.218")
+    header = header.replace("T7:34:26.269", "T7:32:26.269")
+    r, _ = check(
+        SITELLE, "2019-09-27T07:34:01.370Z", FakeResponse(206, raw_text=header)
+    )
+    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.INCONCLUSIVE)
+    assert "do not agree" in r.hint
+
+
+@pytest.mark.parametrize(
+    ("time", "pos", "decision"),
+    [
+        ("2013-01-17T19:17:10.0Z", (251.1, 20.0), Decision.UNVERIFIED),
+        ("2013-01-17T19:18:00.0Z", (251.1, 20.0), Decision.UNVERIFIED),  # last part
+        ("2013-01-17T19:25:00.0Z", (251.1, 20.0), Decision.REJECT),
+        ("2013-01-17T19:17:10.0Z", (253.0, 20.0), Decision.REJECT),
+    ],
+)
+def test_wircam_never_passes_and_a_match_never_rejects(time, pos, decision):
+    # One file holds five exposures of 5 s, from 19:17:07.76 to 19:18:02.83.
+    # CADC gives it as one exposure of 5 s.
+    c, _ = checker([FakeResponse(200, raw_text=WIRCAM)])
+    r = c.check_observation("T14", time, *pos, now=NOW)
+    assert r.decision is decision
+    if decision is Decision.UNVERIFIED:
+        assert r.reason is Reason.INCONCLUSIVE
+        assert "WIRCam" in r.hint and "1605992o" in r.hint
+
+
+@pytest.mark.parametrize(
+    ("time", "decision"),
+    [
+        ("2004-01-21T13:49:07.4Z", Decision.UNVERIFIED),  # its mid-time
+        ("2004-01-21T14:10:00.0Z", Decision.REJECT),
+    ],
+)
+def test_an_exposure_without_an_outline_does_not_reject_at_its_time(time, decision):
+    # CADC does not say where the telescope pointed, so it may be anywhere.
+    c, _ = checker([FakeResponse(200, raw_text=NO_OUTLINE)])
+    r = c.check_observation("T14", time, 10.0, -20.0, now=NOW)
+    assert r.decision is decision
+    if decision is Decision.UNVERIFIED:
+        assert "does not say where CFHT pointed" in r.hint
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        ("<TD>CFH12K MOSAIC</TD>", "<TD>A NEW CAMERA</TD>"),
+        ("<TD>CFH12K MOSAIC</TD>", "<TD />"),
+        ("<TD>616150o</TD>", "<TD>616150x</TD>"),
+    ],
+)
+def test_an_unknown_camera_or_product_is_not_trusted(old, new):
+    assert CFH12K.count(old) == 1
+    e = one(CFH12K.replace(old, new), 52265.1938527, (58.4, -9.37))
+    assert e.time_error_s > 60.0 and e.time_note
+
+
+def test_the_query_asks_for_every_camera():
+    a, t = cfht(FakeResponse(200, raw_text=EMPTY))
+    a.find_exposures("T14", WINDOW, POINT)
+    q = t.requests[0]["params"]["QUERY"]
+    assert "instrument_name =" not in q  # any other camera must stop a REJECT
+    assert "p.position_bounds IS NULL OR " in q and "position_bounds_size" in q
+
+
+# ---------------------------------------------------------------- CFHT's own exposure list
+#
+# Real published observation of 2016 UF101. CFHT took exposure 3214603 for it,
+# but CADC does not show that exposure to the public.
+
+LIST = json.loads((DIR / "cfht_list_2025-08-22.json").read_text())
+AT_CADC = (DIR / "tap_ids_2025-08-23.xml").read_text()
+NOTHING_THERE = (DIR / "tap_uf101_none.xml").read_text()
+UF101 = ("2025-08-23T14:35:37.75Z", 81.753541, 33.611999)
+
+
+def check_uf101(listed, time=UF101[0]):
+    c, t = checker(
+        [
+            FakeResponse(200, raw_text=NOTHING_THERE),
+            listed,
+            FakeResponse(200, raw_text=AT_CADC),
+        ]
+    )
+    return c.check_observation("T14", time, *UF101[1:], now=NOW), t
+
+
+def test_an_exposure_that_cadc_hides_does_not_reject():
+    r, t = check_uf101(FakeResponse(200, LIST))
+    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.INCONCLUSIVE)
+    assert "3214603o" in r.hint and "does not show" in r.hint
+    assert t.requests[1]["method"] == "POST"
+    assert t.requests[1]["json"] == {"observationNight": "2025-08-22"}
+
+
+@pytest.mark.parametrize(
+    "time",
+    [
+        "2025-08-23T14:31:52.00Z",  # exposure 3214602, which CADC shows elsewhere
+        "2025-08-23T14:00:00.00Z",  # no exposure on the list
+    ],
+)
+def test_the_list_does_not_stop_other_rejections(time):
+    r, _ = check_uf101(FakeResponse(200, LIST), time)
+    assert (r.decision, r.reason) == (Decision.REJECT, Reason.NO_EXPOSURE)
+
+
+@pytest.mark.parametrize(
+    ("listed", "reason"),
+    [
+        (FakeResponse(200, {"error": "changed"}), Reason.API_ERROR),
+        (FakeResponse(200, {"exposure": [{"obsid": "1"}]}), Reason.API_ERROR),
+        (FakeResponse(503), Reason.SOURCE_DOWN),
+    ],
+)
+def test_a_list_that_cannot_be_read_does_not_reject(listed, reason):
+    c, _ = checker([FakeResponse(200, raw_text=NOTHING_THERE), listed])
+    r = c.check_observation("T14", *UF101, now=NOW)
+    assert (r.decision, r.reason) == (Decision.UNVERIFIED, reason)
