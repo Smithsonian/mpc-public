@@ -51,6 +51,14 @@ class SourceEntry(BaseModel):
             " matches this regular expression"
         ),
     )
+    time_tolerance_s: float | None = Field(
+        default=None,
+        gt=0,
+        description=(
+            "Official source only. If given, the time tolerance for this source,"
+            " in seconds, instead of the obscode's own (config.STATION_TOLERANCES)"
+        ),
+    )
     docs_url: str = ""
     contact: str = ""
 
@@ -65,6 +73,11 @@ class SourceEntry(BaseModel):
             raise ValueError(
                 f"{self.obscode}/{self.adapter}: covers_all_telescopes is only"
                 " for the authoritative source"
+            )
+        if self.time_tolerance_s is not None and self.role != "authoritative":
+            raise ValueError(
+                f"{self.obscode}/{self.adapter}: time_tolerance_s is only for the"
+                " authoritative source"
             )
         if self.coverage_end != "open" and self.coverage_end < self.coverage_start:
             raise ValueError(

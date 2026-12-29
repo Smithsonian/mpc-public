@@ -27,14 +27,13 @@ the next changes to `main`.
    sources, and tolerances for each obscode.
 6. #128 `archcheck/evidence`: separate records for each kind of archive
    answer.
-7. On top of #128, each separate: #123 `archcheck/rubin-dp2` (Rubin DP2),
+7. On top of #128, each separate: `archcheck/rubin-dp2-ids` (Rubin DP2
+   detections by ID; it replaces #123, a search by time and position),
    #125 `archcheck/roman` (Roman WFI, 289), and #126 `archcheck/tess-a`
    (TESS, C57, Part A), then #127 `archcheck/tess-b` (TESS Part B).
-   **#123 may not be needed at all.** Do not merge it until Rubin has
-   answered the DP2 question in section 3.
+   Close #123 when the DP2 lookup by ID has passed its live test.
 
-- [ ] Review and merge the pull requests in that order. Hold #123 (see
-      above).
+- [ ] Review and merge the pull requests in that order.
 - [ ] The live NSC test failed now and then (2026-12-10 and 2026-12-11), and
       passed when run again. It already skips when Data Lab is unavailable, so
       it was another error. Record the message the next time, and decide
@@ -153,7 +152,26 @@ CFHT (T14), `cadc_cfht` (no fallback):
       `cadc_cfht` leaves out. (This is the only open item on it; section 3
       points here.)
 
-Rubin DP2 (X05): its adapter is in #123, which is on hold (section 1).
+Rubin DP2 (X05), `rubin_dp2` (2026-12-28):
+
+- [ ] Run the live test (`-m credentialed`). It has never run:
+      `data.lsst.cloud` could not be reached on 2026-12-28.
+- [ ] Measure how long a lookup of 200 IDs takes in `dp2.DiaSource`. The
+      schema lists no index on `diaSourceId`. If a lookup reads the whole
+      table, add a condition on position, or ask Rubin for an index or a copy.
+- [ ] Validation record: look up the published X05 observations that have a
+      DP2 `obsSubID` (several thousand), and list every one that does not pass.
+      Then check new submissions, without acting on the results.
+- [ ] Decide whether the 5 ms time tolerance is right (`time_tolerance_s` in
+      the registry). It accepts times given to the millisecond or to 0.01 s,
+      but not times given to 0.1 s.
+- [ ] Ask Rubin whether the MPC may keep a copy of the DP2 IDs, times and
+      positions. DP2 does not change, so checks would not need Rubin's service.
+- [ ] Decide what to do with an `obsSubID` that is only a number, with no
+      product name. It is NOT_CHECKABLE today.
+- [ ] The public alert stream: brokers such as ANTARES can look up an
+      `LSST-AP-DS-` detection without a Rubin token. Consider one as a fallback
+      for `rubin_ppdb`. It could only confirm.
 
 Rubin PPDB (X05), `rubin_ppdb`:
 
@@ -208,14 +226,8 @@ Rubin (draft reply to Mario Jurić, kept outside the repository; not yet sent):
 - [ ] Withdrawn detections: what should happen to observations the MPC
       already accepted when Rubin withdraws the detection?
 - [ ] Is there a table for the other `obsSubID` kinds (`AP-S`, `NV-S`,
-      `RFL-DS`, `pDP1-DS`, `pDP2-DS`)? If not, could Rubin offer a small
+      `RFL-DS`, `DP1-DS`, `DP1-S`)? If not, could Rubin offer a small
       lookup service?
-- [ ] DP2: does a `pDP2-DS` ID name a DiaSource in DP2, and can it be looked
-      up? DP2 holds only some visits, so a DP2 check is safe only for data
-      marked as coming from DP2. If `pDP2-DS` IDs can be looked up, DP2
-      becomes a lookup by ID like the PPDB, and the time-and-sky adapter in
-      #123 is not needed. If DP2 data are rare, no DP2 check may be needed
-      at all; then close #123.
 - [ ] A Rubin service token for the MPC.
 - [ ] Signatures: which claims the service uses and what each means; whether
       a file approved by a reviewer gets different claims; a separate
@@ -438,6 +450,10 @@ NOIRLab Astro Data Archive and Data Lab:
 
 ## Done
 
+- 2026-12-28: DP2 detections are looked up by ID (`rubin_dp2`). Rubin's
+  guidance (version 0.16.0) names them `LSST-DP2-DS-<id>` and
+  `LSST-DP2-S-<id>`, so the question about DP2 IDs is answered. A registry
+  source can have its own time tolerance.
 - 2026-12-14: reviews of #118. CADC's CFHT times were checked against raw
   headers, which are public with the full `.fits.fz` file name. SSOIS is no
   longer a fallback for 568, because its MegaCam mid-times can be 2 s early.

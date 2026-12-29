@@ -240,13 +240,18 @@ def decide_group(
     out = []
     if auth.exposures is not None:
         timed = with_times(auth)
+        # The official source may have its own time tolerance. The hint about a
+        # wrong time scale keeps the obscode's tolerance: it decides nothing.
+        obscode = ev.group.obscode
+        own = settings.with_time_tolerance(obscode, auth.entry.time_tolerance_s)
+        stamp = {**stamp, "time_tolerance_s": own.time_tolerance_for(obscode)}
         if auth.route == "detection_id":  # record the margin that was applied
             stamp = {
                 **stamp,
                 "edge_margin_deg": settings.detection_margin_for(ev.group.obscode),
             }
         for obs in ev.group.observations:
-            m, at_mid = assess(obs, evidence_for(obs, auth, timed), settings)
+            m, at_mid = assess(obs, evidence_for(obs, auth, timed), own)
             decision, reason = _REASON[m.time_match if m else TimeMatch.OUTSIDE]
             hint = ""
             if m and decision is Decision.REJECT:

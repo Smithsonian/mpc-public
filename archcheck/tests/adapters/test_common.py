@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
-from conftest import FakeResponse, FakeTransport, cassette, make_client
+from conftest import FakeResponse, FakeTransport, cassette, make_client, votable
 
 from archcheck.adapters import ADAPTER_CLASSES
 from archcheck.adapters.base import ArchiveAPIError, ResultTruncated
@@ -31,6 +31,7 @@ class Case:
     bad_query: FakeResponse  # what the archive says to a bad query
     schema_changed: FakeResponse  # ``full`` with a needed column renamed
     ids: tuple[str, ...] = ()  # detection sources only: the IDs to look up
+    more: tuple[FakeResponse, ...] = ()  # answers to the queries after the first
 
 
 NSC = text("datalab_nsc/tap_fixture_227.525_-27.026.xml")
@@ -38,6 +39,30 @@ SSOIS_TSV = text("cadc_ssois/fixed_227.525_-27.026.tsv")
 CFHT = text("cadc_cfht/tap_1605920_150.121_2.206.xml")
 MAST = text("mast_hst/tap_jf560_112.126_26.105.xml")
 PPDB = text("rubin_ppdb/diasource_synthetic_three.xml")
+# Invented rows, with the columns of Rubin's public DP2 schema.
+DP2_COLUMNS = {
+    "diaSourceId": ("long", None),
+    "visit": ("long", None),
+    "detector": ("short", None),
+    "ra": ("double", "deg"),
+    "dec": ("double", "deg"),
+    "raErr": ("float", "deg"),
+    "decErr": ("float", "deg"),
+    "band": ("char", None),
+    "midpointMjdTai": ("double", "d"),
+}
+DP2 = votable(
+    DP2_COLUMNS,
+    [[n, 2099010100001, 10, 180.0, -30.0, 1e-5, 1e-5, "r", 60900.1] for n in (1, 2, 3)],
+)
+DP2_VISIT = votable(
+    {
+        "visit": ("long", None),
+        "expMidptMJD": ("double", "d"),
+        "expTime": ("double", "s"),
+    },
+    [[2099010100001, 60900.1, 30.0]],
+)
 
 CASES = [
     Case(
@@ -86,6 +111,17 @@ CASES = [
         FakeResponse(200, raw_text=MAST.replace('name="t_exptime"', 'name="texp"')),
     ),
     Case(
+        "rubin_dp2",
+        "X05",
+        FakeResponse(200, raw_text=DP2),
+        3,
+        FakeResponse(200, raw_text=votable(DP2_COLUMNS, [])),
+        FakeResponse(400, raw_text=text("rubin_dp2/bad_column_400.xml")),
+        FakeResponse(200, raw_text=DP2.replace('name="band"', 'name="filter"')),
+        ids=("LSST-DP2-DS-1", "LSST-DP2-DS-2"),
+        more=(FakeResponse(200, raw_text=DP2_VISIT),),
+    ),
+    Case(
         "rubin_ppdb",
         "X05",
         FakeResponse(200, raw_text=PPDB),
@@ -103,7 +139,7 @@ REGION = SkyRegion(ra_deg=180.0, dec_deg=0.0, radius_deg=0.0)
 
 
 def run(case, response, **attrs):
-    t = FakeTransport([response])
+    t = FakeTransport([response, *case.more])
     a = ADAPTER_CLASSES[case.adapter](http=make_client(t), credential="test-token")
     for k, v in attrs.items():
         setattr(a, k, v)
@@ -127,7 +163,7 @@ def test_full_answer_gives_one_exposure_per_row(case):
     assert {(e.time_scale, e.time_convention, e.time_format) for e in exposures} == {
         (cls.time_scale, cls.time_convention, cls.time_format)
     }
-    assert len(t.requests) == 1
+    assert len(t.requests) == 1 + len(case.more)
 
 
 def test_empty_answer_is_empty_list(case):
