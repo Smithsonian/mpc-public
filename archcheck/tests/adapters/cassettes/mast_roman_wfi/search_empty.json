@@ -1,0 +1,86 @@
+{
+ "messages": [],
+ "search_params": {
+  "target": [
+   "303.1 -19.9"
+  ],
+  "radius": 1044.0000000000002,
+  "radius_units": "arcseconds",
+  "offset": 0,
+  "limit": 5000,
+  "sort_by": [
+   "ang_sep",
+   "fileSetName"
+  ],
+  "sort_desc": [
+   false,
+   false
+  ],
+  "skip_count": false,
+  "count_only": false,
+  "select_cols": [
+   "fileSetName",
+   "detector",
+   "exposure_start_time",
+   "exposure_time",
+   "s_region",
+   "exposure_type",
+   "dataset_category",
+   "exposure_end_time",
+   "exposure_frame_time",
+   "ArchiveFileID",
+   "fileType"
+  ],
+  "search_key": [],
+  "user_fields": [],
+  "conditions": [
+   {
+    "exposure_start_time": "2025-09-30 16:59:58..2025-09-30 18:00:02"
+   }
+  ]
+ },
+ "totalResults": 0,
+ "info": [
+  {
+   "name": "fileSetName",
+   "type": "char"
+  },
+  {
+   "name": "detector",
+   "type": "char"
+  },
+  {
+   "name": "exposure_start_time",
+   "type": "char"
+  },
+  {
+   "name": "exposure_time",
+   "type": "float"
+  },
+  {
+   "name": "s_region",
+   "type": "char"
+  },
+  {
+   "name": "exposure_type",
+   "type": "char"
+  },
+  {
+   "name": "dataset_category",
+   "type": "char"
+  },
+  {
+   "name": "exposure_end_time",
+   "type": "char"
+  },
+  {
+   "name": "exposure_frame_time",
+   "type": "float"
+  },
+  {
+   "name": "ArchiveFileID",
+   "type": "char"
+  }
+ ],
+ "results": []
+}

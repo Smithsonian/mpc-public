@@ -1,0 +1,50 @@
+# Fixture for mast_roman_wfi (Roman Wide Field Instrument, 289).
+#
+# A real exposure from commissioning dataset K (program 1083): detector WFI01
+# of exposure r0108301001001001001_0001, dataset
+# r0108301001001001001_0001_wfi01_f146. Found with a live search of the MAST
+# Roman WFI Mission Search API on 2026-12-12 (the cassette
+# search_two_exposures.json). The metadata in its own file
+# (r0108301001001001001_0001_wfi01_f146_cal.asdf, read on 2026-12-12) give
+# start_time 2026-09-30T16:20:28.491, end_time 2026-09-30T16:25:25.763,
+# exposure_time 294.10974 (93 reads of 3.16247 s, MA table IM_294_16), equal
+# to the archive's exposure_start_time, exposure_end_time and exposure_time.
+#
+# exptime_s below is exposure_time + exposure_frame_time (294.10974 +
+# 3.16247 s), the length the adapter gives the core. It equals end - start
+# (297.272 s) to the millisecond, so "mid" is the middle of start and end.
+#
+# The positions come from the detector outlines in that answer: the first is
+# 43 arcsec inside WFI01, the third is in the 38 arcsec gap between WFI01 and
+# WFI10, about 19 arcsec from each.
+
+[exposure]
+obscode       = "289"
+exposure_id   = "r0108301001001001001_0001"
+start_native  = "2026-09-30T16:20:28.4910000"
+time_scale    = "UTC"
+exptime_s     = 297.27221
+verified_by   = "live MAST Roman WFI search and the file's own metadata"
+verified_on   = "2026-12-12"
+archive_link  = "https://mast.stsci.edu/search/roman_wfi/api/v0.1/get_product_dl_info?product_name=r0108301001001001001_0001_wfi01_f146_cal.asdf"
+
+[[case]]
+name = "positive"
+ra_deg = 303.135
+dec_deg = -19.96
+time = "mid"
+expect_part_a = "MID_MATCH"
+
+[[case]]
+name = "start_time"
+ra_deg = 303.135
+dec_deg = -19.96
+time = "start"
+expect_part_a = "START_TIME"
+
+[[case]]  # between detectors WFI01 and WFI10
+name = "off_footprint"
+ra_deg = 303.1165
+dec_deg = -19.96
+time = "mid"
+expect_part_a = "NO_EXPOSURE"
