@@ -1,0 +1,9 @@
+307616 2014-11-13T01:33:06.019Z 2 raw exposures within 10 min; mid +45.4s start +0.4s exp 90s c4d_141113_013526_ori. rel 2015-11-07; mid -73.2s start -118.2s exp 90s c4d_141113_013325_ori. rel 2015-11-07
+364171 2015-05-24T00:04:58.080Z 5 raw exposures within 10 min; mid -80.1s start -100.1s exp 40s c4d_150524_000450_ori. rel 2016-11-13; mid +198.2s start +178.2s exp 40s c4d_150524_000930_ori. rel 2016-11-13
+364171 2015-05-22T00:20:32.064Z 5 raw exposures within 10 min; mid -60.2s start -80.2s exp 40s c4d_150522_002042_ori. rel 2016-11-11; mid +217.7s start +197.7s exp 40s c4d_150522_002521_ori. rel 2016-11-11
+459865 2022-07-27T23:45:17.856Z 0 raw exposures within 10 min;
+471318 2015-05-22T03:22:14.016Z 3 raw exposures within 10 min; mid -80.3s start -100.3s exp 40s c4d_150522_032202_ori. rel 2016-11-11; mid +203.3s start +183.3s exp 40s c4d_150522_032646_ori. rel 2016-11-11
+471318 2015-05-21T01:27:13.248Z 3 raw exposures within 10 min; mid -80.1s start -100.1s exp 40s c4d_150521_012701_ori. rel 2016-11-10; mid +201.2s start +181.2s exp 40s c4d_150521_013144_ori. rel 2016-11-10
+134210 2013-09-11T06:11:57.034Z 2 raw exposures within 10 min; mid +45.1s start +0.1s exp 90s dec104369.fits.fz rel 2014-09-05; mid -74.6s start -119.6s exp 90s dec104368.fits.fz rel 2014-09-05
+472232 2015-04-20T23:52:46.272Z 5 raw exposures within 10 min; mid -5.2s start -25.2s exp 40s c4d_150420_235349_ori. rel 2016-10-11; mid +269.2s start +249.2s exp 40s c4d_150420_235825_ori. rel 2016-10-11
+472232 2016-03-28T09:47:30.336Z 2 raw exposures within 10 min; mid -60.6s start -80.6s exp 40s c4d_160328_094740_ori. rel 2017-09-18; mid -337.4s start -357.4s exp 40s c4d_160328_094304_ori. rel 2017-09-18

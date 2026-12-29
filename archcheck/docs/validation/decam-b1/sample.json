@@ -1,0 +1,602 @@
+[
+ {
+  "number": "60558",
+  "class": "Centaur",
+  "obsid": "LIW8Rj000000DQQG01000006O",
+  "obstime": "2016-11-07T04:34:42.010Z",
+  "ra": "16.41238",
+  "dec": "4.44383",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "60558",
+  "class": "Centaur",
+  "obsid": "LIW8Rj000000DQQG01000006L",
+  "obstime": "2016-11-06T04:08:14.064Z",
+  "ra": "16.48371",
+  "dec": "4.47567",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "47171",
+  "class": "TNO",
+  "obsid": "LIW8Rj000000DQQG01000003u",
+  "obstime": "2014-10-21T06:21:48.960Z",
+  "ra": "31.80821",
+  "dec": "4.41325",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "47171",
+  "class": "TNO",
+  "obsid": "LIW8Rj000000DQQG01000003x",
+  "obstime": "2015-10-11T06:52:51.485Z",
+  "ra": "34.30687",
+  "dec": "5.46847",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "307616",
+  "class": "TNO",
+  "obsid": "LS1Dq2010000EIXr0100001R1",
+  "obstime": "2014-11-14T01:04:22.080Z",
+  "ra": "11.164537",
+  "dec": "3.747083",
+  "mag": "20.84",
+  "band": "z"
+ },
+ {
+  "number": "307616",
+  "class": "TNO",
+  "obsid": "LDxFk3010000D8sE01000000C",
+  "obstime": "2014-11-13T01:33:06.019Z",
+  "ra": "11.17787",
+  "dec": "3.75181",
+  "mag": "21.6",
+  "band": "r"
+ },
+ {
+  "number": "566442",
+  "class": "Centaur",
+  "obsid": "LIW8Rj000000DQQG01000007F",
+  "obstime": "2017-01-09T06:49:14.966Z",
+  "ra": "160.30808",
+  "dec": "26.71047",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "566442",
+  "class": "Centaur",
+  "obsid": "LIW8Rj000000DQQG01000007G",
+  "obstime": "2018-03-16T04:21:08.035Z",
+  "ra": "165.36329",
+  "dec": "17.09272",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "721847",
+  "class": "Centaur",
+  "obsid": "LS9HCx010000EJqc0100003tE",
+  "obstime": "2021-09-09T03:29:26.880Z",
+  "ra": "355.82842",
+  "dec": "-4.99236",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "895864",
+  "class": "Centaur",
+  "obsid": "LnLEzb000000GkBg010000004",
+  "obstime": "2024-04-16T03:44:17.491Z",
+  "ra": "163.91954",
+  "dec": "8.22575",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "895864",
+  "class": "Centaur",
+  "obsid": "LuLJ2y3Z0000By6X01000001E",
+  "obstime": "2026-05-22T00:24:11.520Z",
+  "ra": "209.39421",
+  "dec": "13.13208",
+  "mag": "21.20",
+  "band": "g"
+ },
+ {
+  "number": "364171",
+  "class": "TNO",
+  "obsid": "KqqGhD01000064Oc010000051",
+  "obstime": "2015-05-24T00:04:58.080Z",
+  "ra": "223.81958",
+  "dec": "-17.40044",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "364171",
+  "class": "TNO",
+  "obsid": "KqqGhD01000064Oc01000004y",
+  "obstime": "2015-05-22T00:20:32.064Z",
+  "ra": "223.85883",
+  "dec": "-17.41125",
+  "mag": "23.5",
+  "band": "V"
+ },
+ {
+  "number": "470523",
+  "class": "TNO",
+  "obsid": "LCaJsb000000D52C0100001nL",
+  "obstime": "2017-03-26T02:18:09.216Z",
+  "ra": "160.79233",
+  "dec": "3.46378",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "470523",
+  "class": "TNO",
+  "obsid": "LCaJsb000000D52C0100001nJ",
+  "obstime": "2017-03-25T02:12:11.520Z",
+  "ra": "160.81175",
+  "dec": "3.45642",
+  "mag": "22.2",
+  "band": "V"
+ },
+ {
+  "number": "612583",
+  "class": "TNO",
+  "obsid": "LS1Dq2010000EIXr01000001p",
+  "obstime": "2014-10-14T05:10:48.576Z",
+  "ra": "356.882308",
+  "dec": "0.210189",
+  "mag": "22.54",
+  "band": "z"
+ },
+ {
+  "number": "612583",
+  "class": "TNO",
+  "obsid": "LS1Dq2010000EIXr01000001g",
+  "obstime": "2013-09-11T06:28:39.360Z",
+  "ra": "356.163446",
+  "dec": "-0.167733",
+  "mag": "24.09",
+  "band": "g"
+ },
+ {
+  "number": "505476",
+  "class": "TNO",
+  "obsid": "LS1Dq8010000EIXs0100000qs",
+  "obstime": "2014-11-13T01:45:55.584Z",
+  "ra": "13.933142",
+  "dec": "3.903814",
+  "mag": "23.99",
+  "band": "g"
+ },
+ {
+  "number": "505476",
+  "class": "TNO",
+  "obsid": "LS1Dq8010000EIXs0100000qr",
+  "obstime": "2014-10-29T04:51:10.080Z",
+  "ra": "14.166821",
+  "dec": "3.994481",
+  "mag": "22.91",
+  "band": "i"
+ },
+ {
+  "number": "612144",
+  "class": "TNO",
+  "obsid": "LIW8Rj000000DQQG01000004N",
+  "obstime": "2016-01-17T08:22:11.482Z",
+  "ra": "170.88100",
+  "dec": "10.12344",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "15883",
+  "class": "TNO",
+  "obsid": "LIW8Rj000000DQQG01000000m",
+  "obstime": "2018-03-16T04:21:08.035Z",
+  "ra": "166.53392",
+  "dec": "17.87672",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "659889",
+  "class": "Centaur",
+  "obsid": "LYq5vz010000Eum9010000002",
+  "obstime": "2013-04-02T05:35:45.283Z",
+  "ra": "182.97533",
+  "dec": "1.70953",
+  "mag": "22.2",
+  "band": "z"
+ },
+ {
+  "number": "659889",
+  "class": "Centaur",
+  "obsid": "LYq5vz010000Eum9010000008",
+  "obstime": "2019-02-07T08:03:26.122Z",
+  "ra": "193.83425",
+  "dec": "-6.31314",
+  "mag": "22.3",
+  "band": "z"
+ },
+ {
+  "number": "459865",
+  "class": "Centaur",
+  "obsid": "LXSEsR010000EkO801000000u",
+  "obstime": "2022-07-28T00:18:28.512Z",
+  "ra": "202.32558",
+  "dec": "-27.93769",
+  "mag": "18.9",
+  "band": "r"
+ },
+ {
+  "number": "459865",
+  "class": "Centaur",
+  "obsid": "LXSEsR010000EkO801000000s",
+  "obstime": "2022-07-27T23:45:17.856Z",
+  "ra": "202.32392",
+  "dec": "-27.93814",
+  "mag": "18.9",
+  "band": "r"
+ },
+ {
+  "number": "693861",
+  "class": "Centaur",
+  "obsid": "LcFHWN000000FAF1020000002",
+  "obstime": "2018-05-22T08:32:36.413Z",
+  "ra": "314.55638",
+  "dec": "-5.72022",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "693861",
+  "class": "Centaur",
+  "obsid": "LcFHWN000000FAF1020000004",
+  "obstime": "2018-10-02T00:40:17.040Z",
+  "ra": "312.49854",
+  "dec": "-6.55247",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "532038",
+  "class": "TNO",
+  "obsid": "L3lK0m000000CrOh01000001W",
+  "obstime": "2013-03-17T04:13:08.256Z",
+  "ra": "170.59121",
+  "dec": "-5.57772",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "415720",
+  "class": "TNO",
+  "obsid": "LIW8Rj000000DQQG01000003Z",
+  "obstime": "2017-10-25T05:50:56.976Z",
+  "ra": "35.94433",
+  "dec": "17.83419",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "533205",
+  "class": "TNO",
+  "obsid": "LCaJsb000000D52C0100001mS",
+  "obstime": "2017-03-23T03:44:48.768Z",
+  "ra": "174.02996",
+  "dec": "1.66894",
+  "mag": "22.8",
+  "band": "V"
+ },
+ {
+  "number": "533205",
+  "class": "TNO",
+  "obsid": "LCaJsb000000D52C0100001mU",
+  "obstime": "2017-03-24T04:36:35.712Z",
+  "ra": "174.01129",
+  "dec": "1.67717",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "181867",
+  "class": "Centaur",
+  "obsid": "LIW8Rj000000DQQG01000001s",
+  "obstime": "2016-01-10T07:40:40.483Z",
+  "ra": "151.74708",
+  "dec": "9.17236",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "181867",
+  "class": "Centaur",
+  "obsid": "LIW8Rj000000DQQG01000001u",
+  "obstime": "2017-03-29T01:20:47.990Z",
+  "ra": "151.70246",
+  "dec": "9.02156",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "612582",
+  "class": "TNO",
+  "obsid": "LS1Dq2010000EIXr0100001EN",
+  "obstime": "2016-09-01T08:57:01.152Z",
+  "ra": "13.962546",
+  "dec": "2.736708",
+  "mag": "23.19",
+  "band": "r"
+ },
+ {
+  "number": "612582",
+  "class": "TNO",
+  "obsid": "LS1Dq2010000EIXr0100001ET",
+  "obstime": "2017-09-18T07:07:45.120Z",
+  "ra": "14.931337",
+  "dec": "3.143086",
+  "mag": "23.91",
+  "band": "r"
+ },
+ {
+  "number": "385266",
+  "class": "TNO",
+  "obsid": "LSVMDX010000ELfL0100000Mw",
+  "obstime": "2021-10-01T00:33:33.120Z",
+  "ra": "354.10729",
+  "dec": "-0.76044",
+  "mag": "23.3",
+  "band": "V"
+ },
+ {
+  "number": "471318",
+  "class": "TNO",
+  "obsid": "KqqGhD01000064Oc01000006i",
+  "obstime": "2015-05-22T03:22:14.016Z",
+  "ra": "228.19362",
+  "dec": "-20.79475",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "471318",
+  "class": "TNO",
+  "obsid": "KqqGhD01000064Oc01000006h",
+  "obstime": "2015-05-21T01:27:13.248Z",
+  "ra": "228.21571",
+  "dec": "-20.80253",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "137294",
+  "class": "TNO",
+  "obsid": "LwnMND8y0000CHJD01000000G",
+  "obstime": "2025-10-14T00:22:06.240Z",
+  "ra": "0.63958",
+  "dec": "-0.50956",
+  "mag": "23.70",
+  "band": "V"
+ },
+ {
+  "number": "137294",
+  "class": "TNO",
+  "obsid": "LwnMND8y0000CHJD010000006",
+  "obstime": "2025-10-12T01:52:05.376Z",
+  "ra": "0.67104",
+  "dec": "-0.49603",
+  "mag": "23.90",
+  "band": "V"
+ },
+ {
+  "number": "847418",
+  "class": "Centaur",
+  "obsid": "Lo5GAT9N0000GqhL010000003",
+  "obstime": "2018-03-16T02:53:42.707Z",
+  "ra": "151.49744486454995",
+  "dec": "16.244154616496825",
+  "mag": "22.748491",
+  "band": "g"
+ },
+ {
+  "number": "847418",
+  "class": "Centaur",
+  "obsid": "Lo5GAT9N0000GqhL010000001",
+  "obstime": "2017-03-06T00:47:00.008Z",
+  "ra": "146.91564672438764",
+  "dec": "16.555664505024673",
+  "mag": "21.943827",
+  "band": "z"
+ },
+ {
+  "number": "508792",
+  "class": "TNO",
+  "obsid": "LD4Fbd000000D69u01000001l",
+  "obstime": "2018-06-18T01:49:43.680Z",
+  "ra": "205.30825",
+  "dec": "-7.77397",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "508792",
+  "class": "TNO",
+  "obsid": "LD4Fbd000000D69u01000001k",
+  "obstime": "2018-06-17T23:44:23.424Z",
+  "ra": "205.30904",
+  "dec": "-7.77422",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "471165",
+  "class": "Centaur",
+  "obsid": "LMEGhl000000Dqwa0100003Qg",
+  "obstime": "2015-06-21T05:07:06.528Z",
+  "ra": "237.53188",
+  "dec": "-19.58514",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "471165",
+  "class": "Centaur",
+  "obsid": "LMEGhl000000Dqwa0100003Qi",
+  "obstime": "2015-06-24T02:05:42.720Z",
+  "ra": "237.47650",
+  "dec": "-19.57039",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "523965",
+  "class": "Centaur",
+  "obsid": "LIW8Rj000000DQQG01000001p",
+  "obstime": "2017-11-13T08:13:27.034Z",
+  "ra": "114.47213",
+  "dec": "27.63992",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "134210",
+  "class": "Centaur",
+  "obsid": "LS1Dq2010000EIXr0100000CA",
+  "obstime": "2013-11-23T01:50:46.752Z",
+  "ra": "347.881733",
+  "dec": "-1.277964",
+  "mag": "22.89",
+  "band": "r"
+ },
+ {
+  "number": "134210",
+  "class": "Centaur",
+  "obsid": "LDxFkF000000D8tT010000002",
+  "obstime": "2013-09-11T06:11:57.034Z",
+  "ra": "348.87212",
+  "dec": "-0.82239",
+  "mag": "23.7",
+  "band": "g"
+ },
+ {
+  "number": "612388",
+  "class": "TNO",
+  "obsid": "LSZF4c010000EMJz0100000SC",
+  "obstime": "2021-10-05T00:01:34.176Z",
+  "ra": "352.86362",
+  "dec": "-4.49050",
+  "mag": "22.8",
+  "band": "V"
+ },
+ {
+  "number": "612388",
+  "class": "TNO",
+  "obsid": "LGTLsw000000DHJl010000004",
+  "obstime": "2019-09-27T00:27:47.520Z",
+  "ra": "350.49700",
+  "dec": "-5.49228",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "79360",
+  "class": "TNO",
+  "obsid": "LIW8Rj000000DQQG01000000r",
+  "obstime": "2018-03-17T02:46:14.966Z",
+  "ra": "142.07392",
+  "dec": "14.24575",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "79360",
+  "class": "TNO",
+  "obsid": "LIW8Rj000000DQQG01000000p",
+  "obstime": "2016-01-11T06:44:11.962Z",
+  "ra": "140.77175",
+  "dec": "14.76928",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "471150",
+  "class": "Centaur",
+  "obsid": "L3lK0m000000Cbs001000001J",
+  "obstime": "2014-03-27T05:58:31.872Z",
+  "ra": "183.29763",
+  "dec": "-4.18586",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "472232",
+  "class": "TNO",
+  "obsid": "KqqGhD01000064Oc01000002n",
+  "obstime": "2015-04-20T23:52:46.272Z",
+  "ra": "187.29962",
+  "dec": "-15.79697",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "472232",
+  "class": "TNO",
+  "obsid": "KvgGiJ0100006JGq02000007Y",
+  "obstime": "2016-03-28T09:47:30.336Z",
+  "ra": "189.03833",
+  "dec": "-16.34744",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "612549",
+  "class": "TNO",
+  "obsid": "L8OKTC000000CrP501000001g",
+  "obstime": "2015-04-25T05:11:23.136Z",
+  "ra": "212.50088",
+  "dec": "-13.05139",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "612549",
+  "class": "TNO",
+  "obsid": "L8OKTC000000CrP501000001h",
+  "obstime": "2015-04-26T04:15:31.680Z",
+  "ra": "212.48237",
+  "dec": "-13.04511",
+  "mag": null,
+  "band": null
+ },
+ {
+  "number": "471954",
+  "class": "TNO",
+  "obsid": "LS1Dq2010000EIXr01000001N",
+  "obstime": "2013-09-24T06:18:20.736Z",
+  "ra": "354.055638",
+  "dec": "-1.601478",
+  "mag": "22.23",
+  "band": "Y"
+ },
+ {
+  "number": "471954",
+  "class": "TNO",
+  "obsid": "LS1Dq2010000EIXr01000001M",
+  "obstime": "2013-09-08T04:09:17.568Z",
+  "ra": "354.354337",
+  "dec": "-1.500200",
+  "mag": "22.59",
+  "band": "g"
+ }
+]
