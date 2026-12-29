@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VOTABLE xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+xsi:noNamespaceSchemaLocation="xmlns:http://www.ivoa.net/xml/VOTable-1.2.xsd" version="1.2">
+<RESOURCE type="results">
+<INFO name="QUERY_STATUS" value="ERROR">Cannot connect to database</INFO>
+<INFO name="INPUT:POS" value="227.5251615214173,-27.026013823449265"/>
+<INFO name="INPUT:SIZE" value="0.40555555555555556,0.40555555555555556"/>
+<INFO name="INPUT:FORMAT" value="ALL"/>
+<INFO name="INPUT:INTERSECT" value="OVERLAPS"/>
+<INFO name="INPUT:MAXREC" value="5000"/>
+<INFO name="ServiceEngine" value="siapv1_nsc_dr2: SIAP version 1.0 (generic) DALServer version 0.7"/>
+</RESOURCE>
+</VOTABLE>

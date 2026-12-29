@@ -31,4 +31,4 @@ repos:
     hooks:
       - id: detect-secrets
         args: ["--baseline", "archcheck/.secrets.baseline"]
-        exclude: ^archcheck/uv\.lock$
+        exclude: ^archcheck/(uv\.lock|\.secrets\.baseline)$

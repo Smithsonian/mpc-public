@@ -1,0 +1,339 @@
+# archcheck: running to-do list and open questions
+
+This is the working list of loose ends. Keep it short and current:
+
+- Tick an item when it is done, and move it to "Done" with the date and the
+  commit or pull request.
+- Add an item as soon as a loose end appears, with the date.
+- The rules are in `README.md`. This file says what is still to do, and
+  what we are waiting for.
+- Do not put secrets, personal details or private links here. The code is
+  public.
+
+Last reviewed: 2026-12-14.
+
+## 1. Now: get the branches merged
+
+The draft pull requests form a stack. Each one is built on the one before
+it, so review and merge them in this order. When one is merged, the base of
+the next changes to `main`.
+
+1. #117 `archcheck/part-a`: the core. No archive is registered in it.
+2. #122 `archcheck/decam`: DECam (W84), with NSC and SSOIS as fallbacks.
+3. #120 `archcheck/reader`: the submission reader.
+4. #118 `archcheck/cfht-rubin`: CFHT MegaCam (568). The branch name is older
+   than the split of 2026-12-11; the branch now holds only CFHT.
+5. #119 `archcheck/rubin`: Rubin PPDB, detection sources, and tolerances
+   for each obscode.
+6. #128 `archcheck/evidence`: separate records for each kind of archive
+   answer.
+7. On top of #128, each separate: #123 `archcheck/rubin-dp2` (Rubin DP2, on
+   hold), #125 `archcheck/roman` (Roman WFI, 289), and #126
+   `archcheck/tess-a` (TESS, C57, Part A), then #127 `archcheck/tess-b`
+   (TESS Part B).
+
+- [ ] Review and merge the pull requests in that order.
+- [ ] The live NSC test failed now and then (2026-12-10 and 2026-12-11), and
+      passed when run again. It already skips when Data Lab is unavailable, so
+      it was another error. Record the message the next time, and decide
+      whether that error should count as SourceUnavailable.
+- [ ] Add the live tests (`-m integration`) to a scheduled CI job, without
+      secrets.
+- [ ] Likely in #119: separate records for each kind of archive answer
+      (review D11, decided 2026-12-12). The goal is three questions. Does
+      an exposure exist at the reported time? Does it cover the reported
+      position? Is there signal at that position? Any route that an
+      archive supports is acceptable:
+      1. an exposure search with a footprint (NOIRLab);
+      2. a position lookup with no footprint (SSOIS);
+      3. a detection catalogue, asked by the ID the submitter quotes
+         (Rubin PPDB);
+      4. a detection catalogue, asked by position and time (none yet);
+      5. a cutout of the image, then a measured peak (none yet).
+      Today every answer is written as an `Exposure`. Route 2 writes a
+      circle of zero radius at the queried position. Route 3 adds
+      `source_id` and `withdrawn` to `Exposure`, and branches on
+      `lookup = "id"`. Add one record and one decision rule for each
+      route in use, leave room for routes 4 and 5, then remove these
+      work-arounds. Each result must record the outcome of each question
+      and the route used. Each source must declare which questions it can
+      answer. Until then, the executor keeps each answer with the
+      observations it was asked for (review N1).
+- [ ] Signal check (review D14, decided 2026-12-12): data that are too
+      faint are rejected. If a signal route finds no source, by its
+      criterion, the result is REJECT. Each criterion must be written and
+      tested in the code, and listed in README.md, before its route is
+      used. None is defined yet. Measure its wrong rejections on
+      known-good observations before any such REJECT is acted on.
+      An archive that answers only questions 1 and 2 (routes 1 and 2)
+      needs route 4 or 5 for question 3.
+- [ ] Stacked and trailed data (review D4, decided 2026-12-12): not
+      checked in this phase. The submitter must label such data. An
+      observation that is explicitly labelled as stacked or as trailed
+      gets NOT_CHECKABLE, with its own reason. Data without a label are
+      tested as standard observations, and can be rejected. Still to
+      decide: how the label reaches archcheck (a flag on `Observation`,
+      or MPC processing sets such observations aside first). Add to the
+      START_TIME and END_TIME hint: a trail-end measurement must be
+      labelled as trailed. Possible later step for trails: a relaxed
+      check (the exposure exists, covers the position and was open at the
+      reported time; no signal check).
+- [ ] Before #119 is merged: `SourceAttempt.detail` keeps raw error text,
+      including up to 200 characters of an HTTP error body. Remove anything
+      that could hold a secret before a credentialed archive is used
+      (review, 2026-12-12).
+
+## 2. Before each testing source becomes active
+
+DECam (W84), added by #122 (review, 2026-12-13):
+
+- [ ] Show that the 1.1-degree circle holds every CCD. The circle is
+      centred on the raw file's `ra_center` and `dec_center`, which is the
+      telescope's pointing from the header, not an astrometric solution.
+      So the check must cover the pointing error too. Over many exposures
+      from 2012 to now, measure the distance from NOIRLab's `ra_center`
+      and `dec_center` to the farthest CCD corner given by NSC (whose
+      corners come from a WCS solution). Report the largest value, not the
+      typical one. If it comes near 1.1 degrees minus the 10 arcsec margin,
+      increase `FOV_RADIUS_DEG`. A corner outside the circle would reject
+      real data as NO_EXPOSURE (review of #122, 2026-12-14).
+- [ ] Show that the NOIRLab search misses no science exposure. The server
+      returns only rows with `obs_type` exactly `object` and with
+      `dateobs_center`, `ra_center` and `dec_center` set. A raw DECam
+      science exposure that fails one of these is never returned, so its
+      observations would get REJECT / NO_EXPOSURE, and the row checks
+      cannot see it. Count raw DECam files since 2012-09 with each of these
+      fields missing, and list every `obs_type` value with its count
+      (review of #122, 2026-12-14).
+- [ ] Check the NSC `instrument_name` and `telescope` values live, and add
+      a DECam condition to the NSC query, for example
+      `access_url LIKE '%siaRef=c4d_%'`. Today one Mosaic3 or 90Prime CCD
+      in the box makes the whole NSC query an API error (possible near Dec
+      +30). Each row is also checked by its file name (`c4d_`). Data Lab
+      was down when we tried on 2026-12-13.
+- [ ] Set the NSC `coverage_end` to the date of the last NSC DR2 exposure
+      (thought to be 2019-11-16), checked live. Then NSC is not asked about
+      later nights, where it cannot help (review of #122, 2026-12-14).
+- [ ] Check whether the NOIRLab archive lists exposures that are still in
+      their proprietary period. If it hides them, a team's own observations
+      would get REJECT / NO_EXPOSURE, so MPC processing must hold them back
+      (rule 12). Review of #117, 2026-12-14.
+- [ ] Run the live tests (`-m integration`) for all three sources.
+- [ ] Write the validation record: the number of known-good observations
+      tested; how many were wrongly rejected, and how many were
+      UNVERIFIED; the distribution of time offsets; positions near CCD
+      edges and in chip gaps; behaviour during outages; ingest delay; and
+      the load on each archive.
+- [ ] Run in shadow mode for a period: record the results, but do not act
+      on them.
+- [ ] During shadow mode, ask all three sources about the same sample of
+      published observations, including times when NOIRLab answers. Count
+      how often they disagree on whether an exposure exists, on its
+      mid-time and on coverage. Look first at cases where NOIRLab would
+      reject an observation that NSC places on a CCD (review of #122,
+      2026-12-14).
+- [ ] Decide the two section 5 items that change how often W84 rejects:
+      recent data (ingest lag), and exposures in their proprietary period.
+
+CFHT MegaCam (568) is added by #118.
+
+Rubin DP2 and PPDB (X05) are added by #119.
+
+## 3. Questions for outside groups
+
+Rubin: the questions are added by #119.
+
+CADC:
+
+- [ ] The missing `userephem` search format. It would let SSOIS queries carry
+      a time window.
+- [ ] Agree a usage pattern for SSOIS before heavy use (answers of up to
+      about 7 MB for a deep field).
+
+NOIRLab Astro Data Archive and Data Lab:
+
+- [ ] Tell NOIRLab that timestamps without a time zone are read as UTC-7.
+- [ ] Tell Data Lab about the SIA search behaviour (it matched only CCDs whose
+      centre lay near the position).
+
+## 4. Temporary measures to undo
+
+- [ ] **NOIRLab regions that cross RA 0/360 have no RA limit** in the query.
+      They are still bounded by time, Dec and the row limit.
+- [ ] **NOIRLab's own row limit.** archcheck sends `limit=5000`, reads the
+      limit that the answer states (`PARAMETERS.limit`), and treats an
+      answer that reaches either one as cut off. Check with one large live
+      query that the service has no other, hidden limit (review,
+      2026-12-12).
+
+## 5. Decisions for the MPC
+
+- [ ] Build the MPC's own decision of what to check (`README.md` rule 12), in
+      MPC processing (mpc-software), not in this package (2026-12-12). For
+      example: a private table of exceptions, with history, an owner and an
+      end date for each; exceptions based on who submitted the data, not on
+      the program code; fail towards checking if the table cannot be read.
+- [ ] Decide what MPC processing does with recent data. A team that submits
+      its own data before the archive has them gets REJECT / NO_EXPOSURE. One
+      option: for recent observations, treat NO_EXPOSURE as "check again
+      later". archcheck keeps no cache, so a later check asks again.
+- [ ] Decide whether exposures still in their proprietary period count as
+      existing (`release_date` is kept in `Exposure.extra`). DECam data
+      usually become public 18 months (548 days) after they are taken.
+- [ ] Decide whether an adapter can say "answered, but incomplete" (a new
+      error that gives UNVERIFIED), and whether the registry records each
+      source's ingest lag, so that MPC processing can use it (review D1,
+      2026-12-12). Today an empty answer from an archive that has not yet
+      received a night's data gives REJECT. The review of #117 (2026-12-14)
+      suggested a `min_age_hours` per source, giving UNVERIFIED with a
+      retry time. Matt (2026-12-14): holding back recent data stays an MPC
+      decision in MPC processing (rule 12), for example through a private
+      table; a registry field is still possible.
+- [ ] Decide what to do when an archive's own data are broken (2026-12-12).
+      One bad row makes its whole group UNVERIFIED / API_ERROR, with a 6 h
+      `retry_after`. A retry will find the same row. Options: no
+      `retry_after` for API_ERROR, or MPC processing sends repeated
+      API_ERROR results to a person.
+- [ ] Before any REJECT is acted on, run each adapter over known-good
+      submissions and measure how often it wrongly rejects (2026-12-12).
+- [ ] Large batches when no detection catalogue exists (2026-12-13). Checks
+      that search an archive's exposures are slow. In a TESS (C57) trial
+      (adapter not yet in a pull request), each observation took about 12.5 s
+      (median; up to 74 s), almost all of it in HTTP requests: a search for
+      the detectors that cover the position, file listings, and a header read
+      for each candidate image. At that rate, 100,000 observations take about
+      two weeks, and the published C57 observations of only 40 asteroids
+      number 101,711. Running many checks at once does not solve this, because
+      archives limit request rates (the TESS adapter allows 2 per second). A
+      detection-catalogue source, asked by detection ID (for example the Rubin
+      PPDB), is far cheaper. Questions to decide before a large batch arrives
+      from an archive without such a catalogue:
+      - Read each image once per batch. Many observations in a batch fall
+        on the same images, so group the work by image, not only by
+        tracklet, night and field.
+      - Keep image metadata between runs (a persistent cache keyed on
+        exposure ID and data release, section 6), so that later batches
+        and repeated checks do not ask again.
+      - Where an archive publishes a complete index (for example the TESS
+        per-sector file lists), download it once instead of searching for
+        each observation.
+      - Run checks in the background, outside the time-critical path, with
+        a priority order (for example NEOCP data first) and a request
+        budget for each archive.
+      - For a very large batch, check a random sample first, and the rest
+        only if the sample finds problems. This is MPC policy: until they
+        are checked, the other observations would be accepted or held.
+      - Ask large submitters to include the image name and data release
+        with each observation (this removes the search), and ask archives
+        for detection catalogues.
+      - Agree request rates with each archive before heavy use.
+
+## 6. Later work
+
+- [ ] A writer for annotated ADES, so that MPC processing can use the results.
+- [ ] Logs and counts (by obscode and reason) before archcheck runs in the
+      pipeline. Unexpected adapter errors are logged with their traceback
+      (since 2026-12-12). Retries, redirects and splits still leave no trace.
+- [ ] A hint for START_TIME and END_TIME that tells new submitters to report
+      the mid-time.
+- [ ] Possible clean-ups from review: an enum for `SourceAttempt.outcome`, a
+      typed record in place of the `stamp` dict in `verdicts.py`, one style
+      for internal records, and the HTTP client in its own module
+      (`adapters/http.py`).
+- [ ] Faster matching and planning, in its own pull request (review E9).
+      Sort exposures by start time, find candidates with `searchsorted`, and
+      test footprints only on those. Measured on 2026-12-12: 800
+      observations against 9,600 rows took 6.6 s, 200 uncovered observations
+      took 27.4 s, and planning 20,000 observations took 31.0 s. Targets:
+      under 1 s, 1 s and 2 s.
+- [ ] CCD-level footprints for DECam. Today the official archive answers
+      question 2 only for the whole 1.1-degree field. A signal check must
+      look at the right CCD.
+- [ ] Signal check for DECam (question 3). Research on 2026-12-12 found:
+      - Up to 2019-11-16: NSC DR2 has single-exposure detections
+        (`nsc_dr2.meas`, S/N >= 5, no masked pixels) for the whole sky, and
+        a depth for each chip (`nsc_dr2.chip.depth95`). Route 4. Its cutout
+        service (the `access_url` that `datalab_nsc` reads) gives the image,
+        weight and mask of one CCD, anonymously. Route 5. No NSC DR3 exists
+        or is announced.
+      - After 2019: no public catalogue of single-exposure DECam detections
+        covers the whole sky. (DELVE DR3 `mc_meas`: Magellanic Clouds to
+        2023-01. DECaPS DR1 `meas`: Galactic plane, 2016-17. DES and Legacy
+        Surveys publish coadded catalogues only.) The general route is to
+        download one CCD (image, weight, mask) from the NOIRLab archive,
+        `/api/retrieve/<md5>/?hdus=N`, and measure it here. That needs a
+        new dependency (for example SEP or photutils): ask first. Legacy
+        Surveys DR11 `ccds_annotated` gives a depth for each CCD up to
+        2024-09, in its footprint only.
+      - Proprietary data: each program has a release delay, mostly 0, 180,
+        360 or 540 days. On 2026-12-12 every exposure up to 2025-06-20 was
+        public. The archive's `release_date` says when a signal check
+        becomes possible. A proprietary exposure must never give REJECT.
+      - A missing catalogue entry is weak evidence. NSC leaves out
+        detections on masked pixels, and a fast object is trailed. The
+        criterion must check the mask and the trail length.
+- [ ] The next authoritative adapter: SBN CATCH (CSS, ATLAS, PS1 DR2). Then
+      IRSA for ZTF, and MAST for PS1 and Roman.
+- [ ] A persistent cache keyed on exposure ID.
+- [ ] Contribution kit: CONTRIBUTING.md, registry and fixture JSON schemas, a
+      pull request template, REVIEWING.md, conformance checks in CI.
+- [ ] Run the helpdesk request's own submission file when we receive it.
+
+## Done
+
+- 2026-12-14: reviews of #122. NOIRLab allows 180 s for an answer and
+  exposures up to 1800 s, and its search is widened by 1 ms at each end, so
+  rounding cannot narrow it. A timeout is retried once, not three times. A
+  token is never sent over http as a query parameter either. SSOIS no
+  longer keeps an answer with a bad row. The live fixture test checks
+  which source decided and which exposure matched. The invented NOIRLab
+  cassette was replaced by real answers. A source is skipped for the rest
+  of a batch after a credential error or its second failure (#117).
+- 2026-12-13: reviews of #117 and #122. Rows for one exposure that
+  disagree are an API error. A failed fallback query loses only its own
+  positions. At most 200 fallback queries per batch. A fallback whose times
+  are cut (SSOIS: whole seconds) confirms only if every possible true time
+  matches. `coverage_level` (field or detector) in each result. Polygons
+  with a repeated corner are refused. Any 2xx answer other than 200 is an
+  API error. NOIRLab rows are checked strictly, and the answer must state
+  its row limit. NSC rows must be DECam images. The Data Lab "could not get
+  JDBC connection" error is SourceUnavailable.
+- 2026-12-12: third review of #117. An answer for one sub-region is
+  evidence only for that sub-region's observations (N1). A time difference
+  equal to the tolerance always passes, with a 10 microsecond guard (N2,
+  D10). Times that do not exist are refused (N3, D12). The recorded match
+  no longer depends on row order (N4). A refused row is an API error, not a
+  logged bug. README states the three questions, the scope of this phase
+  and the accepted routes (D4, D14).
+- 2026-12-12: second review of #117. The query region is padded by the edge
+  margin, and the padded window fits within `max_window_days` (a fallback
+  with smaller limits is asked once per piece). A source that is down, or
+  that refuses the credential, is asked once per batch. A time inside a leap
+  second no longer stops a batch. Unusable footprints, settings and registry
+  entries are refused. A token is never sent over http, or to another host
+  on a redirect, and adapters cannot share an HTTP client. Unexpected
+  adapter errors are logged. Results record the position, the tolerances and
+  the query. A tracklet must have observations from its own obscode, and
+  UNVERIFIED now wins over NOT_CHECKABLE. `TODO.md` moved into #117.
+
+- 2026-12-12: review changes to #117. Bad archive values give UNVERIFIED,
+  never REJECT; one bad row no longer stops a batch; redirects are checked
+  against `allowed_hosts`, and a redirect from https to http is refused; a
+  missing official adapter is reported when Checker starts; each result
+  keeps the reported `mjd_utc`; ADES times ending in "Z" are read. An observation
+  stores one time (`mjd_utc`). `NOT_ACCEPTED` and `EXEMPT` were removed from
+  the models. `DESIGN.md` and `ARCHIVES.md` were folded into `README.md` and
+  `AGENTS.md`. The adapter helpers and the template moved to #122.
+- 2026-12-12: routing rules, exemptions, age-at-receipt rules and the use of
+  program codes were removed from the package; the MPC decides what to check.
+  New decision NOT_CHECKABLE. Source statuses are `active` and `testing`.
+- 2026-12-11: #118 was split into #120 (reader), #118 (CFHT) and #119
+  (Rubin).
+- 2026-12-11: draft pull requests opened: #117 (`archcheck/part-a`) and #118
+  (`archcheck/cfht-rubin`).
+- 2026-12-12: #117 was split into #117 (the core) and #122 (DECam).
+- 2026-12-11: NSC asks for VOTable; its answers were recorded again, and the
+  CSV code was removed.
+- 2026-12-10: the reader keeps `obsSubID` (`d77af47`).
+- 2026-12-10: the review fixes on both branches (`1310615`, `690c634`),
+  pyvo, `DESIGN.md` in place of `HANDOFF.md`, and the SSOIS cache.
