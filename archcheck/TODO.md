@@ -230,7 +230,29 @@ NOIRLab Astro Data Archive and Data Lab:
 
 ## 6. Later work
 
+- [ ] Hand the reading of ADES to `iau-ades` (we plan to return to this
+      in early January 2027). The reader in `submissions.py` re-implements
+      part of what the ADES schema already defines. Issue
+      IAU-ADES/ADES-Master#103
+      (https://github.com/IAU-ADES/ADES-Master/issues/103) proposes an
+      in-memory reader and validator in `iau-ades`. When it exists, replace
+      format detection, PSV and XML reading and the field checks with it, and
+      keep the rest (skipped record types, default observation ids, MJD,
+      grouping). Keep `read_submission`, `parse_submission` and `ReadResult`
+      as they are: the command line and the tests use them. Expect these
+      changes in what is accepted (decide each one at the switch):
+      - the test files `mpc_goodsubmit.psv` and `.xml` are ADES v2017, and
+        fail v2022 validation (the `version` attribute, `+` signs on `ra` and
+        `dec`): upgrade them, or keep the v2017 schema;
+      - the submit schema requires `astCat` on optical records, and an
+        `obsTime` that ends in `Z`; the reader accepts both missing;
+      - the error messages will change: tests in `test_submissions.py` should
+        then check the line or record, and whether a record is an error or
+        skipped, not the wording.
+      Until then, add no new ADES reading features here (2026-12-16).
 - [ ] A writer for annotated ADES, so that MPC processing can use the results.
+      Wait for `iau-ades` to write ADES from memory (step 5 of
+      IAU-ADES/ADES-Master#103), rather than write one here.
 - [ ] Logs and counts (by obscode and reason) before archcheck runs in the
       pipeline. Unexpected adapter errors are logged with their traceback
       (since 2026-12-12). Retries, redirects and splits still leave no trace.
@@ -281,6 +303,20 @@ NOIRLab Astro Data Archive and Data Lab:
 
 ## Done
 
+- 2026-12-14: reviews of #120. The reader is ADES only (PSV and XML); the
+  80-column reader was removed. A file that is not ADES, a missing column,
+  an incomplete obsTime, an RA or Dec out of range and a repeated obsID are
+  errors, not skipped records. Occultation records are skipped with a
+  reason. trkSub keeps tracklets apart. A byte-order mark is allowed. The
+  command `archcheck` exits with code 2 and a one-line error for a file it
+  cannot read.
+- 2026-12-15: review of #120 by Ben. Bad XML is a ValueError (exit code 2).
+  Tracklet ids are unique when one trkSub has several objects. A default
+  observation id that clashes with a given obsID is an error.
+- 2026-12-15: review of #120 by PerezHz. `artSat` names the object. A record
+  with no object and no trkID or trkSub, a field named twice, an unknown XML
+  record type, half an offset and a file with no records are errors.
+  Offsets given as dist/pa are skipped in PSV as in XML.
 - 2026-12-14: reviews of #122. NOIRLab allows 180 s for an answer and
   exposures up to 1800 s, and its search is widened by 1 ms at each end, so
   rounding cannot narrow it. A timeout is retried once, not three times. A

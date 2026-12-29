@@ -80,6 +80,10 @@ class Observation(_Frozen):
         default="",
         description="MPC program code as submitted (ADES prog). Recorded only: archcheck does not use it",
     )
+    obs_sub_id: str = Field(
+        default="",
+        description="ID of this detection given by the observer or survey (ADES obsSubID). Some archives use the same ID",
+    )
 
 
 class Tracklet(_Frozen):
