@@ -83,17 +83,71 @@ class Response(Protocol):
     def text(self) -> str:
         """The body as text."""
 
+    @property
+    def content(self) -> bytes:
+        """The body as bytes."""
+
     def json(self) -> Any:
         """Decode the body."""
+
+    def close(self) -> None:
+        """Release the connection, even if the body was not read."""
 
 
 Transport = Callable[..., Response]
 
 
+class _NoRedirectBodySession(requests.Session):
+    """Leave redirects entirely to HttpClient."""
+
+    def get_redirect_target(self, resp: requests.Response) -> None:
+        # Even with allow_redirects=False, requests reads the redirect body
+        # to prepare Response.next. That body could be a whole image.
+        return None
+
+
 def _requests_transport(method: str, url: str, **kwargs: Any) -> Response:
     # Redirects are followed by HttpClient, which checks each new host.
-    resp: Response = requests.request(method, url, allow_redirects=False, **kwargs)
-    return resp
+    # HttpClient always asks for a streamed answer, so that it reads the body
+    # itself and can stop a download that takes too long in total.
+    with _NoRedirectBodySession() as session:
+        return session.request(method, url, allow_redirects=False, **kwargs)
+
+
+class DownloadTooSlow(TimeoutError):
+    """One attempt took longer than ``HttpClient.max_download_s`` in total."""
+
+
+def _read_body(
+    resp: Response,
+    deadline: float,
+    clock: Callable[[], float],
+    url: str,
+    max_bytes: int,
+) -> None:
+    """Read a streamed ``requests`` body completely, but stop at ``deadline``.
+
+    ``requests`` applies its timeout to each wait for data, not to the whole
+    download, so a server that keeps sending a few bytes never times out.
+    After this, ``resp.text``, ``resp.content`` and ``resp.json()`` work as
+    usual. Test fakes, which hold their body already, are left alone.
+    """
+    if not isinstance(resp, requests.Response):
+        return
+    # requests keeps the body in _content, which is False until it is read.
+    # The type stubs say bytes | None, hence the ignore.
+    if resp._content is not False:  # type: ignore[comparison-overlap]
+        return
+    if 300 <= resp.status_code < 400:
+        return  # a redirect's body is never read: it could be a whole image
+    body = bytearray()
+    for chunk in resp.iter_content(chunk_size=65536):
+        body.extend(chunk)
+        if len(body) > max_bytes:
+            raise ArchiveAPIError(f"{url}: answer is longer than {max_bytes} bytes")
+        if clock() > deadline:
+            raise DownloadTooSlow(f"{url}: download not finished in time")
+    resp._content = bytes(body)
 
 
 MAX_REDIRECTS = 5
@@ -118,7 +172,16 @@ class HttpClient:
     """
 
     rate_limit_per_s: float = 1.0
+    # timeout_s bounds each wait for the server (to connect, or for the next
+    # bytes). max_download_s bounds one whole attempt, from sending the
+    # request to the last byte of the body: a server that keeps sending a
+    # trickle of bytes never trips timeout_s. Going over it counts as a
+    # timeout.
     timeout_s: float = 60.0
+    max_download_s: float = 300.0
+    # No answer may be longer than this. A whole DECam CCD image is about
+    # 5 MB; a whole DECam exposure (300 MB) is refused.
+    max_body_bytes: int = 64 * 1024 * 1024
     max_retries: int = 3
     # Sending a slow query again at once rarely helps, so a timeout is
     # retried fewer times than an error.
@@ -176,6 +239,20 @@ class HttpClient:
         Raises the same errors as :meth:`request_json`.
         """
         return self._send(method, url, params, None, dict(headers or {})).text
+
+    def request_bytes(
+        self,
+        url: str,
+        *,
+        params: dict[str, Any] | None = None,
+        headers: dict[str, str] | None = None,
+    ) -> bytes:
+        """GET a binary file, such as one FITS extension, and return its bytes.
+
+        The answer may be at most ``max_body_bytes`` long. Raises the same
+        errors as :meth:`request_json`.
+        """
+        return self._send("GET", url, params, None, dict(headers or {})).content
 
     def _send(
         self,
@@ -241,6 +318,7 @@ class HttpClient:
             self._throttle()
             self.n_requests += 1
             delay = self.backoff_s * 2**attempt
+            deadline = self.clock() + self.max_download_s
             try:
                 resp = self.transport(
                     method,
@@ -249,7 +327,13 @@ class HttpClient:
                     json=json_body,
                     headers=hdrs,
                     timeout=self.timeout_s,
+                    stream=True,
                 )
+                try:
+                    _read_body(resp, deadline, self.clock, url, self.max_body_bytes)
+                finally:
+                    # The body has been read, or is not wanted.
+                    resp.close()
             except (requests.RequestException, OSError) as exc:
                 # RequestException covers timeouts, connection errors and
                 # broken or badly encoded downloads. OSError covers the
