@@ -10,9 +10,9 @@ from archcheck import Checker, Decision, Reason
 from archcheck.adapters.base import ArchiveAPIError
 from archcheck.adapters.cadc_ssois import CadcSsoisAdapter
 from archcheck.adapters.noirlab_archive import NoirlabArchiveAdapter
-from archcheck.footprint import contains
 from archcheck.models import SkyRegion, TimeWindow
 from archcheck.timing import parse_utc
+from archcheck.verdicts import covers
 
 DIR = Path(__file__).parent / "cassettes" / "cadc_ssois"
 TSV = (DIR / "fixed_227.525_-27.026.tsv").read_text()
@@ -51,12 +51,13 @@ def test_parses_live_answer_and_applies_window():
     assert raw.extra["datalink"].startswith("https://astroarchive.noirlab.edu/")
 
 
-def test_footprint_is_the_queried_point():
+def test_coverage_is_the_queried_point():
     a, _ = ssois(FakeResponse(200, raw_text=TSV))
     e = a.find_exposures("W84", WINDOW, POINT)[0]
-    assert e.footprint.kind == "circle" and e.footprint.radius_deg == 0.0
-    assert contains(e.footprint, RA, DEC, 10 / 3600)[0]
-    assert not contains(e.footprint, RA, DEC + 20 / 3600, 10 / 3600)[0]
+    assert (e.coverage.kind, e.coverage.position) == ("point", (RA, DEC))
+    assert e.detection is None
+    assert covers(e.coverage, RA, DEC, 10 / 3600)[0]
+    assert not covers(e.coverage, RA, DEC + 20 / 3600, 10 / 3600)[0]
 
 
 def test_request_names_position_and_instrument():
@@ -187,7 +188,7 @@ def test_times_are_cut_to_whole_seconds():
     a, _ = ssois(FakeResponse(200, raw_text=TSV))
     exps = a.find_exposures("W84", WINDOW, POINT)
     assert {e.time_resolution_s for e in exps} == {1.0}
-    assert {e.coverage_level for e in exps} == {"field"}
+    assert {e.coverage.level for e in exps} == {"field"}
 
 
 def test_a_time_off_by_more_than_the_tolerance_is_not_confirmed():

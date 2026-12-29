@@ -48,8 +48,8 @@ def test_accepted_detections_are_found_by_their_ids():
     assert sorted(found) == sorted(ids)
     for r in accepted:
         e = found[str(r["obssubid"])]
-        assert not e.withdrawn
-        ra, dec = e.footprint.center
+        assert not e.detection.withdrawn
+        ra, dec = e.coverage.position
         assert angular_separation_deg(ra, dec, r["ra"], r["dec"]) * 3600 < 1.0
         # SSObservation's mid-time is corrected for the shutter's motion, so it
         # can differ from the DiaSource mid-time by up to about 0.24 s.

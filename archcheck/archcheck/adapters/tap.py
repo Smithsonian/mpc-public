@@ -13,6 +13,9 @@ status 200. This module turns the result into adapter errors:
 * a message about a database connection gives ``SourceUnavailable``;
 * any other error, or an answer that is not a VOTable, gives ``ArchiveAPIError``.
 
+MAST's TAP service reports ``OVERFLOW`` on every answer to a query without
+``TOP``, so MAST queries must send ``TOP``.
+
 It also checks that every expected column is in the answer. A missing column
 means the schema changed. An adapter can also name the unit it expects for a
 column (for example ``"d"`` for an MJD). A missing or different unit is an

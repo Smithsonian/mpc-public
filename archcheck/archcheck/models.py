@@ -3,6 +3,17 @@
 A reported time is stored once, as an MJD(UTC) float. An archive's time is
 stored as the archive wrote it, with its scale and convention. All conversion
 is in :mod:`archcheck.timing`. Nothing in this module converts time scales.
+
+archcheck asks three questions (README.md). Each archive answer is one
+``Exposure``, with one record for each kind of evidence it gives:
+
+* the ``Exposure`` itself: an exposure exists, with these times (question 1);
+* its ``Coverage``: the area it covers, or a position that the archive
+  confirmed is in the image (question 2);
+* an optional ``Detection``: a source that the archive measured there, found
+  by the ID the submitter quotes (question 3).
+
+Each adapter declares its ``Route``, which says which records it gives.
 """
 
 from __future__ import annotations
@@ -173,6 +184,68 @@ def _finite(values: tuple[float, ...]) -> bool:
     return all(math.isfinite(x) for x in values)
 
 
+# How an archive answers. Each route gives these records (``ROUTE_ANSWERS``):
+# "exposure_search": exposures found by time and sky region, each with the
+#     area it covers (NOIRLab, NSC, CFHT);
+# "position_lookup": the images that contain one position, with no area
+#     (SSOIS);
+# "detection_id": detections found by the ID the submitter quotes (Rubin PPDB).
+Route = Literal["exposure_search", "position_lookup", "detection_id"]
+# The questions that each route answers.
+ROUTE_ANSWERS: dict[str, tuple[str, ...]] = {
+    "exposure_search": ("exposure", "coverage"),
+    "position_lookup": ("exposure", "coverage"),
+    "detection_id": ("exposure", "coverage", "signal"),
+}
+
+
+class Coverage(_Frozen):
+    """What the archive says about the sky that an exposure covers (question 2).
+
+    ``kind == "area"``: ``footprint`` is the area that the exposure, or one
+    CCD, covers. It says something about every position.
+
+    ``kind == "point"``: the archive says only that ``position`` is inside the
+    image (a position lookup), or that it measured a source there (a
+    detection). It says nothing about any other position.
+
+    ``level`` is "detector" if the area is one CCD, or the archive tested the
+    position itself. It is "field" if the area is the whole field of view, so
+    a position in a gap between CCDs still counts as covered.
+    """
+
+    kind: Literal["area", "point"]
+    footprint: Footprint | None = None
+    position: tuple[float, float] | None = None
+    level: Literal["field", "detector"] = "field"
+
+    @model_validator(mode="after")
+    def _check(self) -> Self:
+        if self.kind == "area":
+            if self.footprint is None or self.position is not None:
+                raise ValueError("area coverage needs a footprint and no position")
+        else:
+            if self.position is None or self.footprint is not None:
+                raise ValueError("point coverage needs a position and no footprint")
+            if not _finite(self.position) or not -90.0 <= self.position[1] <= 90.0:
+                raise ValueError(f"point coverage has a bad position: {self.position}")
+        return self
+
+
+class Detection(_Frozen):
+    """A source that the archive measured in the exposure (question 3).
+
+    Its position is the exposure's point ``Coverage``.
+    """
+
+    source_id: str = Field(
+        description="The ID that a submitter quotes for this detection (ADES obsSubID)"
+    )
+    withdrawn: bool = Field(
+        default=False, description="The archive has withdrawn this detection"
+    )
+
+
 class Exposure(_Frozen):
     """An exposure as the archive reports it, in its own native terms."""
 
@@ -197,27 +270,14 @@ class Exposure(_Frozen):
             " is then up to this much later than time_native"
         ),
     )
-    footprint: Footprint
-    coverage_level: Literal["field", "detector"] = Field(
-        default="field",
-        description=(
-            "'detector' if the footprint is one CCD, or the archive confirms the"
-            " position itself. 'field' if it is the whole field of view, so a"
-            " position in a gap between CCDs still counts as covered"
-        ),
-    )
-    source_id: str | None = Field(
-        default=None,
-        description=(
-            "Detection sources only: the ID a submitter quotes for this detection"
-            " (ADES obsSubID). Then the footprint is the detection's position."
-        ),
-    )
-    withdrawn: bool = Field(
-        default=False,
-        description="The archive has withdrawn this exposure or detection",
-    )
+    coverage: Coverage
+    detection: Detection | None = None
     extra: dict[str, Any] = Field(default_factory=dict)
+
+    @property
+    def source_id(self) -> str | None:
+        """The detection's ID, or None if this is not a detection."""
+        return self.detection.source_id if self.detection else None
 
 
 # --------------------------------------------------------------------------
@@ -245,7 +305,32 @@ class ExposureMatch(_Frozen):
     start_utc: str
     time_match: TimeMatch
     offset_from_mid_s: float
-    edge_distance_deg: float = Field(description="Positive inside the footprint")
+    edge_distance_deg: float = Field(
+        description="Positive inside the area covered. For point coverage, minus the distance"
+    )
+
+
+class Answers(_Frozen):
+    """How the deciding source answered each question, for one observation.
+
+    Each answer is for its own question alone. A PASS needs one exposure
+    that answers yes to every question its route answers. None means that
+    the route does not answer the question.
+
+    ``exposure``: an exposure (or the quoted detection) has a UTC mid-time
+    that matches the reported time, wherever it points.
+    ``coverage``: an exposure in the query window covers the reported
+    position, whatever its time. For a detection: the quoted detection lies
+    within the detection tolerance of the reported position.
+    ``signal``: the archive measured a source with the quoted ID within the
+    detection tolerance of the reported position.
+    """
+
+    source: str
+    route: Route
+    exposure: bool
+    coverage: bool
+    signal: bool | None = None
 
 
 class ObservationResult(_Frozen):
@@ -279,6 +364,10 @@ class ObservationResult(_Frozen):
             "How exactly the coverage of ``match`` was tested: the whole field,"
             " or one detector. None if ``match`` is None"
         ),
+    )
+    answers: Answers | None = Field(
+        default=None,
+        description="The deciding source's answer to each question. None if no source decided",
     )
     attempts: tuple[SourceAttempt, ...] = ()
     hint: str = ""

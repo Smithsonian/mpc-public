@@ -48,7 +48,8 @@ def test_parses_live_answer():
         "START",
     )
     assert e.exptime_s == pytest.approx(120.115)
-    assert e.footprint.kind == "polygon" and len(e.footprint.vertices) == 4
+    fp = e.coverage.footprint
+    assert fp.kind == "polygon" and len(fp.vertices) == 4
     assert e.extra == {
         "observation_id": "1605920",
         "data_release": "2014-08-31T00:00:00.000",

@@ -83,5 +83,8 @@ class TODOArchiveAdapter(ArchiveAdapter):
             exposure_id=row["TODO"],
             time_native=row["TODO"],
             exptime_s=float(row["TODO"]),
-            footprint=corners_to_footprint([row["TODO"]]),
+            # Use self.area(...) for an exposure search (set level="detector"
+            # if the footprint is one CCD), or self.point(...) for a position
+            # lookup. See models.Route.
+            coverage=self.area(corners_to_footprint([row["TODO"]])),
         )

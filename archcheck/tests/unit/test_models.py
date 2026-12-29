@@ -2,7 +2,7 @@ import pytest
 from pydantic import ValidationError
 
 from archcheck import make_tracklet
-from archcheck.models import Exposure, Footprint, Observation, Tracklet
+from archcheck.models import Coverage, Exposure, Footprint, Observation, Tracklet
 
 GOOD = {
     "obs_id": "o",
@@ -80,6 +80,9 @@ def test_unusable_footprints_are_refused(fields):
         Footprint(**fields)
 
 
+FP_OK = Footprint(kind="circle", center=(10.0, 10.0), radius_deg=1.0)
+
+
 @pytest.mark.parametrize("exptime", [NAN, float("inf"), -1.0])
 def test_unusable_exposure_times_are_refused(exptime):
     fp = Footprint(kind="circle", center=(10.0, 10.0), radius_deg=1.0)
@@ -91,7 +94,7 @@ def test_unusable_exposure_times_are_refused(exptime):
             time_scale="UTC",
             time_convention="MID",
             exptime_s=exptime,
-            footprint=fp,
+            coverage=Coverage(kind="area", footprint=fp),
         )
 
 
@@ -110,3 +113,27 @@ def test_tolerances_come_from_the_station_table_or_the_defaults():
     )
     assert own.time_tolerance_for("W84") == 2.0
     assert own.time_tolerance_for("X05") == s.time_tolerance_s  # the table was replaced
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"kind": "area"},
+        {"kind": "area", "footprint": FP_OK, "position": (10.0, 10.0)},
+        {"kind": "point"},
+        {"kind": "point", "position": (10.0, 10.0), "footprint": FP_OK},
+        {"kind": "point", "position": (10.0, 95.0)},
+        {"kind": "point", "position": (NAN, 10.0)},
+    ],
+    ids=[
+        "area without a footprint",
+        "area with a position",
+        "point without a position",
+        "point with a footprint",
+        "point with Dec above 90",
+        "point not a number",
+    ],
+)
+def test_unusable_coverage_is_refused(fields):
+    with pytest.raises(ValidationError):
+        Coverage(**fields)

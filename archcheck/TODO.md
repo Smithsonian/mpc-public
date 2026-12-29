@@ -41,26 +41,12 @@ the next changes to `main`.
       whether that error should count as SourceUnavailable.
 - [ ] Add the live tests (`-m integration`) to a scheduled CI job, without
       secrets. The `credentialed` tests need an MPC token first.
-- [ ] Likely in #119: separate records for each kind of archive answer
-      (review D11, decided 2026-12-12). The goal is three questions. Does
-      an exposure exist at the reported time? Does it cover the reported
-      position? Is there signal at that position? Any route that an
-      archive supports is acceptable:
-      1. an exposure search with a footprint (NOIRLab);
-      2. a position lookup with no footprint (SSOIS);
-      3. a detection catalogue, asked by the ID the submitter quotes
-         (Rubin PPDB);
-      4. a detection catalogue, asked by position and time (none yet);
-      5. a cutout of the image, then a measured peak (none yet).
-      Today every answer is written as an `Exposure`. Route 2 writes a
-      circle of zero radius at the queried position. Route 3 adds
-      `source_id` and `withdrawn` to `Exposure`, and branches on
-      `lookup = "id"`. Add one record and one decision rule for each
-      route in use, leave room for routes 4 and 5, then remove these
-      work-arounds. Each result must record the outcome of each question
-      and the route used. Each source must declare which questions it can
-      answer. Until then, the executor keeps each answer with the
-      observations it was asked for (review N1).
+- [ ] Records for routes 4 and 5 (a detection catalogue asked by position
+      and time, and a measured peak in a cutout) when the first adapter for
+      each is built. Routes 1 to 3 have their records (`Coverage`,
+      `Detection`, `models.Route`) since 2026-12-13. The executor still
+      keeps a position lookup's answer with the observations it was asked
+      for (review N1).
 - [ ] Signal check (review D14, decided 2026-12-12): data that are too
       faint are rejected. If a signal route finds no source, by its
       criterion, the result is REJECT. Each criterion must be written and
@@ -184,6 +170,29 @@ Development credentials:
 - [ ] Replace the personal Rubin token used in development with an MPC
       service token before it expires (in March 2027).
 
+Hubble (250), `mast_hst` (2026-12-22):
+
+- [ ] Compare `t_min` and `t_exptime` with `EXPSTART`, `EXPEND` and
+      `EXPTIME` on a sample of exposures across years and both instruments
+      (ACS/WFC and WFC3/UVIS), including CR-split and interrupted exposures,
+      where `EXPEND - EXPSTART` can differ from `EXPTIME` by more than 1 s.
+      So far only 2 exposures from one visit have been checked.
+- [ ] Before 250 may reject: count HST `calib_level = 2` rows in
+      `ivoa.obscore` with NULL `s_ra` or `s_dec` (ACS/WFC, WFC3/UVIS),
+      because the query would miss them without any error.
+- [ ] Before 250 may reject: for some ACS/WFC exposures, `s_ra` and `s_dec`
+      are not the centre of the field. In `jfcpaoatq` (2025-06-22, IC 1613,
+      a parallel exposure) they are 16.0854, 2.0579, about 0.17 degrees from
+      its CCDs. The search box on `s_ra` and `s_dec` (`FIELD_REACH_DEG`) then
+      does not return the exposure, with no error. Find out how common this
+      is, and how to select on the footprint instead.
+- [ ] Before 250 may reject: MAST gives only one polygon for each WFC3/UVIS
+      exposure, even for a full frame with two CCDs (seen in every one of 858
+      exposures sampled, 2016 to 2023; in `idj554c5q` it is the CCD with
+      `CCDCHIP = 2`). A position on the other CCD is then not covered, and
+      would get NO_EXPOSURE. Find out from MAST whether this is intended, or
+      add the second CCD from another source.
+
 ## 3. Questions for outside groups
 
 Rubin (draft reply to Mario Jurić, kept outside the repository; not yet sent):
@@ -272,6 +281,10 @@ NOIRLab Astro Data Archive and Data Lab:
       its own data before the archive has them gets REJECT / NO_EXPOSURE. One
       option: for recent observations, treat NO_EXPOSURE as "check again
       later". archcheck keeps no cache, so a later check asks again.
+- [ ] Decide which mid-time Hubble (250) submitters should report:
+      EXPSTART + EXPTIME/2 (what archcheck computes from ObsCore) or
+      (EXPSTART + EXPEND)/2 (about 0.5 s later). The margin inside the 1 s
+      default tolerance is only about 0.47 s.
 - [ ] Return the X05 time tolerance to 0.1 s (`README.md` rule 16) once MPC
       processing handles Rubin's own submissions separately.
 - [ ] Decide whether exposures still in their proprietary period count as
@@ -331,6 +344,10 @@ NOIRLab Astro Data Archive and Data Lab:
       - Agree request rates with each archive before heavy use.
 
 ## 6. Later work
+
+- [ ] Cover the other Hubble imagers that historical 250 reports use: WFPC2
+      (1993-2009), WFC3/IR and ACS/HRC. Only when every imager is covered can
+      covers_all_telescopes become true, and 250 reject.
 
 - [ ] A local copy of CADC's CFHT index, so that checks seldom need CADC's
       database. CADC is CFHT's only public archive and has no mirror; its
@@ -455,6 +472,15 @@ NOIRLab Astro Data Archive and Data Lab:
   which source decided and which exposure matched. The invented NOIRLab
   cassette was replaced by real answers. A source is skipped for the rest
   of a batch after a credential error or its second failure (#117).
+- 2026-12-13: separate records for each kind of archive answer (review
+  D11). An `Exposure` now carries a `Coverage` (an area, or a point that
+  the archive confirmed) and, for a detection source, a `Detection`. Each
+  adapter declares its `route`, and the base class checks the records
+  against it. Each result records `answers`: the deciding source, its
+  route, and its answer to each question. SSOIS no longer uses a circle of
+  zero radius, and `Exposure` no longer has `source_id`, `withdrawn` or
+  `coverage_level` fields. No decision changed: a comparison of 1,011
+  checks on recorded answers, before and after, found no difference.
 - 2026-12-13: reviews of #117 and #122. Rows for one exposure that
   disagree are an API error. A failed fallback query loses only its own
   positions. At most 200 fallback queries per batch. A fallback whose times

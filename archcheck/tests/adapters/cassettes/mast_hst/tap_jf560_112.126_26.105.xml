@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Produced with MAST VOTable encoder version 1.0 -->
+<VOTABLE version="1.4" xmlns="http://www.ivoa.net/xml/VOTable/v1.3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.ivoa.net/xml/VOTable/v1.3 http://www.ivoa.net/xml/VOTable/v1.3">
+<RESOURCE type="results">
+<INFO name="QUERY_STATUS" value="OK"/>
+<INFO name="QUERY" value="SELECT DISTINCT TOP 1000 obs_id, instrument_name, t_min, t_max, t_exptime, s_region, target_name FROM ivoa.obscore WHERE obs_collection = 'HST' AND dataproduct_type = 'image' AND calib_level = 2 AND instrument_name IN ('ACS/WFC', 'WFC3/UVIS') AND obs_id NOT LIKE 'hst%' AND t_min BETWEEN 60567.21181284722 AND 60567.27181284722 AND s_dec BETWEEN 26.004515196 AND 26.204515196000003 AND s_ra BETWEEN 112.01441211856213 AND 112.23732199943787"/>
+<TABLE>
+<FIELD name="obs_id" datatype="char" arraysize="*" unit="n.n" ucd="meta.id">
+<DESCRIPTION>internal dataset identifier</DESCRIPTION></FIELD>
+<FIELD name="instrument_name" datatype="char" arraysize="*" unit="n.n" ucd="meta.id;instr">
+<DESCRIPTION>instrument name</DESCRIPTION></FIELD>
+<FIELD name="t_min" datatype="double" unit="d" ucd="time.start;obs.exposure">
+<DESCRIPTION>observation start mjd</DESCRIPTION></FIELD>
+<FIELD name="t_max" datatype="double" unit="d" ucd="time.end;obs.exposure">
+<DESCRIPTION>observation end mjd</DESCRIPTION></FIELD>
+<FIELD name="t_exptime" datatype="double" unit="s" ucd="time.duration;obs.exposure">
+<DESCRIPTION>total exposure time</DESCRIPTION></FIELD>
+<FIELD name="s_region" datatype="char" arraysize="*" unit="n.n" ucd="pos.outline;obs.field">
+<DESCRIPTION>region bounded by observation</DESCRIPTION></FIELD>
+<FIELD name="target_name" datatype="char" arraysize="*" unit="n.n" ucd="meta.id;src">
+<DESCRIPTION>name of target</DESCRIPTION></FIELD>
+<DATA>
+<TABLEDATA>
+<TR><TD>jf560redq</TD><TD>ACS/WFC</TD><TD>60567.24181284722</TD><TD>60567.245713310185</TD><TD>337.0</TD><TD>POLYGON 112.13865232152627 26.143280410896647 112.12418805576719 26.088711166154607 112.09370615179446 26.092690647810386 112.10815667320267 26.14726293342246 112.13865232152627 26.143280410896647 POLYGON 112.17065280928111 26.139200244259445 112.15681832575666 26.083820989181845 112.12532341013251 26.088156318274383 112.13914348115925 26.143538577989624 112.17065280928111 26.139200244259445</TD><TD>J0728+2607</TD></TR>
+<TR><TD>jf560reeq</TD><TD>ACS/WFC</TD><TD>60567.24754212963</TD><TD>60567.25144259259</TD><TD>337.0</TD><TD>POLYGON 112.13874511669107 26.14333761425489 112.1242807526213 26.088768369526534 112.09379883373592 26.09274789210923 112.10824945342151 26.147320177734475 112.13874511669107 26.14333761425489 POLYGON 112.17074561182257 26.139257398277547 112.15691103030551 26.083878143213884 112.12541609928965 26.08821351323305 112.13923626827382 26.143595772961767 112.17074561182257 26.139257398277547</TD><TD>J0728+2607</TD></TR>
+</TABLEDATA>
+</DATA>
+</TABLE>
+</RESOURCE>
+</VOTABLE>

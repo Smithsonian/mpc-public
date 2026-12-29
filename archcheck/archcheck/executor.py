@@ -33,7 +33,7 @@ The rules for what the answers mean are in :mod:`archcheck.verdicts`. Here:
   of the rows.
 * An authoritative source must give exact times (``time_resolution_s`` of
   0). A time cut to whole seconds can only be used to confirm.
-* A detection source (``lookup = "id"``) is asked once per group, with the
+* A detection source (``route = "detection_id"``) is asked once per group, with the
   ``obsSubID`` of every observation in the group. Such a query is bounded by
   its IDs, so it is never split.
 * No answer is cached. An archive can add an exposure to a past window later,
@@ -56,7 +56,7 @@ from archcheck.adapters.base import (
     unique_exposures,
 )
 from archcheck.config import Settings
-from archcheck.models import Exposure, SourceAttempt, TimeWindow
+from archcheck.models import Exposure, Route, SourceAttempt, TimeWindow
 from archcheck.planner import (
     QueryGroup,
     QueryPlan,
@@ -139,7 +139,7 @@ class SourceAnswer:
     times: list[ExposureTimes] = field(default_factory=list)
     evidence: dict[str, list[int]] | None = None
     trip: SourceAttempt | None = None
-    detections: bool = False  # True if the source looks up detections by ID
+    route: Route = "exposure_search"  # how the source answers (models.Route)
 
 
 @dataclass
@@ -221,7 +221,7 @@ def _ask(
         adapter, settings, budget if fallback else None, health, exact=not fallback
     )
     try:
-        if adapter.lookup == "id":
+        if adapter.route == "detection_id":
             exposures, times, evidence, partial = _find_ids(q, group)
         else:
             exposures, times, evidence, partial = _find_regions(q, group, fallback)
@@ -250,7 +250,7 @@ def _ask(
         times=times,
         evidence=evidence,
         trip=trip,
-        detections=adapter.lookup == "id",
+        route=adapter.route,
     )
 
 
