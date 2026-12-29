@@ -97,3 +97,70 @@ print(state.residual_km * 1000)  # about 1.34 metres with a numeric JD
 The [study](tess-research.md) used a calendar timestamp for the same
 query. Rounding in the numeric Julian date changes the last centimetres.
 The [validation plan](tess-plan.md) lists what remains before deployment.
+
+## Measure a single point source
+
+The optional `archcheck.imaging` module takes a calibrated basename or
+an Exposure returned by Part A. It never changes a Checker result.
+The direct file operation uses the position locally. One example is
+the noon image of Metis in the research note.
+
+```python
+from archcheck.imaging import measure_ffi
+
+measurement = measure_ffi(
+    "tess2023297115829-s0071-3-4-0266-s_ffic.fits",
+    96.225615610,
+    23.528260973,
+)
+print(measurement.model_dump_json(indent=2))
+```
+
+To follow a Part A search using the same release, pass the matched
+Exposure. The code reads the header again to check the path, release,
+pipeline version and science checksum. It cannot verify a whole-file
+checksum using just a small cutout.
+
+```python
+from archcheck import Decision
+from archcheck.imaging import measure_ffi
+
+if result.decision == Decision.PASS and result.match:
+    m = measure_ffi(result.match.exposure, result.ra_deg, result.dec_deg)
+    print(m.offset_arcsec, m.fit.forced_flux, m.fit.reduced_chi2, m.dquality)
+```
+
+The code reads seven rows from the science image and the corresponding
+uncertainties, then keeps a 7 × 7 stamp. It interpolates up to four
+MAST pixel response functions (PRFs) at this detector location. The
+initial research experiment used unweighted fits. This implementation
+weights the fit by the inverse variance of each pixel and includes a
+sloping background. photutils interpolates the PRF between its
+1/9-pixel samples. The forced flux is fitted exactly at the reported
+position. The free fit tries positions up to one pixel either side along
+each axis, on a grid of 1/4 pixel, then astropy fits the position
+continuously from the best of them. The flux and its error are the exact
+weighted least-squares values at the fitted position.
+
+| Target | Release | Fitted offset | Fitted flux (electrons/s) | Reduced chi-square |
+| --- | ---: | ---: | ---: | ---: |
+| Metis, predicted | 100 | 1.15″ | 25,568 | 1,017 |
+| Juno, predicted | 102 | 0.13″ | 28,551 | 269 |
+| Paolicchi, reported position on a reprocessed image | 42 | 1.62″ | 131 | 289 |
+
+The Metis row was measured with the current fit. The Juno and Paolicchi
+rows were measured with the earlier fit on the 1/9-pixel grid.
+
+**Inspect residuals, DQUALITY and fit flags before using a measurement.**
+The table shows why a close fit alone is insufficient. The formal errors
+assume an exact PRF and independent pixel errors. The reduced chi-square
+values are much larger than one. Blending, background structure and
+errors in the source model can dominate. The fitted signal-to-noise
+ratio cannot be used as a detection probability. An empty flags list
+only means the fit was positive and away from the grid boundary.
+A stationary star can explain a peak at a predicted asteroid position.
+
+An unusable pixel, invalid uncertainty, incomplete stamp or failed
+archive request raises an exception. Leave the signal unresolved.
+Do not convert a failure into a non-detection. No stacking, trail fit,
+stationary-source subtraction or automatic source decision is included.
