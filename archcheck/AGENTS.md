@@ -66,6 +66,25 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy archcheck
     data), or when a test needs an answer that a live archive cannot give (for example a changed
     schema). The cassette README must say which parts are invented and why.
 
+## Lessons from the archives (read before you add or change an adapter)
+
+Each of these would have rejected real data. The first five were found only by
+running published observations through the adapter. Offline tests did not show
+them.
+
+- An official archive's start time can be wrong. Compare it with the raw header,
+  for several years.
+- An archive may not show every exposure. "Not listed" is then not the same as
+  "does not exist". Look for a second list, for example from the observatory.
+- An outline can be missing or much too small. A search by position does not
+  find these rows, and gives no error. Ask for them in the query.
+- An archive's metadata can lack a camera, or give one row for several exposures.
+- Test with published observations from every camera and every period, and explain
+  every one that does not pass.
+- Write down what you searched and what you did not find, with the date. For
+  CFHT, this is in [docs/cfht/README.md](docs/cfht/README.md). Read it before you
+  search again.
+
 ## Rules for the core
 
 - Changes to `verdicts.py`, `executor.py`, `timing.py`, `planner.py`, `footprint.py`, `config.py` or the

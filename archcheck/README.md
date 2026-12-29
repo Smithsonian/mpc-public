@@ -242,7 +242,7 @@ and its cassette README say how the service behaves):
 | W84 (DECam) | NOIRLab Astro Data Archive (`noirlab_archive`) | authoritative | exposure (field circle) | testing |
 | W84 (DECam) | Data Lab NSC DR2 image table (not its detection catalogue), through TAP (`datalab_nsc`) | fallback 1 | each CCD's four corners | testing |
 | W84 (DECam) | CADC SSOIS (`cadc_ssois`) | fallback 2 | none: SSOIS tests containment itself | testing |
-| T14 (CFHT MegaCam) | CADC TAP, CAOM tables (`cadc_cfht`) | authoritative | mosaic outline polygon | testing |
+| T14 (CFHT) | CADC TAP, CAOM tables, and CFHT's nightly list (`cadc_cfht`) | authoritative | mosaic outline polygon | testing |
 | X05 (Rubin LSSTCam) | Rubin PPDB, `ppdb.DiaSource` by `obsSubID` (`rubin_ppdb`; needs a Rubin token) | authoritative detection source | the detection's own position | testing |
 | 250 (Hubble Space Telescope) | MAST ObsCore, through TAP (`mast_hst`) | authoritative | each CCD's polygon | testing |
 
@@ -263,12 +263,15 @@ times to use. An observation is UNVERIFIED if it is close in time to an exposure
 that has no shutter times (before about June 2017), or whose raw file is not
 public yet.
 
-Known limit: `cadc_cfht` asks CADC only for MegaCam (CADC's instrument name
-`MegaPrime`). A real T14 observation from another CFHT camera, such as WIRCam
-or SITELLE, gets REJECT / NO_EXPOSURE. WIRCam cannot simply be added: a raw
-WIRCam file holds several separate exposures (for example five of 5 s over
-55 s), and CADC's one row for it gives neither their times nor the span.
-See `TODO.md`, section 2.
+CFHT cameras: `cadc_cfht` asks CADC for every CFHT camera. It checks MegaCam,
+SITELLE and CFH12K fully. An observation that matches an exposure from any other
+camera, such as WIRCam, is UNVERIFIED. So is one that matches an exposure
+without a usable outline at CADC. Before 2003-02-01 (CFH12K) T14 can only be
+confirmed, not rejected. CADC also hides some recent exposures from the public.
+So, for dates from 2024-08-01, the adapter reads CFHT's own nightly list too, and
+an observation at the time of a hidden exposure is UNVERIFIED. The evidence, and
+every other archive that was tried, are in
+[docs/cfht/README.md](docs/cfht/README.md).
 
 250 is Hubble alone. `mast_hst` asks MAST for single calibrated exposures
 (calibration level 2) from ACS/WFC and WFC3/UVIS, the two Hubble cameras

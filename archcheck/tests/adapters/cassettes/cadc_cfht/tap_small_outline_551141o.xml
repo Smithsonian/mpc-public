@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VOTABLE xmlns="http://www.ivoa.net/xml/VOTable/v1.3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.4">
+  <RESOURCE type="results">
+    <INFO name="QUERY_STATUS" value="OK" />
+    <INFO name="QUERY_TIMESTAMP" value="2026-12-29T15:39:21.936" />
+    <INFO name="QUERY" value="SELECT o.observationID, p.productID, o.instrument_name, p.time_bounds_lower, p.time_bounds_upper, p.time_exposure, p.position_bounds, p.position_bounds_size, p.dataRelease, o.proposal_id FROM caom2.Observation o JOIN caom2.Plane p ON p.obsID = o.obsID WHERE o.collection = 'CFHT' AND o.type IN ('OBJECT', 'STARING OBJECT', 'SCIENCE') AND p.calibrationLevel = 1 AND p.time_bounds_lower BETWEEN 51817.547055999996 AND 51817.547076 AND (p.position_bounds IS NULL OR (o.instrument_name = 'CFH12K MOSAIC' AND p.position_bounds_size &lt; 0.75 AND INTERSECTS(CIRCLE('ICRS', 119.51358, 19.41494, 0.5002777777777778), p.position_bounds) = 1) OR (o.instrument_name = 'MegaPrime' AND p.position_bounds_size &lt; 1.2 AND INTERSECTS(CIRCLE('ICRS', 119.51358, 19.41494, 0.8002777777777779), p.position_bounds) = 1) OR INTERSECTS(CIRCLE('ICRS', 119.51358, 19.41494, 0.0002777777777777778), p.position_bounds) = 1)" />
+    <TABLE>
+      <FIELD name="observationID" datatype="char" arraysize="128*" utype="caom2:Observation.observationID">
+        <DESCRIPTION>collection-specific unique observation identifier</DESCRIPTION>
+      </FIELD>
+      <FIELD name="productID" datatype="char" arraysize="64*" utype="caom2:Plane.productID">
+        <DESCRIPTION>name of this product</DESCRIPTION>
+      </FIELD>
+      <FIELD name="instrument_name" datatype="char" arraysize="32*" utype="caom2:Observation.instrument.name">
+        <DESCRIPTION>name of instrument used to acquire observation</DESCRIPTION>
+      </FIELD>
+      <FIELD name="time_bounds_lower" datatype="double" unit="d" utype="caom2:Plane.time.bounds.lower">
+        <DESCRIPTION>lower bound on time axis (Modified Julian Day)</DESCRIPTION>
+      </FIELD>
+      <FIELD name="time_bounds_upper" datatype="double" unit="d" utype="caom2:Plane.time.bounds.upper">
+        <DESCRIPTION>upper bound on time axis (Modified Julian Day)</DESCRIPTION>
+      </FIELD>
+      <FIELD name="time_exposure" datatype="double" unit="s" utype="caom2:Plane.time.exposure">
+        <DESCRIPTION>median exposure time per pixel</DESCRIPTION>
+      </FIELD>
+      <FIELD name="position_bounds" datatype="char" arraysize="*" unit="deg" utype="caom2:Plane.position.bounds" xtype="shape">
+        <DESCRIPTION>positional coverage of the data</DESCRIPTION>
+      </FIELD>
+      <FIELD name="position_bounds_size" datatype="double" unit="deg" utype="caom2:Plane.position.bounds.size">
+        <DESCRIPTION>size of the polygon bounds (diameter of minimum spanning circle)</DESCRIPTION>
+      </FIELD>
+      <FIELD name="dataRelease" datatype="char" arraysize="23*" utype="caom2:Plane.dataRelease" xtype="timestamp">
+        <DESCRIPTION>date the data for a plane is public (UTC)</DESCRIPTION>
+      </FIELD>
+      <FIELD name="proposal_id" datatype="char" arraysize="128*" utype="caom2:Observation.proposal.id">
+        <DESCRIPTION>collection-specific unique proposal identifier</DESCRIPTION>
+      </FIELD>
+      <DATA>
+        <TABLEDATA>
+<TR><TD>551141</TD><TD>551141o</TD><TD>CFH12K MOSAIC</TD><TD>51817.547066</TD><TD>51817.5482234</TD><TD>100.0</TD><TD>polygon 119.55134238470123 19.271303033181397 119.5513209148996 19.385969645238546 119.61257131370343 19.385969635381883 119.61254980257398 19.27130302338766</TD><TD>0.12840055953846263</TD><TD>2001-10-01T13:09:27.000</TD><TD>00BH36</TD></TR></TABLEDATA>
+      </DATA>
+    </TABLE>
+    <INFO name="placeholder" value="ignore" />
+  </RESOURCE>
+</VOTABLE>
