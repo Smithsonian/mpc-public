@@ -35,10 +35,6 @@ the next changes to `main`.
 
 - [ ] Review and merge the pull requests in that order. Hold #123 (see
       above).
-- [ ] The live NSC test failed now and then (2026-12-10 and 2026-12-11), and
-      passed when run again. It already skips when Data Lab is unavailable, so
-      it was another error. Record the message the next time, and decide
-      whether that error should count as SourceUnavailable.
 - [ ] Add the live tests (`-m integration`) to a scheduled CI job, without
       secrets. The `credentialed` tests need an MPC token first.
 - [ ] Records for routes 4 and 5 (a detection catalogue asked by position
@@ -125,6 +121,33 @@ DECam (W84), added by #122 (review, 2026-12-13):
       (review of #118, 2026-12-14). The comparison above can do this.
 - [ ] Decide the two section 5 items that change how often W84 rejects:
       recent data (ingest lag), and exposures in their proprietary period.
+
+TESS (C57):
+
+- [ ] C57 (2026-12-12). Follow the [TESS validation plan](docs/tess-plan.md),
+      updated after the [review](docs/tess-review.md). Sectors 1-19: reports
+      that match only the first release (times about 2 s late, corrected by
+      NASA) give REJECT / SUPERSEDED_TIME, with the corrected time in the
+      hint (README rule 17).
+      The investigation of the existing C57 data in the MPC is MPC Jira
+      MPC-3915 (part of the MPC residual and debiasing study). Do not run
+      archcheck over C57 data in bulk, or correct any time, until that
+      ticket says so. Note from it: the error is expected to depend on the
+      camera (about 0.5-2 s), so some late reports may still PASS within
+      the 1 s tolerance; how to treat them is a policy question there.
+      Validation A1 (docs/tess-validation.md) found, from Sector 20 on:
+      every sampled Sector 71-73 report is the image start (100 s early),
+      and the 10 sampled reports on Sector 45 CCD 4-3 and Sector 50 CCD
+      1-4 are 69.18 s late (TT as UTC); how far that extends is not known. Added to MPC-3915. Decided 2026-12-13: such wrong times are
+      rejected, with the correct time in the hint, even by TESScut.
+      Identify the submitted product.
+      Validation A2 (search completeness) is done. TESScut is now asked
+      with 0.1 degree more radius (row 1 was missed up to 8 px inside).
+      An image without a sky WCS no longer stops the search (README rule
+      18). How many such images exist was not measured.
+      Review the disclosure of search coordinates to TESScut and the cost
+      of repeated header reads. Keep the trial confirmation-only. Validate
+      the optional observer comparison independently of the image match.
 
 CFHT (T14), `cadc_cfht` (no fallback):
 

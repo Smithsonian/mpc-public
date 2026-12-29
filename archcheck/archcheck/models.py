@@ -20,11 +20,13 @@ from __future__ import annotations
 
 import math
 from enum import StrEnum
+from functools import cached_property
 from typing import Any, Literal, Self
 
+from astropy.wcs import WCS
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from archcheck.footprint import polygon_problem
+from archcheck.footprint import image_wcs, polygon_problem
 
 
 class Decision(StrEnum):
@@ -40,6 +42,7 @@ class Reason(StrEnum):
     """The reason code that explains a decision."""
 
     MID_MATCH = "MID_MATCH"
+    SUPERSEDED_TIME = "SUPERSEDED_TIME"
     NO_EXPOSURE = "NO_EXPOSURE"
     NO_DETECTION = "NO_DETECTION"
     START_TIME = "START_TIME"
@@ -48,7 +51,8 @@ class Reason(StrEnum):
     SOURCE_DOWN = "SOURCE_DOWN"
     API_ERROR = "API_ERROR"
     CREDENTIAL_FAILED = "CREDENTIAL_FAILED"
-    # UNVERIFIED: the source can only confirm, and did not.
+    # UNVERIFIED: the source can only confirm, and did not, or the reported
+    # time falls in an image whose coverage is unknown (README rule 18).
     INCONCLUSIVE = "INCONCLUSIVE"
     # NOT_CHECKABLE: no adapter for the obscode; the date is outside the
     # archive's coverage; the adapter is not yet validated (status "testing").
@@ -145,12 +149,24 @@ class Footprint(_Frozen):
 
     ``kind == "polygon"``: ``vertices`` are (ra, dec) in degrees, in order.
     ``kind == "circle"``: ``center`` and ``radius_deg`` describe the field.
+    ``kind == "image"``: ``wcs_header`` maps the image to the sky. The edges of
+    the science pixels are ``pixel_bounds`` (xmin, xmax, ymin, ymax). The
+    centre of the first pixel in the file is (0, 0).
     """
 
-    kind: Literal["polygon", "circle"]
+    kind: Literal["polygon", "circle", "image"]
     vertices: tuple[tuple[float, float], ...] = ()
     center: tuple[float, float] | None = None
     radius_deg: float | None = None
+    wcs_header: str | None = None
+    pixel_bounds: tuple[float, float, float, float] | None = None
+
+    @cached_property
+    def _wcs(self) -> WCS:
+        """Build the transform once per image. Only the FITS cards are stored."""
+        if self.kind != "image" or not self.wcs_header or self.pixel_bounds is None:
+            raise ValueError("an image footprint needs a WCS and pixel bounds")
+        return image_wcs(self.wcs_header, self.pixel_bounds)
 
     @model_validator(mode="after")
     def _check(self) -> Self:
@@ -158,7 +174,11 @@ class Footprint(_Frozen):
         # exposure with a bad WCS. Such a footprint must fail here. If it
         # did not, the containment test would say "not covered", and the
         # observation would be wrongly rejected.
-        if self.kind == "polygon":
+        if self.kind == "image":
+            # Validate the mapping here, while the caller can still report
+            # the archive failure. Do this for stored results too.
+            _ = self._wcs
+        elif self.kind == "polygon":
             if len(self.vertices) < 3:
                 raise ValueError("a polygon footprint needs 3 or more vertices")
             if not all(_finite(v) for v in self.vertices):
@@ -209,12 +229,16 @@ class Coverage(_Frozen):
     image (a position lookup), or that it measured a source there (a
     detection). It says nothing about any other position.
 
+    ``kind == "unknown"``: the archive holds the exposure, but where it points
+    cannot be known (for example a TESS image whose header has no sky WCS).
+    Such an exposure never confirms or excludes a position. README rule 18.
+
     ``level`` is "detector" if the area is one CCD, or the archive tested the
     position itself. It is "field" if the area is the whole field of view, so
     a position in a gap between CCDs still counts as covered.
     """
 
-    kind: Literal["area", "point"]
+    kind: Literal["area", "point", "unknown"]
     footprint: Footprint | None = None
     position: tuple[float, float] | None = None
     level: Literal["field", "detector"] = "field"
@@ -224,6 +248,9 @@ class Coverage(_Frozen):
         if self.kind == "area":
             if self.footprint is None or self.position is not None:
                 raise ValueError("area coverage needs a footprint and no position")
+        elif self.kind == "unknown":
+            if self.footprint is not None or self.position is not None:
+                raise ValueError("unknown coverage has no footprint and no position")
         else:
             if self.position is None or self.footprint is not None:
                 raise ValueError("point coverage needs a position and no footprint")
@@ -253,11 +280,32 @@ class Exposure(_Frozen):
     exposure_id: str
     ccd: str | None = None
     time_native: str = Field(description="Archive's time string, unconverted")
-    time_format: Literal["isot", "mjd"] = Field(
+    time_format: Literal["isot", "mjd", "jd"] = Field(
         default="isot",
-        description="How time_native is written: ISO 8601 or an MJD number",
+        description=(
+            "How time_native is written: ISO 8601, MJD, or days counted from"
+            " the Julian date time_zero_jd"
+        ),
     )
-    time_scale: Literal["UTC", "TAI", "TT"]
+    time_zero_jd: float = Field(
+        default=0.0,
+        allow_inf_nan=False,
+        description=(
+            "For time_format 'jd' only: the Julian date at which time_native"
+            " is zero (the FITS JDREF). For TESS, BJDREFI + BJDREFF = 2457000."
+        ),
+    )
+    light_time_s: float = Field(
+        default=0.0,
+        allow_inf_nan=False,
+        description=(
+            "A light-travel-time correction, in seconds, that the archive ADDED"
+            " to its times, for example a barycentric correction. archcheck"
+            " subtracts it to get the time at the observer. Zero when the"
+            " archive gives the observer's own time."
+        ),
+    )
+    time_scale: Literal["UTC", "TAI", "TT", "TDB"]
     time_convention: Literal["START", "MID"]
     exptime_s: float = Field(ge=0.0, allow_inf_nan=False)
     time_resolution_s: float = Field(
@@ -272,12 +320,36 @@ class Exposure(_Frozen):
     )
     coverage: Coverage
     detection: Detection | None = None
+    superseded: bool = Field(
+        default=False,
+        description=(
+            "From an earlier data release that the archive has since replaced,"
+            " for example because its times were corrected. It never gives"
+            " PASS or REJECT. See README.md rule 17."
+        ),
+    )
+    superseded_by: str | None = Field(
+        default=None,
+        description=(
+            "For a superseded exposure: the exposure_id of the same image in"
+            " the current release, if the adapter found it."
+        ),
+    )
     extra: dict[str, Any] = Field(default_factory=dict)
 
     @property
     def source_id(self) -> str | None:
         """The detection's ID, or None if this is not a detection."""
         return self.detection.source_id if self.detection else None
+
+    @model_validator(mode="after")
+    def _check_zero(self) -> Self:
+        # A zero point with another format would be silently ignored.
+        if self.time_format != "jd" and self.time_zero_jd != 0.0:
+            raise ValueError("time_zero_jd is only used with time_format 'jd'")
+        if self.superseded_by is not None and not self.superseded:
+            raise ValueError("superseded_by is only used for a superseded exposure")
+        return self
 
 
 # --------------------------------------------------------------------------
@@ -315,7 +387,9 @@ class Answers(_Frozen):
 
     Each answer is for its own question alone. A PASS needs one exposure
     that answers yes to every question its route answers. None means that
-    the route does not answer the question.
+    the question has no answer: the route does not answer it, or (for
+    ``coverage``) the reported time falls in an image whose coverage is
+    unknown (README rule 18).
 
     ``exposure``: an exposure (or the quoted detection) has a UTC mid-time
     that matches the reported time, wherever it points.
@@ -329,7 +403,7 @@ class Answers(_Frozen):
     source: str
     route: Route
     exposure: bool
-    coverage: bool
+    coverage: bool | None
     signal: bool | None = None
 
 
@@ -371,6 +445,10 @@ class ObservationResult(_Frozen):
     )
     attempts: tuple[SourceAttempt, ...] = ()
     hint: str = ""
+    # SUPERSEDED_TIME only: the mid-time (UTC) of the same image in the
+    # archive's current release, to tell the submitter. The observation is
+    # rejected; archcheck never corrects it (README.md rule 17).
+    corrected_mid_utc: str | None = None
     retry_after: str | None = None
     registry_version: str = ""
     package_version: str = ""
