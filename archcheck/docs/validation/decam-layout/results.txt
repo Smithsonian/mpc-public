@@ -1,0 +1,8 @@
+('A', 'right') 16
+('D', 'right') 13
+('random', 'WRONG') 208
+('random', 'no prediction', 'off') 15068
+('random', 'no prediction', 'on a CCD') 2402
+('random', 'right') 20053
+wrong: Counter({('S30', None, True): 208})
+wrote archcheck/imaging/decam_layout.json 61 CCDs 31012 bytes

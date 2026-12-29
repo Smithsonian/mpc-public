@@ -456,7 +456,7 @@ POINTING = (228.0, -27.12)  # stands in for the archive's ra/dec_center
 @pytest.fixture
 def layout(headers, monkeypatch):
     built = {
-        "absent_ccdnums": [2, 61],
+        "absent_ccdnums_from": [["140101", [2, 61]], ["170201", [61]]],
         "ccds": decam.build_layout(headers, *POINTING),
     }
     monkeypatch.setattr(decam, "decam_layout", lambda: built)
@@ -553,7 +553,8 @@ def test_without_headers_the_layout_cut_outs_give_the_same_measurement(
 def test_a_wrong_extension_guess_is_corrected_from_the_ccd_number(
     pointed, layout, star
 ):
-    layout["absent_ccdnums"] = [61]  # an older file, say, with S30 present
+    # As if S30 were present in 2014: the guess is one too high.
+    layout["absent_ccdnums_from"] = [["000000", [61]]]
     archive = DataLab(ccd_of=lambda extn: {36: 37, 35: 36}[extn])
     m = measure(pointed, *STAR, archive)
     urls = [r["url"] for r in archive.requests]
@@ -587,3 +588,19 @@ def test_a_layout_that_points_at_another_ccd_falls_back(pointed, layout, star):
     m = measure(pointed, *STAR, archive)
     assert m.ccd_from == "headers" and m.layout_note
     assert m.forced == star.forced
+
+
+def test_the_extension_guess_follows_the_file_date(layout):
+    # N5 is CCDNUM 36: extension 35 while S30 (CCDNUM 2) is absent, 36 after.
+    assert decam._guess_index(36, layout, "c4d_140428_080931") == 35
+    assert decam._guess_index(36, layout, "c4d_180316_042039") == 36
+    assert decam._guess_index(1, layout, "c4d_140428_080931") == 1
+
+
+def test_a_ccd_absent_at_the_file_date_sends_it_to_the_headers(pointed, layout):
+    # Pretend N5 (CCDNUM 36) were absent in 2014, as S30 was.
+    layout["absent_ccdnums_from"] = [["140101", [2, 36, 61]]]
+    archive = DataLab()
+    m = measure(pointed, *STAR, archive)
+    assert m.ccd_from == "headers" and "absent" in m.layout_note
+    assert archive.requests[0]["url"].split("/")[4] == "header"

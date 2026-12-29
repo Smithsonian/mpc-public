@@ -381,9 +381,24 @@ def predict_ccd(
     return None
 
 
-def _guess_index(ccdnum: int, layout: dict[str, Any]) -> int:
-    """The extension number of a CCD, assuming the layout's absent CCDs."""
-    return ccdnum - sum(1 for n in layout["absent_ccdnums"] if n < ccdnum)
+def _absent(layout: dict[str, Any], stem: str) -> list[int]:
+    """The CCDNUMs absent from InstCal files of the stem's date."""
+    date = stem.split("_")[1]  # YYMMDD
+    absent: list[int] = []
+    for since, numbers in layout["absent_ccdnums_from"]:
+        if date >= since:
+            absent = numbers
+    return absent
+
+
+def _guess_index(ccdnum: int, layout: dict[str, Any], stem: str) -> int:
+    """The extension number of a CCD, from the CCDs absent at the file's date.
+
+    InstCal files list the CCDs present in CCDNUM order. Which are absent
+    changes over the years (S30, CCDNUM 2, is absent before 2017 and present
+    after); a wrong guess is corrected from the cut-out's own CCDNUM.
+    """
+    return ccdnum - sum(1 for n in _absent(layout, stem) if n < ccdnum)
 
 
 def _layout_cutouts(
@@ -405,7 +420,9 @@ def _layout_cutouts(
     if predicted is None:
         return None, "near a CCD edge or in a gap"
     name, ccdnum = predicted
-    index = _guess_index(ccdnum, layout)
+    if ccdnum in _absent(layout, products.stem):
+        return None, f"{name} is absent from files of this date"
+    index = _guess_index(ccdnum, layout, products.stem)
     size = 2 * (FAST_HALF_PX + CUTOUT_MARGIN_PX) * PIXEL_SCALE_ARCSEC / 3600
     for _ in range(MAX_INDEX_TRIES):
         if not 1 <= index <= 70:
