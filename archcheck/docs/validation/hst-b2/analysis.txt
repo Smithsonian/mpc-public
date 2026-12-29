@@ -1,0 +1,48 @@
+trails 146 Counter({'measured': 143, 'no_T': 3})
+no clear candidate in the visit 3
+T tried statuses Counter({'measured': 143})
+pairs: asteroid 143 blank 141
+
+quantity (10th, 50th, 90th percentile)
+A forced S/N in A     10.1 / 60.3 / 323
+A forced S/N in T     -3.63 / -1.07 / 3.88
+A - T                 7.83 / 48.7 / 277
+D forced S/N in A     -2.74 / -0.528 / 5.09
+D - DT                -2.46 / 0.202 / 3.32
+|D - DT| largest      [5.4, 5.5, 6.4, 8.2, 9.2, 10.9]
+T minus A (days)      -63.6 / 9.1 / 80 (minutes)
+
+fraction >= 3, 5, 10
+  A - T    96% (143)   92% (143)   85% (143)
+  D - DT   11% (141)    4% (141)    1% (141)
+
+by chord length (A - T >= 5 | D - DT >= 5)
+   0-  4 arcsec   97% (39)  |    3% (38)
+   4-  8 arcsec   94% (71)  |    0% (70)
+   8- 15 arcsec   81% (26)  |    8% (26)
+  15- up arcsec   86% (7)  |   43% (7)
+
+B1's width test, in A (fitted width >= 0.85 px and S/N >= 10)
+  asteroids passing: 125 of 143;  A - T >= 5 among them  94% (125)
+  blank passing:     18 of 141;  D - DT >= 5 among them   0% (18)
+    AH10382 D-DT     0.4  DA    -1.1  DT    -1.6
+    AH10543 D-DT    -4.3  DA     0.8  DT     6.8
+    AH10990 D-DT    -1.3  DA     6.1  DT     8.3
+    AH10902 D-DT     4.4  DA     4.7  DT    -1.5
+    AH11031 D-DT     0.0  DA    -3.6  DT    -4.2
+    AH11080 D-DT     1.9  DA    20.3  DT    18.4
+    AH11087 D-DT     0.1  DA     5.7  DT     5.8
+    AH11085 D-DT    -1.2  DA     3.8  DT     5.3
+    AH11188 D-DT     1.9  DA     3.1  DT     0.7
+    AH11238 D-DT     2.3  DA     0.1  DT    -3.1
+    AH11285 D-DT     0.5  DA    -0.4  DT    -1.1
+    AH11434 D-DT    -2.0  DA    -2.8  DT    -0.1
+    AH11439 D-DT     3.3  DA     1.7  DT    -3.0
+    AH11872 D-DT     1.1  DA     0.7  DT    -0.9
+    AH12045 D-DT     0.9  DA    -0.9  DT    -2.1
+    AH11930 D-DT     1.3  DA     3.0  DT     1.1
+    AH12465 D-DT    -0.4  DA    -0.5  DT     0.1
+    AH12446 D-DT     2.1  DA    14.2  DT    11.3
+  width test and difference >= 5: asteroids 118/143, blank 0/141
+
+asteroid passes within 1 arcsec of the blank position in T: 0
