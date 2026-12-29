@@ -2,12 +2,13 @@
 
 When the Minor Planet Center (MPC) receives detections that do not belong to any known
 object, it must decide what to do with them. This package makes that decision. Each
-tracklet gets one of three grades:
+tracklet gets one of these grades:
 
 | Grade | Meaning |
 |---|---|
 | **IOD** | Worth an initial orbit determination: try to compute an orbit |
 | **ITF** | Not enough for an orbit yet, but worth keeping in the Isolated Tracklet File |
+| **ITF_WITH_PARTIAL_REJECTION** | Some detections are worth keeping in the ITF, and the others are rejected. *Version zero never gives this grade.* |
 | **REJECT** | Not enough detections to keep |
 
 **Status: version zero (0.0.1.dev0).** The MPC does not use this package yet. Version zero
@@ -61,6 +62,20 @@ for tracklet_id, result in grade_tracklets(group).items():
 ```
 
 `result.rule` gives the name of the rule that decided, for example `itf-count-v0`.
+
+`result.rejected` gives the detections to reject, by their position in the tracklet (the first
+is 0). For `trk_b` above it is `(0, 1)`.
+
+## Rejecting a part of a tracklet
+
+Imagine a tracklet with four detections on one night and one detection on the next night. The
+four detections are worth keeping. The single one may belong to a different object. A future
+rule could keep the four and reject the one. The grade is then ITF_WITH_PARTIAL_REJECTION, and
+`result.rejected` is `(4,)`.
+
+Version zero cannot do this: it keeps all five. (If the two nights are given as two tracklets,
+version zero grades each one alone: ITF and REJECT.) But the grade exists already, so please
+prepare for it in code that uses this package.
 
 ## What comes next
 

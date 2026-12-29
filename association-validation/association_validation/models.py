@@ -41,6 +41,13 @@ class Grade(StrEnum):
     ITF = "itf"
     """Worth keeping in the Isolated Tracklet File, but not enough for an orbit yet."""
 
+    ITF_WITH_PARTIAL_REJECTION = "itf_with_partial_rejection"
+    """Some detections are worth keeping in the ITF, and the others are rejected.
+
+    Version zero never gives this grade. It is here for the statistical rules, so that code
+    that uses this package can prepare for it now.
+    """
+
     IOD = "iod"
     """Worth an initial orbit determination."""
 
@@ -55,6 +62,15 @@ class RuleResult:
 
 
 @dataclass(frozen=True)
+class ItfResult(RuleResult):
+    """The answer of an ITF rule. It can keep a part of the tracklet."""
+
+    rejected: tuple[int, ...] = ()
+    """If the rule passed: the detections to reject, by their position in the tracklet (the
+    first is 0). Empty means: keep them all."""
+
+
+@dataclass(frozen=True)
 class GradedTracklet:
     """The grade of one tracklet, and why it has that grade."""
 
@@ -62,3 +78,7 @@ class GradedTracklet:
     reason: str
     rule: str
     """The name of the rule that decided."""
+
+    rejected: tuple[int, ...] = ()
+    """The detections to reject, by their position in the tracklet (the first is 0). All of
+    them for REJECT, some of them for ITF_WITH_PARTIAL_REJECTION, and none for ITF and IOD."""

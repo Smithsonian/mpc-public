@@ -7,6 +7,7 @@ from association_validation.models import (
     Detection,
     Grade,
     GradedTracklet,
+    ItfResult,
     RuleResult,
     Tracklets,
 )
@@ -18,6 +19,7 @@ __all__ = [
     "IodCountRule",
     "IodRule",
     "ItfCountRule",
+    "ItfResult",
     "ItfRule",
     "RuleResult",
     "Tracklets",

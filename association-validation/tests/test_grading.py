@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from association_validation import Detection, Grade, RuleResult, grade_tracklets
+from association_validation import Detection, Grade, ItfResult, grade_tracklets
 
 START = datetime(2028, 1, 23, 10, tzinfo=UTC)
 
@@ -28,11 +28,12 @@ class FixedRule:
 
     name = "fixed"
 
-    def __init__(self, passed):
+    def __init__(self, passed, rejected=()):
         self.passed = passed
+        self.rejected = rejected
 
     def check(self, _):
-        return RuleResult(self.passed, "always the same")
+        return ItfResult(self.passed, "always the same", self.rejected)
 
 
 def test_group_worth_an_iod_includes_its_small_tracklets():
@@ -69,6 +70,42 @@ def test_each_rule_can_be_replaced_alone():
         "b": "reject",
         "c": "reject",
     }
+
+
+def four_and_one():
+    """Four detections on one night, and one on the next night."""
+    first, second = group(4, 1).values()
+    return first, second
+
+
+def test_version_zero_never_splits_a_tracklet():
+    """Two nights as two tracklets are graded one by one; as one tracklet, all is kept."""
+    first, second = four_and_one()
+    assert grades({"a": first, "b": second}) == {"a": "itf", "b": "reject"}
+    result = grade_tracklets({"a": first + second})["a"]
+    assert (result.grade, result.rejected) == (Grade.ITF, ())
+
+
+def test_a_future_rule_can_keep_a_part_of_a_tracklet():
+    first, second = four_and_one()
+    result = grade_tracklets(
+        {"a": first + second}, itf_rule=FixedRule(True, rejected=(4,))
+    )
+    assert result["a"].grade == Grade.ITF_WITH_PARTIAL_REJECTION
+    assert result["a"].rejected == (4,)
+
+
+def test_rejected_lists_every_detection_of_a_rejected_tracklet():
+    result = grade_tracklets(group(3, 2))
+    assert (result["a"].rejected, result["b"].rejected) == ((), (0, 1))
+    assert grade_tracklets(group(2, 2, 2))["a"].rejected == ()
+    assert grade_tracklets(group(1), already_in_itf={"a"})["a"].rejected == ()
+
+
+@pytest.mark.parametrize("rejected", [(0, 1, 2), (3,), (-1,)])
+def test_a_rule_cannot_pass_a_tracklet_and_reject_wrong_positions(rejected):
+    with pytest.raises(ValueError, match="rejected positions"):
+        grade_tracklets(group(3), itf_rule=FixedRule(True, rejected))
 
 
 def test_no_tracklets():
