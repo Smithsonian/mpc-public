@@ -1,22 +1,31 @@
-"""Question 2: is a group of tracklets worth an IOD (initial orbit determination)?"""
+"""Question 1: is a set of tracklets worth an IOD (initial orbit determination)?"""
 
 from dataclasses import dataclass
 from datetime import timedelta
 from typing import Protocol
 
-from association_validation.models import RuleResult, Tracklets
+from association_validation.models import Tracklets
+
+
+@dataclass(frozen=True)
+class IodResult:
+    """The answer of an IOD rule."""
+
+    passed: bool
+    reason: str
+    """Why, in words."""
 
 
 class IodRule(Protocol):
-    """Any rule that answers question 2. It looks at the whole group."""
+    """Any rule that answers question 1. It looks at the whole set."""
 
     @property
     def name(self) -> str:
         """A short name, so that a record can say which rule was used."""
         ...
 
-    def check(self, tracklets: Tracklets) -> RuleResult:
-        """Is this group worth an IOD?"""
+    def check(self, tracklets: Tracklets) -> IodResult:
+        """Is this set worth an IOD?"""
         ...
 
 
@@ -33,7 +42,7 @@ class IodCountRule:
     name: str = "iod-count-v0"
 
     min_detections: int = 6
-    """The fewest detections, in the whole group."""
+    """The fewest detections, in the whole set."""
 
     min_nights: int = 3
     """The fewest nights."""
@@ -44,15 +53,15 @@ class IodCountRule:
     min_tracklet_detections: int = 2
     """A tracklet adds a night only if it has at least this many detections."""
 
-    def check(self, tracklets: Tracklets) -> RuleResult:
-        """Is this group worth an IOD?"""
+    def check(self, tracklets: Tracklets) -> IodResult:
+        """Is this set worth an IOD?"""
         times = [[d.obstime for d in detections] for detections in tracklets.values()]
         all_times = [t for tracklet_times in times for t in tracklet_times]
         nights = {
             min(t).date() for t in times if len(t) >= self.min_tracklet_detections
         }
         arc = max(all_times) - min(all_times) if all_times else timedelta(0)
-        return RuleResult(
+        return IodResult(
             passed=(
                 len(all_times) >= self.min_detections
                 and len(nights) >= self.min_nights

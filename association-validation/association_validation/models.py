@@ -1,4 +1,4 @@
-"""The input and the output of the rules."""
+"""The input and the output of the package."""
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -29,56 +29,46 @@ class Detection:
 
 
 type Tracklets = Mapping[str, Sequence[Detection]]
-"""A group of tracklets: each tracklet's ID, and its detections."""
+"""A set of detections that may be one object: each tracklet's ID, and its detections. A
+tracklet is the detections of one night (see `split_into_nights`)."""
+
+type Selection = Mapping[str, tuple[int, ...]]
+"""Some of the detections of a set: for each tracklet ID, the positions of the detections in
+that tracklet (the first is 0). For example {"a": (0, 1, 2), "b": (0,)}."""
 
 
 class Grade(StrEnum):
-    """What should happen to a tracklet."""
+    """What should happen to a set of detections."""
 
     REJECT = "reject"
-    """Not enough detections to keep."""
+    """Nothing is worth keeping."""
 
     ITF = "itf"
-    """Worth keeping in the Isolated Tracklet File, but not enough for an orbit yet."""
+    """All of it is worth keeping in the Isolated Tracklet File, but it does not get an orbit
+    determination now."""
 
     ITF_WITH_PARTIAL_REJECTION = "itf_with_partial_rejection"
-    """Some detections are worth keeping in the ITF, and the others are rejected.
-
-    Version zero never gives this grade. It is here for the statistical rules, so that code
-    that uses this package can prepare for it now.
-    """
+    """Some detections are worth keeping in the ITF, and the others are rejected."""
 
     IOD = "iod"
-    """Worth an initial orbit determination."""
+    """The whole set is worth an initial orbit determination."""
 
 
 @dataclass(frozen=True)
-class RuleResult:
-    """The answer of one rule."""
+class SetResult:
+    """The decision about a whole set of detections."""
 
-    passed: bool
+    grade: Grade
+
+    kept: tuple[Selection, ...]
+    """The groups of detections to keep. Detections are in the same group if we want to keep
+    them together, as detections of one object. Each detection is in one group at most."""
+
+    rejected: Selection
+    """The detections to reject. Every detection is either here or in one of the groups."""
+
     reason: str
     """Why, in words. For a person to read, not for code to use."""
 
-
-@dataclass(frozen=True)
-class ItfResult(RuleResult):
-    """The answer of an ITF rule. It can keep a part of the tracklet."""
-
-    rejected: tuple[int, ...] = ()
-    """If the rule passed: the detections to reject, by their position in the tracklet (the
-    first is 0). Empty means: keep them all."""
-
-
-@dataclass(frozen=True)
-class GradedTracklet:
-    """The grade of one tracklet, and why it has that grade."""
-
-    grade: Grade
-    reason: str
     rule: str
     """The name of the rule that decided."""
-
-    rejected: tuple[int, ...] = ()
-    """The detections to reject, by their position in the tracklet (the first is 0). All of
-    them for REJECT, some of them for ITF_WITH_PARTIAL_REJECTION, and none for ITF and IOD."""

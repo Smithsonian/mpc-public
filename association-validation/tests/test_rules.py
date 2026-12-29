@@ -4,7 +4,12 @@ from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 
-from association_validation import Detection, IodCountRule, ItfCountRule
+from association_validation import (
+    Detection,
+    IodCountRule,
+    ItfCountRule,
+    split_into_nights,
+)
 
 START = datetime(2028, 1, 23, 10, tzinfo=UTC)
 
@@ -21,13 +26,12 @@ def nights(*sizes):
     }
 
 
-@pytest.mark.parametrize(
-    ("n", "passed"), [(1, False), (2, False), (3, True), (4, True)]
-)
-def test_itf_needs_three_detections(n, passed):
-    result = ItfCountRule().check(tracklet(n))
-    assert result.passed is passed
-    assert result.reason == f"{n} detection(s) in the tracklet (at least 3 needed)"
+def test_itf_needs_three_detections_in_a_tracklet():
+    result = ItfCountRule().check(nights(1, 2, 3, 4))
+    assert result.kept == ({"t2": (0, 1, 2)}, {"t3": (0, 1, 2, 3)})
+    assert result.reason == (
+        "a tracklet needs at least 3 detections; t0 has 1, t1 has 2, t2 has 3, t3 has 4"
+    )
 
 
 @pytest.mark.parametrize(
@@ -86,3 +90,17 @@ def test_times_are_put_in_utc():
 def test_a_time_must_be_a_datetime():
     with pytest.raises(TypeError, match="must be a datetime"):
         Detection("2028-01-23T10:00:00Z")
+
+
+def test_split_into_nights():
+    """The input is not in the order of time, and one night crosses midnight UTC."""
+    evening = datetime(2028, 1, 23, 23, 40, tzinfo=UTC)
+    first = tracklet(3, evening, minutes=20)
+    second = tracklet(1, evening + timedelta(days=1))
+    assert split_into_nights(second + first[::-1]) == {"1": first, "2": second}
+    assert split_into_nights([]) == {}
+
+
+@pytest.mark.parametrize(("minutes", "n_nights"), [(864, 1), (865, 2)])
+def test_a_new_night_starts_after_a_gap_of_more_than_0_6_days(minutes, n_nights):
+    assert len(split_into_nights(tracklet(2, minutes=minutes))) == n_nights
