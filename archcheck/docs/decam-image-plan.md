@@ -49,6 +49,23 @@ exposure?
    position. A moving object is absent from the other exposure; a star or
    galaxy is not.
 
+## NSC DR2 first (`archcheck/imaging/nsc.py`, `w84.py`)
+
+Before any pixels are fetched, `measure_w84` asks the NOIRLab Source
+Catalog DR2 (`nsc_dr2.meas`, through Data Lab's query service) for a
+detection in Part A's exposure within 1″ of the reported position. It
+takes about 5 s.
+
+- A row there shows there was a signal, and the image is not measured.
+- No row, a date after NSC DR2 (November 2019), or NSC unreachable: NSC
+  says nothing, and the image is measured as above. A missing row is
+  never the answer, because NSC keeps only S/N ≥ 5 sources that pass its
+  own checks.
+
+In B1's 51 observations up to 2019, 21 had such a row, and no blank
+position 20″ away had a source within 1″. The research notes are in
+`archcheck-external-data/nsc-catalog-research/`.
+
 ## Known limits
 
 - **Speed.** The CCD is predicted from the exposure's pointing and a fixed
