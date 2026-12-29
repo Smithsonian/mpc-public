@@ -6,6 +6,7 @@ from archcheck.adapters.cadc_ssois import CadcSsoisAdapter
 from archcheck.adapters.datalab_nsc import DatalabNscAdapter
 from archcheck.adapters.mast_hst import MastHstAdapter
 from archcheck.adapters.noirlab_archive import NoirlabArchiveAdapter
+from archcheck.adapters.rubin_dp2 import RubinDp2Adapter
 from archcheck.adapters.rubin_ppdb import RubinPpdbAdapter
 
 ADAPTER_CLASSES: dict[str, type[ArchiveAdapter]] = {
@@ -13,6 +14,7 @@ ADAPTER_CLASSES: dict[str, type[ArchiveAdapter]] = {
     DatalabNscAdapter.name: DatalabNscAdapter,
     CadcSsoisAdapter.name: CadcSsoisAdapter,
     CadcCfhtAdapter.name: CadcCfhtAdapter,
+    RubinDp2Adapter.name: RubinDp2Adapter,
     RubinPpdbAdapter.name: RubinPpdbAdapter,
     MastHstAdapter.name: MastHstAdapter,
 }
@@ -25,5 +27,6 @@ __all__ = [
     "DatalabNscAdapter",
     "MastHstAdapter",
     "NoirlabArchiveAdapter",
+    "RubinDp2Adapter",
     "RubinPpdbAdapter",
 ]
