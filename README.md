@@ -30,3 +30,8 @@ Last Update: 2026-02-11
 ### digest2
 Last Update: 2026-02-10
  - XML-enhanced repository of digest2 code, population model and the configuration files.
+
+### association-validation
+ - Decides what happens to detections that do not belong to any known object: initial
+   orbit determination, the Isolated Tracklet File, or rejection. Version 0.1: simple
+   rules, not used by the MPC yet.

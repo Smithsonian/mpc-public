@@ -1,0 +1,50 @@
+name: PyTest association-validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "association-validation/**"
+      - ".github/workflows/association_validation_pytest.yml"
+  pull_request:
+    paths:
+      - "association-validation/**"
+      - ".github/workflows/association_validation_pytest.yml"
+
+# Unit tests only: no network, no secrets.
+# Safe for pull requests from forks.
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python-version: ["3.12", "3.13"]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v9.0.0
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        working-directory: ./association-validation
+        run: uv sync --all-groups --locked
+
+      - name: Lint and type-check
+        working-directory: ./association-validation
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+          uv run mypy association_validation
+
+      - name: Run association-validation tests
+        working-directory: ./association-validation
+        run: uv run pytest -v
