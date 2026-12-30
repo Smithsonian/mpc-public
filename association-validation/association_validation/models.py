@@ -51,7 +51,12 @@ class Grade(StrEnum):
     """Some detections are worth keeping in the ITF, and the others are rejected."""
 
     IOD = "iod"
-    """The set, or at least one part of it, is worth an initial orbit determination."""
+    """The set, or at least one part of it, is worth an initial orbit determination. Nothing is
+    rejected."""
+
+    IOD_WITH_PARTIAL_REJECTION = "iod_with_partial_rejection"
+    """At least one part of the set is worth an initial orbit determination, and some other
+    detections are rejected."""
 
 
 @dataclass(frozen=True)
@@ -61,8 +66,8 @@ class SetResult:
     grade: Grade
 
     to_iod: tuple[Selection, ...]
-    """The groups of detections to send for an IOD. Do one IOD for each group. There are no
-    groups here if the grade is not IOD."""
+    """The groups of detections to send for an IOD. Do one IOD for each group. There are
+    groups here only if the grade is IOD or IOD_WITH_PARTIAL_REJECTION."""
 
     kept: tuple[Selection, ...]
     """The groups of detections to keep in the ITF. Detections are in the same group if we want

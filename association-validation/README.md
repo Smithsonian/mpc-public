@@ -11,7 +11,8 @@ whole set of detections that may be one object, on one night or on several night
 
 | Grade | Meaning |
 |---|---|
-| **IOD** | The set, or at least one part of it, is worth an IOD: try to compute an orbit |
+| **IOD** | The set, or at least one part of it, is worth an IOD: try to compute an orbit. Nothing is rejected |
+| **IOD_WITH_PARTIAL_REJECTION** | At least one part of the set is worth an IOD, and some other detections are rejected |
 | **ITF** | No IOD now, but all of it is worth keeping in the ITF |
 | **ITF_WITH_PARTIAL_REJECTION** | Some detections are worth keeping in the ITF, and the others are rejected |
 | **REJECT** | Nothing is worth keeping |
@@ -180,8 +181,8 @@ print(result.reason)  # says why, in words
 tracklet (the first is 0). If you have tracklets already, give them directly:
 `grade_set({"trk_a": [...], "trk_b": [...]})`.
 
-Do one orbit fit for each group in `result.to_iod`. If a fit gives no acceptable orbit, ask
-again with the tracklets of that group:
+Two grades ask for an IOD, so look at `result.to_iod` and not at the grade. Do one orbit fit for
+each group in it. If a fit gives no acceptable orbit, ask again with the tracklets of that group:
 
 ```python
 for group in result.to_iod:

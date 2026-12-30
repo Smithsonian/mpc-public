@@ -24,7 +24,8 @@ def grade_set(
     1. If the set is worth an IOD, the grade is IOD, and the whole set is one group.
     2. If it is not, try the smaller sets that the IOD rule gives (for example, the set without
        a single detection at its end, or each apparition alone). Test each one in the same way,
-       with even smaller sets if needed. If one or more are worth an IOD, the grade is also IOD.
+       with even smaller sets if needed. If one or more are worth an IOD, the grade is IOD,
+       or IOD_WITH_PARTIAL_REJECTION if step 3 rejects something.
     3. The ITF rule judges all the tracklets that do not get an IOD.
 
     If an IOD of this set was tried and failed (`iod_failed`), the detections probably do not
@@ -102,7 +103,7 @@ def grade_set(
     rejected = _the_rest(rest, kept)
     rule = itf_rule.name
     if to_iod:
-        grade = Grade.IOD
+        grade = Grade.IOD_WITH_PARTIAL_REJECTION if rejected else Grade.IOD
         rule = f"{iod_rule.name}, {itf_rule.name}"
     elif not kept:
         grade = Grade.REJECT

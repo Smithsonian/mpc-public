@@ -15,8 +15,9 @@ from association_validation import (
 )
 
 START = datetime(2028, 1, 23, 10, tzinfo=UTC)
-IOD, ITF, PARTIAL, REJECT = (
+IOD, IOD_PARTIAL, ITF, PARTIAL, REJECT = (
     Grade.IOD,
+    Grade.IOD_WITH_PARTIAL_REJECTION,
     Grade.ITF,
     Grade.ITF_WITH_PARTIAL_REJECTION,
     Grade.REJECT,
@@ -131,6 +132,7 @@ def test_single_detections_at_the_ends_are_removed_before_the_iod(
     result = grade_set(nights(*sizes))
     assert (ids(result.to_iod), result.kept) == (to_iod, ())
     assert "".join(result.rejected) == rejected
+    assert result.grade == (IOD_PARTIAL if to_iod else REJECT)
 
 
 def test_a_removed_single_detection_stays_in_the_itf_if_it_was_there():
@@ -150,12 +152,13 @@ def test_the_search_goes_on_inside_each_apparition():
 
 def test_one_good_apparition_gets_an_iod_and_the_itf_rule_judges_the_rest():
     result = grade_set(ONE_NIGHT_NEXT_YEAR)
-    assert (result.grade, ids(result.to_iod), result.kept) == (IOD, "abc", ())
+    assert (result.grade, ids(result.to_iod), result.kept) == (IOD_PARTIAL, "abc", ())
     assert result.rejected == {"d": (0, 1)}
     assert result.rule == "iod-pattern-v0.1, itf-count-v0"
     result = grade_set(ONE_NIGHT_NEXT_YEAR, already_in_itf={"a", "d"})
     assert (ids(result.to_iod), ids(result.kept)) == ("abc", "d")
     assert result.rejected == {}
+    assert result.grade == IOD  # the rest is kept, so nothing is rejected
 
 
 def test_after_each_failed_iod_the_sets_are_smaller():
