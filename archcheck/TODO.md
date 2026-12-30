@@ -128,8 +128,18 @@ DECam (W84), added by #122 (review, 2026-12-13):
 
 Start and end times (rule 2, 2026-12-29):
 
-- [ ] Run published Hubble (250) observations through the new rule. Before it, 250
-      never rejected.
+- [x] Run published Hubble (250) observations through the new rule (2026-12-29).
+      None was rejected. But see the next item.
+- [ ] `mast_hst` misses most published Hubble observations. It asks for
+      `calib_level = 2` only. Of 26 published observations of trans-Neptunian
+      objects (2007 to 2016), it matched none. For many exposures, MAST's
+      `ivoa.obscore` gives level 3 for the single exposure itself (for example
+      `id5905bsq`, WFC3/UVIS, 2016). A trial with `calib_level IN (2, 3)`, without
+      names that end in "0" (associations), confirmed 23 of 48, all within 0.5 s of
+      the mid-time. It rejected none. The other 25 are not explained one by one;
+      one that was looked at is from WFPC2, which the adapter does not cover.
+      Before using this, check that level 3 rows never repeat an exposure or give
+      a combined time.
 - [ ] When this is combined with #148 and #151: an exposure whose time is not
       reliable (`time_error_s`) must not reject a start or end time.
 
