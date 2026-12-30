@@ -37,6 +37,8 @@ NSC = text("datalab_nsc/tap_fixture_227.525_-27.026.xml")
 SSOIS_TSV = text("cadc_ssois/fixed_227.525_-27.026.tsv")
 CFHT = text("cadc_cfht/tap_1605920_150.121_2.206.xml")
 MAST = text("mast_hst/tap_jf560_112.126_26.105.xml")
+ZTF = text("irsa_ztf/sci_150.1_2.2.csv")
+FINK = text("fink_ztf/cone_51.2995_19.1795.json")
 PPDB = text("rubin_ppdb/diasource_synthetic_three.xml")
 
 CASES = [
@@ -95,6 +97,25 @@ CASES = [
         FakeResponse(200, raw_text=PPDB.replace('name="band"', 'name="filter"')),
         # Two IDs, so that the three-row answer can test the row limit.
         ids=("LSST-AP-DS-9099010100001000001", "LSST-AP-DS-9099010100001000002"),
+    ),
+    Case(
+        "irsa_ztf",
+        "I41",
+        FakeResponse(200, raw_text=ZTF),
+        9,
+        FakeResponse(200, raw_text=text("irsa_ztf/sci_empty.csv")),
+        FakeResponse(200, raw_text=text("irsa_ztf/sci_bad_column.xml")),
+        FakeResponse(200, raw_text=ZTF.replace("exptime", "texp", 1)),
+    ),
+    Case(
+        "fink_ztf",
+        "I41",
+        FakeResponse(200, raw_text=FINK),
+        1,
+        FakeResponse(200, raw_text=text("fink_ztf/cone_empty.json")),
+        FakeResponse(400, raw_text=text("fink_ztf/cone_bad_ra.txt")),
+        # Fink leaves out a column that it does not know.
+        FakeResponse(200, raw_text=FINK.replace("i:jd", "x")),
     ),
 ]
 # Wide enough to hold every row of each ``full`` answer.

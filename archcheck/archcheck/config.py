@@ -86,6 +86,13 @@ STATION_TOLERANCES: Mapping[str, Tolerances] = MappingProxyType(
         # for example when Rubin publishes the corrected time for every
         # detection. See README.md, rule 16, and TODO.md.
         "X05": Tolerances(time_s=0.3, detection_deg=0.1 / 3600.0),
+        # ZTF. IRSA gives three start times for one exposure (obsjd, obsdate and
+        # SHUTOPEN), up to about 1.6 s apart, and a submitter may use any of
+        # them. The archive time used here (obsdate) is between the other two.
+        # Times with 5 decimals of a day add 0.4 s. So an honest time can be
+        # about 1.5 s off. A start time reported by mistake is 15 s off. See
+        # docs/ztf/README.md. (2026-12-29; the MPC has not reviewed it yet.)
+        "I41": Tolerances(time_s=2.0, detection_deg=1.0 / 3600.0),
     }
 )
 

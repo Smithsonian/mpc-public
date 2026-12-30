@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<VOTABLE version="1.3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns="http://www.ivoa.net/xml/VOTable/v1.3" xsi:schemaLocation="http://www.ivoa.net/xml/VOTable/v1.3 http://www.ivoa.net/xml/VOTable/v1.3">
+  <DESCRIPTION>Caltech/IPAC-IRSA Image Backend Service</DESCRIPTION>
+  <RESOURCE type="results">
+    <INFO name="QUERY_STATUS" value="ERROR">UsageFault: BAD_REQUEST:  column &quot;nosuch&quot; does not exist
+</INFO>
+  </RESOURCE>
+</VOTABLE>

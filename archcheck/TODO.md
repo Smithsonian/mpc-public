@@ -126,6 +126,21 @@ DECam (W84), added by #122 (review, 2026-12-13):
 - [ ] Decide the two section 5 items that change how often W84 rejects:
       recent data (ingest lag), and exposures in their proprietary period.
 
+ZTF (I41), `irsa_ztf` and `fink_ztf` (the study is in `docs/ztf/README.md`):
+
+- [ ] The MPC must review the 2 s time tolerance and the dates in the registry.
+- [ ] Decide: may archcheck send unpublished positions to the Fink broker? If not,
+      the MPC could keep its own copy of the public alerts.
+- [ ] After 2021-08, a reported start time is only UNVERIFIED, because IRSA cannot
+      reject there. An exact match with the start of a covering exposure is
+      strong evidence, so decide if it should be REJECT / START_TIME.
+- [ ] Ask IRSA or ZTF which exposures since September 2021 are not on the lists.
+- [ ] Move the IRSA and Fink dates in the registry at each IRSA release (about
+      every 2 months), or let the registry express "older than N days".
+- [ ] Published I41 observations before 2020-12-22 seem to be 15 s early. Tell the
+      people at the MPC who can correct them.
+- [ ] Test on submissions from outside users, and on faint objects.
+
 CFHT (T14), `cadc_cfht` (no fallback):
 
 - [ ] Known limit (decided 2026-12-16): only MegaCam (`MegaPrime`) is asked
@@ -430,7 +445,7 @@ NOIRLab Astro Data Archive and Data Lab:
         detections on masked pixels, and a fast object is trailed. The
         criterion must check the mask and the trail length.
 - [ ] The next authoritative adapter: SBN CATCH (CSS, ATLAS, PS1 DR2). Then
-      IRSA for ZTF, and MAST for PS1 and Roman.
+      MAST for PS1 and Roman.
 - [ ] A persistent cache keyed on exposure ID.
 - [ ] Contribution kit: CONTRIBUTING.md, registry and fixture JSON schemas, a
       pull request template, REVIEWING.md, conformance checks in CI.
@@ -438,6 +453,8 @@ NOIRLab Astro Data Archive and Data Lab:
 
 ## Done
 
+- 2026-12-29: ZTF (I41): `irsa_ztf` and `fink_ztf`, both `testing`, and a time
+  tolerance of 2 s for I41.
 - 2026-12-14: reviews of #118. CADC's CFHT times were checked against raw
   headers, which are public with the full `.fits.fz` file name. SSOIS is no
   longer a fallback for 568, because its MegaCam mid-times can be 2 s early.

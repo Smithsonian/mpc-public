@@ -194,6 +194,8 @@ code that applies them is `archcheck/verdicts.py`.
     tolerance for each listed obscode. Every other obscode uses the defaults
     in `Settings` (1 s and 1 arcsec). The edge margin (rule 7) is the same for
     every obscode. X05 (Rubin LSSTCam) uses 0.1 arcsec and, for now, 0.3 s.
+    I41 (ZTF) uses 2 s, because IRSA gives three different start times
+    ([docs/ztf/README.md](docs/ztf/README.md)).
 16. **Rubin's reported time** is `DiaSource.midpointMjdTai`, converted from
     TAI to UTC, as Rubin's guidance for submitters requires. The X05 time
     tolerance is **temporarily 0.3 s instead of 0.1 s**, because Rubin's own
@@ -236,6 +238,9 @@ and its cassette README say how the service behaves):
 | W84 (DECam) | Data Lab NSC DR2 image table (not its detection catalogue), through TAP (`datalab_nsc`) | fallback 1 | each CCD's four corners | testing |
 | W84 (DECam) | CADC SSOIS (`cadc_ssois`) | fallback 2 | none: SSOIS tests containment itself | testing |
 | T14 (CFHT MegaCam) | CADC TAP, CAOM tables (`cadc_cfht`) | authoritative | mosaic outline polygon | testing |
+| I41 (ZTF), 2018-04 to 2021-08 | IRSA (`irsa_ztf`) | authoritative | CCD quadrant corners | testing |
+| I41 (ZTF), 2021-09 to 2026-10 | IRSA (`irsa_ztf`) | authoritative, confirms only | CCD quadrant corners | testing |
+| I41 (ZTF), from 2026-11 | Fink alerts (`fink_ztf`) | authoritative, confirms only; fallback 1 before | none: detections within 2 arcsec | testing |
 | X05 (Rubin LSSTCam) | Rubin PPDB, `ppdb.DiaSource` by `obsSubID` (`rubin_ppdb`; needs a Rubin token) | authoritative detection source | the detection's own position | testing |
 | 250 (Hubble Space Telescope) | MAST ObsCore, through TAP (`mast_hst`) | authoritative | each CCD's polygon | testing |
 
@@ -246,6 +251,11 @@ T14. The older code 568 covers all of Maunakea; the MPC refuses CFHT
 observations reported under it before archcheck is called (rule 12), so 568
 has no source here and is NOT_CHECKABLE / NO_ADAPTER. T14 has no fallback,
 because SSOIS's MegaCam times are not reliable enough.
+
+ZTF: IRSA does not list some exposures from September 2021 on, so it can reject
+only before that. Many older published ZTF times are the start of the exposure; a
+new submission with that error gets REJECT / START_TIME for those dates. See
+[docs/ztf/README.md](docs/ztf/README.md).
 
 Known limit: `cadc_cfht` asks CADC only for MegaCam (CADC's instrument name
 `MegaPrime`). A real T14 observation from another CFHT camera, such as WIRCam
@@ -384,7 +394,6 @@ check the obscodes again before you register an adapter):
 | Catalina Sky Survey (703, G96, I52, V06, V00) | PDS SBN CSS bundle | SBN CATCH | archived nightly |
 | ATLAS (T05, T08, W68, M22) | PDS SBN ATLAS bundle | SBN CATCH; ADAM | |
 | Pan-STARRS1 (F51) | MAST PS1 DR2 | SBN CATCH; CADC SSOIS | 2009 to 2015 only; warp times are TAI |
-| ZTF (I41) | IRSA | ADAM | check whether `obsjd` is the exposure start |
 | Roman (obscode to confirm) | MAST | none yet | commissioning data public since Dec 8 2026 |
 | SkyMapper (Q55) | SkyMapper DR4 | MAST DR4 mirror; ADAM | |
 | ESO: VST/OmegaCAM, VISTA (309) | ESO TAP | | |
