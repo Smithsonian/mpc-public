@@ -161,8 +161,15 @@ again with the tracklets of that group:
 for group in result.to_iod:
     part = {trkid: tracklets[trkid] for trkid in group}
     if not fit_is_good(part):  # your own orbit fit
-        next_result = grade_set(part, iod_failed=True)
+        next_result = grade_set(
+            part,
+            iod_failed=True,
+            already_in_itf=set(part) & set(already_in_itf),
+        )
 ```
+
+`already_in_itf` has the IDs of the tracklets that are in the ITF now. Give it each time that you
+ask. If you forget it, these tracklets can be rejected.
 
 ## What this package does not do
 
