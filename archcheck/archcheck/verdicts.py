@@ -36,8 +36,11 @@ this module.
   ``covers_all_telescopes`` can only confirm. Instead of REJECT, its result
   is UNVERIFIED / INCONCLUSIVE, with the same match and hint. At a shared
   site, another telescope may have taken the observation. There is one
-  exception. If the entry says ``rejects_start_time``, a reported time that is
-  the start of a covering exposure still gives REJECT / START_TIME.
+  exception. If the reported time is the start or end of a covering exposure,
+  the result is still REJECT / START_TIME or END_TIME. The archive has the exposure,
+  so gaps in its list do not matter, and no other exposure of that position can
+  have its middle at that time. This exception does not apply if the entry says
+  ``shared_site``, because then another telescope could have such an exposure.
 * If the authoritative archive could not be asked, a MID match from a fallback
   gives PASS. Anything else is UNVERIFIED (SOURCE_DOWN, API_ERROR or
   CREDENTIAL_FAILED). If a fallback finds nothing, this never counts against
@@ -100,6 +103,7 @@ _REASON = {
     TimeMatch.IN_WINDOW: (Decision.REJECT, Reason.TIME_MISMATCH),
     TimeMatch.OUTSIDE: (Decision.REJECT, Reason.NO_EXPOSURE),
 }
+_EDGE_NAME = {Reason.START_TIME: "start", Reason.END_TIME: "end"}
 _FAILURE = {
     "unavailable": Reason.SOURCE_DOWN,
     "api_error": Reason.API_ERROR,
@@ -268,14 +272,15 @@ def decide_group(
                     "the archive has an exposure at the reported time, but it"
                     " does not cover the reported position"
                 )
-            if m and reason is Reason.START_TIME:
+            edge_time = m is not None and reason in _EDGE_NAME
+            if m and edge_time:
                 hint = (
-                    f"the reported time is the start of exposure"
-                    f" {m.exposure.exposure_id}. Report the middle of the exposure:"
-                    " the start plus half of the exposure time"
+                    f"the reported time is the {_EDGE_NAME[reason]} of exposure"
+                    f" {m.exposure.exposure_id}. Report the middle of the exposure"
+                    " instead"
                 )
             can_reject = auth.entry.covers_all_telescopes or (
-                auth.entry.rejects_start_time and reason is Reason.START_TIME
+                edge_time and not auth.entry.shared_site
             )
             if decision is Decision.REJECT and not can_reject:
                 decision, reason = Decision.UNVERIFIED, Reason.INCONCLUSIVE

@@ -217,7 +217,7 @@ def test_a_boolean_time_is_refused(value):
 
 SHARED_SITE = Registry(
     registry_version="test",
-    source=(dict(source("archive"), covers_all_telescopes=False),),
+    source=(dict(source("archive"), covers_all_telescopes=False, shared_site=True),),
 )
 
 
@@ -242,6 +242,30 @@ def test_an_archive_that_may_not_hold_every_telescope_only_confirms(
     if decision is Decision.UNVERIFIED:
         assert "can only confirm" in r.hint
         assert r.retry_after is None  # asking again would not help
+
+
+@pytest.mark.parametrize(
+    ("time", "ra", "decision", "reason", "word"),
+    [
+        (START, 351.3, Decision.REJECT, Reason.START_TIME, "start of exposure"),
+        (END, 351.3, Decision.REJECT, Reason.END_TIME, "end of exposure"),
+        (MID, 351.3, Decision.PASS, Reason.MID_MATCH, ""),
+        # The exposure does not cover this position, so it proves nothing.
+        (START, 21.3, Decision.UNVERIFIED, Reason.INCONCLUSIVE, "only confirm"),
+    ],
+)
+def test_start_and_end_times_are_rejected_even_by_an_incomplete_archive(
+    time, ra, decision, reason, word
+):
+    one_telescope = Registry(
+        registry_version="test",
+        source=(dict(source("archive"), covers_all_telescopes=False),),
+    )
+    archive = FakeArchive("archive", [EXPOSURE], obscodes=(CODE,))
+    c = Checker(registry=one_telescope, adapters={"archive": archive})
+    r = c.check_observation(CODE, time, ra, -1.4, now=NOW)
+    assert (r.decision, r.reason) == (decision, reason)
+    assert word in r.hint
 
 
 # ---------------------------------------------------------------- batching and roll-ups

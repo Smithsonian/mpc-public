@@ -126,9 +126,13 @@ code that applies them is `archcheck/verdicts.py`.
    telescope that reports under the obscode (`covers_all_telescopes`). At a
    shared site, such as 568 (Maunakea), it does not. Then a result that would
    be REJECT is UNVERIFIED / INCONCLUSIVE, with the same hint.
-   One exception: if the obscode has a single camera, its registry entry can say
-   `rejects_start_time`. Then a reported time that is the start of a covering
-   exposure is REJECT / START_TIME (used for ZTF, I41).
+   One exception: **a start or end time is always rejected.** If the reported time
+   is the start or end of an exposure that covers the position, the result is
+   REJECT / START_TIME or END_TIME, also when the archive can otherwise only
+   confirm. This is a common mistake of submitters. The result says which
+   exposure it is, and asks for the middle. It does not apply at a shared site
+   (`shared_site`), because another telescope could have been observing the
+   same field. A fallback never rejects.
 3. **Outages never reject.** UNVERIFIED is used when the official archive
    cannot be asked, or the adapter fails in any way. This includes a
    bad row in an answer, and two rows for the same exposure and CCD that
@@ -242,8 +246,8 @@ and its cassette README say how the service behaves):
 | W84 (DECam) | CADC SSOIS (`cadc_ssois`) | fallback 2 | none: SSOIS tests containment itself | testing |
 | T14 (CFHT MegaCam) | CADC TAP, CAOM tables (`cadc_cfht`) | authoritative | mosaic outline polygon | testing |
 | I41 (ZTF), 2018-04 to 2021-08 | IRSA (`irsa_ztf`) | authoritative | CCD quadrant corners | testing |
-| I41 (ZTF), 2021-09 to 2026-10 | IRSA (`irsa_ztf`) | authoritative, confirms or rejects a start time | CCD quadrant corners | testing |
-| I41 (ZTF), from 2026-11 | Fink alerts (`fink_ztf`) | authoritative, confirms or rejects a start time; fallback 1 before | none: detections within 2 arcsec | testing |
+| I41 (ZTF), 2021-09 to 2026-10 | IRSA (`irsa_ztf`) | authoritative, confirms only | CCD quadrant corners | testing |
+| I41 (ZTF), from 2026-11 | Fink alerts (`fink_ztf`) | authoritative, confirms only; fallback 1 before | none: detections within 2 arcsec | testing |
 | X05 (Rubin LSSTCam) | Rubin PPDB, `ppdb.DiaSource` by `obsSubID` (`rubin_ppdb`; needs a Rubin token) | authoritative detection source | the detection's own position | testing |
 | 250 (Hubble Space Telescope) | MAST ObsCore, through TAP (`mast_hst`) | authoritative | each CCD's polygon | testing |
 
@@ -258,7 +262,7 @@ because SSOIS's MegaCam times are not reliable enough.
 ZTF: IRSA does not list some exposures from September 2021 on, so it can reject
 for a missing exposure only before that. Many older published ZTF times are the
 start of the exposure. A new submission with that error gets REJECT / START_TIME
-for every date (`rejects_start_time` in the registry). See
+for every date (rule 2). See
 [docs/ztf/README.md](docs/ztf/README.md).
 
 Known limit: `cadc_cfht` asks CADC only for MegaCam (CADC's instrument name
@@ -272,8 +276,9 @@ See `TODO.md`, section 2.
 (calibration level 2) from ACS/WFC and WFC3/UVIS, the two Hubble cameras
 most used for asteroids. It leaves out associations and Hubble Advanced
 Products. Coverage starts on 2002-03-01, when ACS was installed. The adapter
-can confirm an observation but cannot reject one, because it does not ask
-for Hubble's other cameras (`covers_all_telescopes = false`). MAST also gives
+can confirm an observation, or reject a start or end time. It cannot reject a
+missing exposure, because it does not ask for Hubble's other cameras
+(`covers_all_telescopes = false`). MAST also gives
 only one polygon for each WFC3/UVIS exposure, so a position on the other
 WFC3/UVIS CCD is not covered. See `TODO.md`, sections 2 and 6.
 

@@ -114,10 +114,12 @@ def test_only_an_authoritative_source_covers_all_telescopes():
         reg(ENTRY, dict(FALLBACK, covers_all_telescopes=True))
 
 
-def test_only_an_authoritative_source_rejects_start_times():
-    with pytest.raises(ValueError):
-        reg(ENTRY, dict(FALLBACK, rejects_start_time=True))
-    assert reg(ENTRY).source[0].rejects_start_time is False
+def test_shared_site_is_only_for_an_authoritative_source_that_cannot_reject():
+    with pytest.raises(ValueError, match="only for the authoritative"):
+        reg(ENTRY, dict(FALLBACK, shared_site=True))
+    with pytest.raises(ValueError, match="cannot also"):
+        reg(dict(ENTRY, shared_site=True, covers_all_telescopes=True))
+    assert reg(ENTRY).source[0].shared_site is False
 
 
 def test_covers_all_telescopes_is_false_unless_stated():

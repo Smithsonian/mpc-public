@@ -126,14 +126,18 @@ DECam (W84), added by #122 (review, 2026-12-13):
 - [ ] Decide the two section 5 items that change how often W84 rejects:
       recent data (ingest lag), and exposures in their proprietary period.
 
+Start and end times (rule 2, 2026-12-29):
+
+- [ ] Run published Hubble (250) observations through the new rule. Before it, 250
+      never rejected.
+- [ ] When this is combined with #148 and #151: an exposure whose time is not
+      reliable (`time_error_s`) must not reject a start or end time.
+
 ZTF (I41), `irsa_ztf` and `fink_ztf` (the study is in `docs/ztf/README.md`):
 
 - [ ] The MPC must review the 2 s time tolerance and the dates in the registry.
 - [x] archcheck may send unpublished positions to the Fink broker (decided by
       Matt, 2026-12-29).
-- [x] A reported start time is REJECT / START_TIME for every date, also when the
-      source can otherwise only confirm (`rejects_start_time`; decided by Matt,
-      2026-12-29). Not when Fink is only the fallback.
 - [ ] Ask IRSA or ZTF which exposures since September 2021 are not on the lists.
 - [ ] Move the IRSA and Fink dates in the registry at each IRSA release (about
       every 2 months), or let the registry express "older than N days".
@@ -453,6 +457,10 @@ NOIRLab Astro Data Archive and Data Lab:
 
 ## Done
 
+- 2026-12-29: general rule (decided by Matt): a reported time that is the start or
+  end of a covering exposure is REJECT / START_TIME or END_TIME for every official
+  source, also one that can otherwise only confirm. Exceptions: a `shared_site`
+  entry, and fallbacks.
 - 2026-12-29: ZTF (I41): `irsa_ztf` and `fink_ztf`, both `testing`, and a time
   tolerance of 2 s for I41.
 - 2026-12-14: reviews of #118. CADC's CFHT times were checked against raw

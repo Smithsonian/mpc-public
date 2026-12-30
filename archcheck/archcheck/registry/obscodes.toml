@@ -14,11 +14,11 @@
 #                   obscode (for example, not a shared site such as 568). If
 #                   false, the source never rejects: an observation that it
 #                   does not confirm is UNVERIFIED / INCONCLUSIVE.
-#   rejects_start_time
-#                   authoritative only; default false. If true, a reported time
-#                   that is the start of a covering exposure is rejected, even if
-#                   covers_all_telescopes is false. Only for an obscode with one
-#                   camera.
+#                   The start or end time of a covering exposure is still
+#                   rejected.
+#   shared_site     authoritative only; default false. Set it to true if several
+#                   telescopes report under the obscode (for example 568). Then
+#                   a start or end time is not rejected either.
 #   coverage_start, coverage_end
 #                   the observation dates the archive can hold ("open" for no
 #                   end). Outside them, an observation is NOT_CHECKABLE, never
@@ -40,7 +40,7 @@
 #   docs_url       = "https://..."
 #   contact        = "..."
 
-registry_version = "2026-12-29.2"
+registry_version = "2026-12-29.3"
 
 [[source]]
 obscode            = "W84"
@@ -154,7 +154,7 @@ priority           = 0
 # four _flc files on 2026-12-20. It stays "testing" until the MPC reviews it.
 status             = "testing"
 # MAST holds every Hubble exposure, but the adapter asks only for ACS/WFC
-# and WFC3/UVIS. So it confirms and never rejects.
+# and WFC3/UVIS. So a missing exposure never rejects.
 covers_all_telescopes = false
 coverage_start     = "2002-03-01"
 coverage_end       = "open"
@@ -186,10 +186,8 @@ priority           = 0
 status             = "testing"
 # Some exposures of these dates are not in IRSA's lists: 9 of 15 published
 # observations from November 2021 have none. The private programs are also
-# released only after about 18 months. So it can only confirm, or reject a time
-# that is the start of an exposure (decided by Matt, 2026-12-29).
+# released only after about 18 months. So it can only confirm.
 covers_all_telescopes = false
-rejects_start_time = true
 coverage_start     = "2021-09-01"
 coverage_end       = "2026-10-31"
 docs_url           = "https://irsa.ipac.caltech.edu/docs/program_interface/ztf_api.html"
@@ -202,9 +200,8 @@ role               = "authoritative"
 priority           = 0
 status             = "testing"
 # IRSA has released nothing for these dates yet. Fink holds only detections that
-# have an alert, so it can only confirm, or reject a start time.
+# have an alert, so it can only confirm.
 covers_all_telescopes = false
-rejects_start_time = true
 coverage_start     = "2026-11-01"
 coverage_end       = "open"
 docs_url           = "https://api.ztf.fink-portal.org"

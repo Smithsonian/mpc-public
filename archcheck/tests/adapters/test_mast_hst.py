@@ -318,8 +318,9 @@ def checker(official):
         (MID, (RA, DEC), Decision.PASS, Reason.MID_MATCH),
         # (EXPSTART + EXPEND) / 2, 0.47 s after start + EXPTIME / 2.
         (REPORTED, (RA, DEC), Decision.PASS, Reason.MID_MATCH),
-        # The adapter covers only ACS/WFC and WFC3/UVIS, so it only confirms.
-        (START, (RA, DEC), Decision.UNVERIFIED, Reason.INCONCLUSIVE),
+        # A start time is always rejected (README rule 2).
+        (START, (RA, DEC), Decision.REJECT, Reason.START_TIME),
+        # The adapter covers only ACS/WFC and WFC3/UVIS, so no other REJECT.
         (MID, (RA + 1.0, DEC), Decision.UNVERIFIED, Reason.INCONCLUSIVE),
     ],
 )

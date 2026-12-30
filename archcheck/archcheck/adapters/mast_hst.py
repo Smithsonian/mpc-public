@@ -39,8 +39,10 @@ README):
   Every one of 858 WFC3/UVIS exposures sampled (2016 to 2023) had one
   polygon. Every one of 400 ACS/WFC exposures had two. So a position on the
   other WFC3/UVIS CCD is reported as not covered. That is safe while 250
-  cannot reject (``covers_all_telescopes = false``), but it must be solved
-  before 250 may reject (``TODO.md``, section 2).
+  cannot reject a missing exposure (``covers_all_telescopes = false``), but it
+  must be solved before it may (``TODO.md``, section 2). A start or end time is
+  rejected already (README rule 2). That needs a covering exposure, so a missing
+  outline cannot cause it.
 * A polygon may start with a frame name (``POLYGON ICRS ra1 dec1 ...``). The
   frame name is skipped.
 * The service refuses ``INTERSECTS`` ("Unsupported ADQL feature"). So the
