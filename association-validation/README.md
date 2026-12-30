@@ -100,8 +100,11 @@ tracklet (the first is 0). If you have tracklets already, give them directly:
 If you tried an orbit fit, and it gave no acceptable orbit, ask again:
 
 ```python
-grade_set(tracklets, iod_failed=True)
+grade_set(tracklets, iod_failed=True, already_in_itf=already_in_itf)
 ```
+
+`already_in_itf` has the IDs of the tracklets that are in the ITF now. Give it each time that you
+ask. If you forget it, these tracklets can be rejected.
 
 ## What this package does not do
 
