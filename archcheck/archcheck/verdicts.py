@@ -35,7 +35,9 @@ this module.
 * An authoritative source whose registry entry does not say
   ``covers_all_telescopes`` can only confirm. Instead of REJECT, its result
   is UNVERIFIED / INCONCLUSIVE, with the same match and hint. At a shared
-  site, another telescope may have taken the observation.
+  site, another telescope may have taken the observation. There is one
+  exception. If the entry says ``rejects_start_time``, a reported time that is
+  the start of a covering exposure still gives REJECT / START_TIME.
 * If the authoritative archive could not be asked, a MID match from a fallback
   gives PASS. Anything else is UNVERIFIED (SOURCE_DOWN, API_ERROR or
   CREDENTIAL_FAILED). If a fallback finds nothing, this never counts against
@@ -266,7 +268,16 @@ def decide_group(
                     "the archive has an exposure at the reported time, but it"
                     " does not cover the reported position"
                 )
-            if decision is Decision.REJECT and not auth.entry.covers_all_telescopes:
+            if m and reason is Reason.START_TIME:
+                hint = (
+                    f"the reported time is the start of exposure"
+                    f" {m.exposure.exposure_id}. Report the middle of the exposure:"
+                    " the start plus half of the exposure time"
+                )
+            can_reject = auth.entry.covers_all_telescopes or (
+                auth.entry.rejects_start_time and reason is Reason.START_TIME
+            )
+            if decision is Decision.REJECT and not can_reject:
                 decision, reason = Decision.UNVERIFIED, Reason.INCONCLUSIVE
                 limited = (
                     f"{auth.entry.adapter} may not hold every telescope that"

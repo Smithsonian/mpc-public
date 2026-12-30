@@ -91,14 +91,18 @@ def test_no_exposure_rejects_old_dates_but_not_recent_ones():
     assert r.decision is Decision.UNVERIFIED
 
 
-def test_fink_confirms_but_never_rejects():
+def test_fink_confirms_and_rejects_only_a_start_time():
     ra, dec = 51.2995068, 19.179544
     hit = FakeResponse(200, raw_text=CONE)
     mid = "2026-12-24T08:57:30.0Z"  # the alert's jd is 08:57:15.0
     r, irsa, _ = check(mid, ra, dec, fink=hit)
     assert (r.decision, r.reason) == (Decision.PASS, Reason.MID_MATCH)
     assert irsa.requests == []  # IRSA has not released this night
+    # A start time is the one thing that it can reject.
     r, *_ = check("2026-12-24T08:57:15.0Z", ra, dec, fink=hit)
+    assert (r.decision, r.reason) == (Decision.REJECT, Reason.START_TIME)
+    # Another wrong time is not rejected.
+    r, *_ = check("2026-12-24T08:57:50.0Z", ra, dec, fink=hit)
     assert r.decision is Decision.UNVERIFIED
     r, *_ = check(mid, ra, dec, fink=FakeResponse(200, raw_text=NO_ALERT))
     assert r.decision is Decision.UNVERIFIED
@@ -151,3 +155,23 @@ def test_registry_dates_leave_no_gap():
     }
     assert [s.adapter for s in first.values()] == ["irsa_ztf"] * 4 + ["fink_ztf"]
     assert [s.covers_all_telescopes for s in first.values()] == [True] * 2 + [False] * 3
+
+
+def test_start_time_is_rejected_when_irsa_can_only_confirm():
+    # The recorded answer, moved to 2022.
+    later = FakeResponse(200, raw_text=SCI.replace("2020-01-07", "2022-01-07"))
+    r, *_ = check("2022-01-07T11:02:17.273Z", RA, DEC, irsa=later)
+    assert (r.decision, r.reason) == (Decision.REJECT, Reason.START_TIME)
+    assert "110145991" in r.hint and "middle" in r.hint
+    r, *_ = check("2022-01-07T11:02:50Z", RA, DEC, irsa=later)
+    assert r.decision is Decision.UNVERIFIED
+
+
+def test_fink_as_fallback_never_rejects_a_start_time():
+    ra, dec = 51.2995068, 19.179544
+    # The recorded alert, moved to 2025-12-24, when IRSA is the official source.
+    old = FakeResponse(200, raw_text=CONE.replace("2461398.87", "2461033.87"))
+    down = FakeResponse(503, raw_text="busy")
+    r, _, fink = check("2025-12-24T08:57:15Z", ra, dec, irsa=down, fink=old)
+    assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.SOURCE_DOWN)
+    assert fink.requests

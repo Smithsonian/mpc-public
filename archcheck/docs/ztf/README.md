@@ -45,8 +45,10 @@ None of the 208 is between 2020-06-20 and 2021-05-08. One more asteroid, (2019),
 has a start time on 2020-12-20 and a middle time on 2021-01-04. This agrees with
 a report to the MPC that the change was on 2020-12-22.
 
-A new submission with this error gets REJECT / START_TIME for dates when IRSA can
-reject, and UNVERIFIED for later dates.
+A new submission with this error gets REJECT / START_TIME for every date (decided by
+Matt, 2026-12-29). This is safe although IRSA's lists are not complete: ZTF is one
+camera, so the start of one exposure cannot be the middle of another. If IRSA does
+not answer, the result is UNVERIFIED, because Fink is then only a fallback.
 
 ## Exposures that IRSA does not list
 
@@ -62,7 +64,7 @@ reject, and UNVERIFIED for later dates.
 - For 2018-09 to 2021-08, all 169 published observations have an exposure.
 
 So `irsa_ztf` can reject from 2018-04-01 to 2021-08-31. After that it can only
-confirm.
+confirm, or reject a start time.
 
 ## Fink
 
@@ -83,8 +85,9 @@ What was checked, with `POST /api/v1/conesearch` and `/api/v1/sso`:
 - It leaves out a column that it does not know, with no error.
 - An alert is for anything that changes: also variable stars and supernovae.
 
-Using Fink sends it the position and time of each observation that is checked. The
-MPC must decide if this is acceptable for submissions that are not published.
+Using Fink sends it the position and time of each observation that is checked. This
+is acceptable, also for submissions that are not published (decided by Matt,
+2026-12-29).
 
 ## Tests of the adapters
 

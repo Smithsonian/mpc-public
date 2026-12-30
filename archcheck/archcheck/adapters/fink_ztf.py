@@ -20,7 +20,8 @@ Why an empty answer means nothing (checked live on 2026-12-29; see
 * Without a date range, the search also misses some detections, and gives no
   warning. So this adapter always sends one.
 
-So its registry entries can only confirm.
+So an empty answer never rejects. As the authoritative source for recent dates, an
+alert that starts at the reported time gives REJECT / START_TIME.
 
 Conventions:
 

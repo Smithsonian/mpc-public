@@ -129,11 +129,11 @@ DECam (W84), added by #122 (review, 2026-12-13):
 ZTF (I41), `irsa_ztf` and `fink_ztf` (the study is in `docs/ztf/README.md`):
 
 - [ ] The MPC must review the 2 s time tolerance and the dates in the registry.
-- [ ] Decide: may archcheck send unpublished positions to the Fink broker? If not,
-      the MPC could keep its own copy of the public alerts.
-- [ ] After 2021-08, a reported start time is only UNVERIFIED, because IRSA cannot
-      reject there. An exact match with the start of a covering exposure is
-      strong evidence, so decide if it should be REJECT / START_TIME.
+- [x] archcheck may send unpublished positions to the Fink broker (decided by
+      Matt, 2026-12-29).
+- [x] A reported start time is REJECT / START_TIME for every date, also when the
+      source can otherwise only confirm (`rejects_start_time`; decided by Matt,
+      2026-12-29). Not when Fink is only the fallback.
 - [ ] Ask IRSA or ZTF which exposures since September 2021 are not on the lists.
 - [ ] Move the IRSA and Fink dates in the registry at each IRSA release (about
       every 2 months), or let the registry express "older than N days".

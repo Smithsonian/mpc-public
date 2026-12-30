@@ -44,6 +44,11 @@ class SourceEntry(BaseModel):
     # reports under this obscode, so that "no exposure" means the observation
     # is wrong. If False, the source can only confirm (README rule 2).
     covers_all_telescopes: bool = False
+    # Authoritative only. True if a reported time that is the start of a covering
+    # exposure gives REJECT, even if ``covers_all_telescopes`` is False. Use it only
+    # if one camera reports under the obscode: then the start of one exposure
+    # cannot be the middle of another one.
+    rejects_start_time: bool = False
     sub_id_pattern: str | None = Field(
         default=None,
         description=(
@@ -64,6 +69,11 @@ class SourceEntry(BaseModel):
         if self.covers_all_telescopes and self.role != "authoritative":
             raise ValueError(
                 f"{self.obscode}/{self.adapter}: covers_all_telescopes is only"
+                " for the authoritative source"
+            )
+        if self.rejects_start_time and self.role != "authoritative":
+            raise ValueError(
+                f"{self.obscode}/{self.adapter}: rejects_start_time is only"
                 " for the authoritative source"
             )
         if self.coverage_end != "open" and self.coverage_end < self.coverage_start:

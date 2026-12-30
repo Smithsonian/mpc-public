@@ -114,6 +114,12 @@ def test_only_an_authoritative_source_covers_all_telescopes():
         reg(ENTRY, dict(FALLBACK, covers_all_telescopes=True))
 
 
+def test_only_an_authoritative_source_rejects_start_times():
+    with pytest.raises(ValueError):
+        reg(ENTRY, dict(FALLBACK, rejects_start_time=True))
+    assert reg(ENTRY).source[0].rejects_start_time is False
+
+
 def test_covers_all_telescopes_is_false_unless_stated():
     assert reg(ENTRY).source[0].covers_all_telescopes is False
 
