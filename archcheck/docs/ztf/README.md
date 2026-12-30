@@ -95,8 +95,17 @@ is acceptable, also for submissions that are not published (decided by Matt,
   observations with the middle of the exposure: 11 PASS, 1 UNVERIFIED. This tests
   the search, not ZTF's times, because the observations came from Fink itself.
 - `irsa_ztf`: the first 6 published observations that were checked, from 2018, give
-  REJECT / START_TIME, as expected. A larger run was stopped, because IRSA did not
-  answer any more.
+  REJECT / START_TIME, as expected.
+- **A balanced sample of 39 published observations**, one request at a time
+  (finished 2026-12-29). Every result was as expected:
+
+  | Observations | Number | Result |
+  |---|---|---|
+  | 2018 to 2020 | 18 | REJECT / START_TIME |
+  | 2021 and 2022, exposure listed by IRSA | 12 | PASS, within 1.2 s of the mid-time |
+  | November 2021, exposure not listed by IRSA | 9 | UNVERIFIED (6 INCONCLUSIVE; 3 SOURCE_DOWN, IRSA did not answer) |
+
+  It took about 48 s for each observation (median).
 - **IRSA was slow.** One request took 8 to 25 s, and often 0 bytes came in 40 s when
   several were sent at the same time. Send one at a time. When IRSA does not
   answer, the result is UNVERIFIED, or Fink confirms.
