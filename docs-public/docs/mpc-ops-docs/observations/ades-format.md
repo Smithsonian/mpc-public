@@ -60,6 +60,11 @@ A number of ADES fields are specified with lists of [allowable values](valid-ade
 
 ### Other Restrictions
 
+Individual MPC data submission files may not exceed 100 MiB. This limit is
+checked after the addition of various small overheads associated with HTTP
+traffic, so you should include a safety margin of ~64 kiB if you are generating
+files that may approach this limit.
+
 Submissions must generally still follow all restrictions of the [Guide to Minor
 Body Astrometry](../astrometry/index.md) except those specific to the 80-column format.
 
@@ -79,19 +84,11 @@ fields such as comments and remarks.
 
 ## Post-Submission Processing
 
-An interim step, as the MPC migrates to the ADES, will be to convert ADES
-data to the 80-column format for internal processes that require it. The
-program we use is [xmlto80](https://bitbucket.org/mpcdev/xmlto80),
-publicly available on Bitbucket. (Note that this is a step we perform
-internally -- you are not expected to run this program for routine
-submissions. If you can directly produce ADES or PSV format data, please
-submit it in that form.)
-
-After 80-column conversion, a problem with your data may be reported back
-to you in 80-column format. While the problem report may show your data
-in the 80-column format, your data is nevertheless still preserved in its
-original form. Use the 80-column data in the problem report as best you can
-to understand why your data is being rejected.
+During processing of ADES submissions, the MPC generates an 80-column
+representation of the data using code from the
+[ADES-Master](https://github.com/IAU-ADES/ADES-Master) GitHub repository.
+Although some workflows may use this representation, your data are nevertheless
+still preserved in their original form.
 
 
 ## Additional Resources at the GitHub Repository

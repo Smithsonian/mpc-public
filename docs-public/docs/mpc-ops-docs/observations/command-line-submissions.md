@@ -57,8 +57,13 @@ when querying the status of a batch of observations. You will then
 receive via e-mail the normal messages associated with the
 submission of observations.
 
-Any problems should be reported to the
-[MPC](https://cgi.minorplanetcenter.net/cgi-bin/feedback.cgi?U=/iau/mpc.html&S=Feedback&D=M).
+Individual MPC data submission files may not exceed 100 MiB. This limit is
+checked after the addition of various small overheads associated with HTTP
+traffic, so you should include a safety margin of ~64 kiB if you are generating
+files that may approach this limit.
+
+Any problems should be [reported to the
+MPC](https://mpc-service.atlassian.net/servicedesk/customer/portal/13/group/39/create/241).
 
 
 ## Test Submissions
