@@ -69,11 +69,11 @@ not know which ones are wrong. So each tracklet must be good enough alone.
 
 | Limit | Where it comes from |
 |---|---|
-| 6 or more detections, on 3 or more nights | version zero |
-| An arc of 1.6 days or more, from the first detection to the last | MPC software |
-| If there are only 3 nights: an arc of 15 days or less | MPC software, and Rubin's checker |
-| The first tracklet and the last tracklet have 2 or more detections | MPC software (Rubin's checker has a similar rule) |
-| Enough nights in the apparitions (see below) | MPC acceptance criteria |
+| 6 or more detections, on 3 or more nights | version zero (the MPC acceptance criteria also ask for 3 nights) |
+| An arc of 1.6 days or more, from the first detection to the last | MPC identification pipeline |
+| If there are only 3 nights: an arc of 15 days or less | MPC acceptance criteria, MPC identification pipeline, and Rubin's checker |
+| The first tracklet and the last tracklet have 2 or more detections | MPC identification pipeline |
+| Enough nights in the apparitions (see below) | MPC acceptance criteria, and MPC identification pipeline |
 
 If the set has more than one apparition, it needs:
 
@@ -121,12 +121,31 @@ orbit.
 
 - **MPC acceptance criteria:** the rules for
   [ITF-to-ITF submissions](https://docs.minorplanetcenter.net/mpc-ops-docs/identifications/acceptance-criteria/).
-- **MPC software:** the MPC's program that checks submitted links has these limits too.
+- **MPC identification pipeline:** the MPC's program that checks submitted links. Its code is not
+  public.
 - **Rubin's checker:** [Rubin Observatory's rules](https://github.com/lsst-ssp/sarc-guidance/blob/main/RULES.md)
   for links between its own detections.
 
 We use only the limits that need nothing but times. The other rules need an orbit (for example
 the size of the residuals), or positions, so they are not in this package.
+
+Our limits are not always the same as the published ones:
+
+| Limit | This package | MPC acceptance criteria | Rubin's checker |
+|---|---|---|---|
+| Shortest arc | 1.6 days | 3 days | 3 days |
+| Single detections at the ends | not at the start, and not at the end | not at both ends of the same set | not at both ends of the same set |
+
+- **The arc:** 3 days would refuse an object that was seen on three nights in a row.
+- **The ends:** we are stricter, because sets that start or end with a single detection have often
+  been wrong.
+
+The MPC identification pipeline also has two exceptions that this package does not have:
+
+- It does not use the limits for the arc and the ends if a link has objects from the NEOCP (Near-Earth
+  Object Confirmation Page).
+- It does not use the rule for apparitions if the orbit shows a distant object (TNO). We decide before
+  there is an orbit, so we cannot know this.
 
 ### Version zero
 
