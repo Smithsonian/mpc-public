@@ -9,6 +9,7 @@ from association_validation import (
     IodCountRule,
     IodPatternRule,
     ItfCountRule,
+    count_nights,
     split_into_nights,
 )
 
@@ -91,7 +92,7 @@ def pattern(*days, sizes=None):
     ("days", "problem"),
     [
         ((0, 1, 2), None),
-        ((0, 0.6, 1.5), "the arc is shorter than 1.6 days"),  # 3 dates, 1.52 days
+        ((0, 0.7, 1.5), "the arc is shorter than 1.6 days"),  # 3 nights, 1.52 days
         ((0, 1), "fewer than 3 nights"),
         # Exactly 3 nights: the arc must not be longer than 15 days.
         ((0, 7, 14.9), None),
@@ -137,6 +138,58 @@ def test_no_single_detection_at_the_start_or_the_end(sizes, passed):
         assert result.passed is passed
         if 1 in (sizes[0], sizes[-1]):
             assert "the first or the last tracklet has fewer than 2" in result.reason
+
+
+MICROSECOND = timedelta(microseconds=1)
+
+
+@pytest.mark.parametrize(
+    ("sizes_and_starts", "limit", "passes_above"),
+    [
+        ((0, 0.8), timedelta(days=1.6), True),
+        ((0, 7), timedelta(days=15), False),
+    ],
+)
+@pytest.mark.parametrize("step", [-1, 0, 1])
+def test_the_exact_limits_of_the_arc(sizes_and_starts, limit, passes_above, step):
+    """The limits themselves are allowed. The arc ends at the last detection."""
+    end = START + limit + step * MICROSECOND
+    group = pattern(*sizes_and_starts)
+    group["last"] = [Detection(end - timedelta(minutes=30)), Detection(end)]
+    allowed = step >= 0 if passes_above else step <= 0
+    assert IodPatternRule().check(group).passed is allowed
+
+
+@pytest.mark.parametrize(("step", "passed"), [(-1, True), (0, True), (1, False)])
+def test_the_exact_limit_of_an_apparition(step, passed):
+    """2 nights, a gap, and 2 nights: enough only if this is one apparition."""
+    group = pattern(0, 1)
+    restart = group["t1"][-1].obstime + timedelta(days=237) + step * MICROSECOND
+    group |= {"x": tracklet(2, restart), "y": tracklet(2, restart + timedelta(days=1))}
+    assert IodPatternRule().check(group).passed is passed
+
+
+@pytest.mark.parametrize(("step", "expected"), [(-1, 1), (0, 1), (1, 2)])
+def test_the_exact_limit_of_a_night(step, expected):
+    times = [START, START + timedelta(days=0.6) + step * MICROSECOND]
+    assert count_nights(times[::-1]) == expected
+    assert count_nights([]) == 0
+
+
+@pytest.mark.parametrize(
+    "middle", [datetime(2026, 6, 11, 23, 30), datetime(2026, 6, 12, 2, 30)]
+)
+def test_midnight_does_not_change_the_number_of_nights(middle):
+    starts = [datetime(2026, 6, 11, 2), middle, datetime(2026, 6, 13, 3)]
+    group = {str(k): tracklet(2, t, minutes=20) for k, t in enumerate(starts)}
+    assert IodPatternRule().check(group).passed
+
+
+def test_detections_without_a_long_gap_are_one_night():
+    """For example, from observatories around the world."""
+    group = pattern(0, 0.5, 1, 1.5, 2, 2.5)
+    assert "on 1 night(s)" in IodPatternRule().check(group).reason
+    assert IodCountRule().check(group).passed  # version zero counts 3 UTC dates
 
 
 def test_the_reason_gives_the_numbers_and_every_problem():

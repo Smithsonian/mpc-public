@@ -46,8 +46,8 @@ after a gap of more than 237 days between two nights.
 
 1. If it starts or ends with single detections, remove them. For example, 2 + 2 + 2 + 1 becomes
    2 + 2 + 2. A single detection in the middle stays.
-2. If it does not, and it has more than one apparition, test each apparition alone. Start again
-   at step 1 for each one.
+2. If it does not, and it has more than one apparition, test each apparition alone. A single
+   detection between two apparitions is in neither of them.
 
 The ITF rule judges the detections that we remove. In version 0.1, it rejects single detections.
 
@@ -83,8 +83,14 @@ If the set has more than one apparition, it needs:
 | 3 or 4 | 3 or more in one of them |
 | 5 or more | 3 or more in one of them, or 2 or more in two of them |
 
-A night is a UTC date. A tracklet counts on the date of its first detection. A tracklet with
-only one detection does not add a night.
+**What is a night?** Put the times in order. A gap of more than 0.6 days starts a new night. The
+MPC splits the tracklets that it receives at the same gap. Midnight does not matter, and
+detections from all observatories are counted together. So if observatories around the world
+follow an object with no gap of more than 0.6 days, this is one night, also after several days.
+
+**Single detections** can be in the middle of a set, and then they are part of the IOD. But they do
+not help the set to pass: they add no night, they do not make the arc longer, and they do not change
+where an apparition starts or ends.
 
 **What is worth keeping in the ITF?** (`ItfCountRule`) Each tracklet with 3 or more
 detections. The other tracklets are rejected. This rule looks at each tracklet alone, so it
@@ -124,8 +130,9 @@ the size of the residuals), or positions, so they are not in this package.
 
 ### Version zero
 
-Version zero (`IodCountRule`) asks only for 6 detections, 3 nights and an arc of 1 day. It never
-tries smaller sets. You can still use it:
+Version zero (`IodCountRule`) asks only for 6 detections, 3 nights and an arc of 1 day. Its nights
+are UTC dates: a tracklet counts on the date of its first detection. It never tries smaller sets.
+You can still use it:
 
 ```python
 grade_set(tracklets, iod_rule=IodCountRule())
@@ -171,9 +178,14 @@ for group in result.to_iod:
 `already_in_itf` has the IDs of the tracklets that are in the ITF now. Give it each time that you
 ask. If you forget it, these tracklets can be rejected.
 
+Give only the group that you fitted, and use the same rules as before. If the IOD rule says that
+the set was never worth an IOD, you get an error, because this is probably the wrong set.
+
 ## What this package does not do
 
 It does not fit orbits, and it does not decide if a fit is good. It does not store anything.
+It sees only times, so it cannot find duplicates. Before you use it, remove detections that were
+reported twice.
 For example, it can say "keep these two nights together", but the user of the package decides
 how to store them.
 

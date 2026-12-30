@@ -11,7 +11,7 @@ from association_validation.models import (
     SetResult,
     Tracklets,
 )
-from association_validation.nights import split_into_nights
+from association_validation.nights import count_nights, split_into_nights
 
 __all__ = [
     "Detection",
@@ -26,6 +26,7 @@ __all__ = [
     "Selection",
     "SetResult",
     "Tracklets",
+    "count_nights",
     "grade_set",
     "split_into_apparitions",
     "split_into_nights",

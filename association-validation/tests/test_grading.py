@@ -182,8 +182,41 @@ def test_the_rest_is_judged_alone_after_a_failed_iod():
     iod_rule.check = lambda t: IodResult(set(t) == set(good), "only the first part")
     result = grade_set(good | rest, iod_rule=iod_rule, itf_rule=together)
     assert (ids(result.to_iod), ids(result.kept)) == ("abc", "de")
+    iod_rule.check = lambda t: IodResult(set(t) != set(rest), "not the rest")
     with pytest.raises(ValueError, match="unknown or repeated"):
         grade_set(good | rest, iod_failed=True, iod_rule=iod_rule, itf_rule=together)
+
+
+@pytest.mark.parametrize(
+    ("pairs", "single", "to_iod"),
+    [
+        # Without the single detection there is a gap of more than 237 days.
+        ((0, 1, 365, 366), 180, ""),
+        # The single detection must not count as a third apparition.
+        ((0, 1, 2, 800), 400, "abc"),
+        # A set that passes may have a single detection between its apparitions.
+        ((0, 1, 2, 365, 366), 180, "abcdex"),
+    ],
+)
+def test_a_single_detection_never_helps_a_set_to_pass(pairs, single, to_iod):
+    tracklets = on_days(**{t: (d, 2) for t, d in zip("abcde", pairs, strict=False)})
+    without = grade_set(tracklets)
+    with_single = grade_set(tracklets | on_days(x=(single, 1)))
+    assert "".join(ids(with_single.to_iod)) == to_iod
+    assert ids(without.to_iod) == to_iod.replace("x", "")
+    assert ("x" in with_single.rejected) is ("x" not in to_iod)
+
+
+def test_a_single_detection_between_two_apparitions_is_in_neither():
+    tracklets = TWO_GOOD_YEARS | on_days(x=(180, 1))
+    result = grade_set(tracklets, iod_failed=True)
+    assert (ids(result.to_iod), result.rejected) == ("abc def", {"x": (0,)})
+
+
+def test_a_failed_iod_of_the_wrong_set_is_an_error():
+    """Here the group that was fitted is a, b, c, and not the whole set."""
+    with pytest.raises(ValueError, match="Give only the group that was fitted"):
+        grade_set(nights(2, 2, 2, 1), iod_failed=True)
 
 
 def test_version_zero_never_tries_smaller_sets():
@@ -195,8 +228,12 @@ def test_version_zero_never_tries_smaller_sets():
 
 def test_every_detection_is_in_exactly_one_place():
     for tracklets in (ONE_NIGHT_NEXT_YEAR, TWO_GOOD_YEARS, nights(4, 1, 3, 2, 1)):
-        for iod_failed in (False, True):
-            r = grade_set(tracklets, iod_failed=iod_failed)
+        first = grade_set(tracklets)
+        fitted = [{t: tracklets[t] for t in group} for group in first.to_iod]
+        assert fitted
+        answers = [(tracklets, first)]
+        answers += [(part, grade_set(part, iod_failed=True)) for part in fitted]
+        for tracklets, r in answers:
             places = [
                 (t, i)
                 for group in (*r.to_iod, *r.kept, r.rejected)
@@ -209,9 +246,9 @@ def test_every_detection_is_in_exactly_one_place():
 
 def test_kept_groups_and_rejected_detections():
     """For the ITF, each tracklet is its own group today."""
-    result = grade_set(nights(3, 4, 1), iod_failed=True)
+    result = grade_set(nights(3, 4, 1, 2), iod_failed=True)
     assert result.kept == ({"a": (0, 1, 2)}, {"b": (0, 1, 2, 3)})
-    assert result.rejected == {"c": (0,)}
+    assert result.rejected == {"c": (0,), "d": (0, 1)}
 
 
 def test_the_result_says_which_rule_decided_and_why():
@@ -262,7 +299,7 @@ def test_after_a_failed_iod_no_rule_can_keep_two_nights_together():
 def test_the_iod_rule_can_be_replaced_alone():
     assert grade_set(nights(1), iod_rule=FixedIodRule(True)).grade == IOD
     assert grade_set(nights(3, 2, 2), iod_rule=FixedIodRule(False)).grade == PARTIAL
-    # After a failed IOD, the IOD rule is not asked again.
+    # After a failed IOD, the same set does not get another one.
     assert (
         grade_set(nights(3), iod_failed=True, iod_rule=FixedIodRule(True)).grade == ITF
     )

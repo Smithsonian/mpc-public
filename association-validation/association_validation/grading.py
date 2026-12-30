@@ -39,7 +39,8 @@ def grade_set(
             night (see `split_into_nights`).
         iod_failed: True if an orbit fit of exactly this set was done, and gave no acceptable
             orbit. Do not use it if the fit could not be done, for example because software
-            crashed.
+            crashed. Give only the tracklets of the group that was fitted, and use the same
+            `iod_rule`.
         already_in_itf: The IDs of tracklets that are in the ITF now. If they do not get an
             IOD, they are kept as they are, and the ITF rule does not see them.
         itf_rule: The rule that decides which detections are worth keeping in the ITF.
@@ -51,13 +52,20 @@ def grade_set(
 
     Raises:
         ValueError: If there are no detections, if a tracklet is empty, if `already_in_itf` has
-            an unknown ID, or if a rule gives an impossible answer.
+            an unknown ID, if a rule gives an impossible answer, or if `iod_failed` is True for a
+            set that is not worth an IOD.
         TypeError: If `already_in_itf` is one string.
     """
     _check_input(tracklets, already_in_itf)
 
     reasons: list[str] = []
     if iod_failed:
+        answer = iod_rule.check(tracklets)
+        if not answer.passed:
+            raise ValueError(
+                "iod_failed is True, but the IOD rule says that this set is not worth an IOD. "
+                f"Give only the group that was fitted. {answer.reason}"
+            )
         reasons.append("the IOD of this set failed")
         to_iod = _search_smaller_sets(tracklets, iod_rule, reasons)
     else:
@@ -118,7 +126,8 @@ def _search_smaller_sets(
     smaller_sets = iod_rule.smaller_sets(tracklets)
     _check_smaller_sets(smaller_sets, tracklets)
     found: list[Selection] = []
-    for part in smaller_sets:
+    for trkids in smaller_sets:
+        part = {trkid: tracklets[trkid] for trkid in trkids}
         answer = iod_rule.check(part)
         reasons.append(f"only {', '.join(part)}: {answer.reason}")
         if answer.passed:
@@ -163,7 +172,7 @@ def _check_input(tracklets: Tracklets, already_in_itf: Collection[str]) -> None:
 
 
 def _check_smaller_sets(
-    smaller_sets: Collection[Tracklets], tracklets: Tracklets
+    smaller_sets: Collection[Collection[str]], tracklets: Tracklets
 ) -> None:
     """Check that the smaller sets are smaller, and that no tracklet is in two of them."""
     count = Counter(t for part in smaller_sets for t in part)

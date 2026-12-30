@@ -1,7 +1,8 @@
 """Split detections into nights."""
 
 from collections.abc import Iterable
-from datetime import timedelta
+from datetime import datetime, timedelta
+from itertools import pairwise
 
 from association_validation.models import Detection
 
@@ -23,3 +24,11 @@ def split_into_nights(detections: Iterable[Detection]) -> dict[str, list[Detecti
         else:
             nights.append([detection])
     return {str(n): night for n, night in enumerate(nights, start=1)}
+
+
+def count_nights(times: Iterable[datetime]) -> int:
+    """Count the nights: a gap of more than `MAX_GAP` between two times starts a new night."""
+    in_order = sorted(times)
+    if not in_order:
+        return 0
+    return 1 + sum(later - earlier > MAX_GAP for earlier, later in pairwise(in_order))
