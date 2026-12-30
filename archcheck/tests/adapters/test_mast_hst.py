@@ -36,6 +36,7 @@ EMPTY = (DIR / "tap_empty.xml").read_text()
 WITHOUT_TOP = (DIR / "tap_without_top.xml").read_text()
 BAD = (DIR / "tap_bad_column.xml").read_text()
 WFC3 = (DIR / "tap_idj554_28.692_-0.153.xml").read_text()
+LEVEL3 = (DIR / "tap_id5905_level3.xml").read_text()
 PARALLEL = (DIR / "tap_jfcpaoatq_16.291_1.962.xml").read_text()
 # Asteroid (327962) 2007 EJ151 in jf560redq, from JPL Horizons (observer: Hubble,
 # @-48; astrometric) at EXPSTART + EXPTIME / 2 = 2024-09-14 05:51:01.130 UTC.
@@ -44,6 +45,7 @@ START_MJD = 60567.24181284722  # t_min of jf560redq; EXPSTART is 60567.24181286
 START = "2024-09-14T05:48:12.630"
 MID = "2024-09-14T05:51:01.130"  # start + 337 s / 2
 REPORTED = "2024-09-14T05:51:01.598"  # (EXPSTART + EXPEND) / 2, see the README
+MU69_RA, MU69_DEC = 282.986017, -20.885086  # 2016-10-24T06:24:02.880Z
 NOW = datetime(2026, 12, 22, tzinfo=UTC)
 WINDOW = TimeWindow(start_mjd=START_MJD - 0.03, end_mjd=START_MJD + 0.03)
 POINT = SkyRegion(ra_deg=RA, dec_deg=DEC, radius_deg=0.0)
@@ -142,7 +144,8 @@ def test_query_is_bounded_in_time_and_rows_not_sky():
     assert f"t_min BETWEEN {sent.start_mjd!r} AND {sent.end_mjd!r}" in q
     # No sky condition (AGENTS.md rule 7, the one-spacecraft exception).
     assert "s_ra" not in q and "s_dec" not in q and "INTERSECTS" not in q
-    assert "calib_level = 2" in q and "obs_id NOT LIKE 'hst%'" in q
+    assert "calib_level IN (2, 3)" in q
+    assert "obs_id NOT LIKE 'hst%'" in q and "obs_id NOT LIKE '%0'" in q
     # Every calibration target is in the query's NOT IN list.
     listed = q.split("target_name NOT IN (", 1)[1].split(")", 1)[0]
     assert {name.strip(" '") for name in listed.split(",")} == set(CALIBRATION_TARGETS)
@@ -156,6 +159,7 @@ def test_the_sky_region_does_not_change_the_query():
 
 def test_known_calibration_targets_are_listed_and_any_is_not():
     expected = {"BIAS", "DARK", "DARK-NM", "DEUTERIUM", "EARTH-CALIB", "TUNGSTEN"}
+    expected |= {"DARK-EARTH-CALIB", "NONE"}  # found at calibration level 3
     assert expected <= set(CALIBRATION_TARGETS)
     assert "ANY" not in CALIBRATION_TARGETS
 
@@ -452,3 +456,23 @@ def test_outage_is_unverified():
     c, _ = checker([FakeResponse(503)])
     r = c.check_observation("250", MID, RA, DEC, now=NOW)
     assert (r.decision, r.reason) == (Decision.UNVERIFIED, Reason.SOURCE_DOWN)
+
+
+# ---------------------------------------------------------------- calibration level 3
+
+
+def test_a_single_exposure_at_level_3_confirms_a_published_observation():
+    # (486958) 2014 MU69, published by the MPC. MAST gives this exposure level 3.
+    c, _ = checker([FakeResponse(200, raw_text=LEVEL3)])
+    r = c.check_observation(
+        "250", "2016-10-24T06:24:02.880Z", MU69_RA, MU69_DEC, now=NOW
+    )
+    assert (r.decision, r.reason) == (Decision.PASS, Reason.MID_MATCH)
+    assert r.match.exposure.exposure_id == "id5905buq"
+
+
+def test_an_association_is_never_read_as_an_exposure():
+    bad = LEVEL3.replace("id5905buq", "id5905010")
+    a, _ = mast(FakeResponse(200, raw_text=bad))
+    with pytest.raises(ArchiveAPIError, match="not a single exposure"):
+        a.find_exposures("250", WINDOW, POINT)

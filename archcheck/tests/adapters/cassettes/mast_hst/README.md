@@ -2,7 +2,7 @@
 
 Recorded live from MAST's TAP service
 (`https://mast.stsci.edu/vo-tap/api/v0.1/caom/sync`). The query files
-(`tap_*` except `tap_bad_column.xml`) were recorded on 2026-12-23 with the
+(`tap_*` except `tap_bad_column.xml`) were recorded on 2026-12-29 with the
 adapter's own `build_query`, so each `QUERY` line is what the adapter sends
 now: `SELECT DISTINCT TOP 1000`, the calibration targets left out, and no sky
 condition. Each answer therefore holds every exposure in its time window,
@@ -17,6 +17,10 @@ position used in the tests.
   JPL Horizons (observer: Hubble, `@-48`; astrometric) at EXPSTART + EXPTIME / 2
   = 2024-09-14 05:51:01.130 UTC. Two rows: `jf560redq` and `jf560reeq`, each
   337 s, target `J0728+2607`. No other exposure started in this window.
+- `tap_id5905_level3.xml`: every exposure starting in a window round 2016-10-24
+  06:21 UTC. Five WFC3/UVIS rows (`id5905brq` to `id5905byq`, 367 s each, target
+  `2014MU69`). MAST gives all five calibration level 3, although each is a single
+  exposure. The tests use a published observation of (486958) 2014 MU69.
 - `tap_empty.xml`: a window on 2021-06-24, while Hubble was in safe mode
   (no science from 13 June to 16 July 2021); no rows.
 - `tap_without_top.xml`: the same query as the first file, but without
@@ -111,6 +115,30 @@ In MAST's CAOM table `dbo.allpointing`, the exposures with `intenttype =
 `DEUTERIUM`, `DARK-NM`. `EARTH-CALIB` (Earth flats) was found in
 `ivoa.obscore`. `ANY` is a pure-parallel exposure of the sky, not a
 calibration frame.
+
+## Calibration level 3 (2026-12-29)
+
+Until this date the adapter asked for `calib_level = 2` only. It then matched none
+of 15 published observations that were tried. A sample of one month in every two
+years (three of the twelve months timed out; about 9,400 image rows) showed:
+
+| Level | Name ends in | Image rows | What it is |
+|---|---|---|---|
+| 2 | a letter | 5,395 | a single exposure |
+| 3 | a letter | 2,147 | a single exposure |
+| 3 | `0` | 1,779 | an association (a group, with the summed exposure time) |
+
+No name was found at both levels. In samples of 4 days, the time between start and
+end of every level 3 single exposure agreed with its exposure time to about 1 s.
+
+Published observations of five trans-Neptunian objects with the new query: 22 of
+36 confirmed, all within 0.5 s of the mid-time. None had a START or END match.
+The other 14 are: 4 whose WFC3/UVIS exposure matches in time but whose position is
+outside MAST's single polygon (see the module docstring), and 10 from 2006 to
+2008, when the cameras used were WFPC2 and ACS/HRC in every case that was looked
+at. The adapter does not ask for those cameras.
+
+The numbers below are from before this change, for level 2 only.
 
 ## Queries used for these numbers
 

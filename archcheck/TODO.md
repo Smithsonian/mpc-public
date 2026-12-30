@@ -176,6 +176,9 @@ well, that no real exposure is missed.
 
 Before 250 may be switched on (to confirm):
 
+- [x] The query missed single exposures that MAST gives as calibration level 3,
+      28% of a sample (2026-12-29, cassette README). It now asks for levels 2
+      and 3, and leaves out associations by name.
 - [ ] Compare `t_min` and `t_exptime` with `EXPSTART`, `EXPEND` and
       `EXPTIME` on a sample of exposures across years and both instruments
       (ACS/WFC and WFC3/UVIS), including CR-split and interrupted exposures,

@@ -14,11 +14,18 @@ holds every exposure that can be reported under 250.
 What the live service showed (2026-12-20 and 2026-12-22; see the cassette
 README):
 
-* Each calibrated exposure (``_flt`` or ``_flc`` file, calibration level 2)
-  has its 9-character name as ``obs_id``, for example ``jf560redq``. Rows
-  whose ``obs_id`` starts with ``hst_`` are Hubble Advanced Products. They
-  repeat the same exposures under longer names, so the query leaves them out.
-  Associations (groups of exposures) are calibration level 3 and are left out too.
+* Each single exposure has its 9-character name as ``obs_id``, for example
+  ``jf560redq``. The name ends in a letter. Rows whose ``obs_id`` starts with
+  ``hst_`` are Hubble Advanced Products. They repeat the same exposures under
+  longer names, so the query leaves them out.
+* A single exposure can have calibration level 2 or 3. Level 3 does NOT mean
+  that it is a group: of the single exposures sampled on 2026-12-29 (one month
+  in every two years), 28% had level 3, for example ``id5905bsq``. Associations
+  (groups of exposures, with the summed exposure time) are level 3 too. Their
+  names end in ``0``. So the query asks for both levels and leaves out names
+  that end in ``0``. No exposure was found at both levels. The adapter raises
+  ArchiveAPIError for a name that does not end in a letter, because a group's
+  start time and summed exposure time would give a wrong mid-time.
 * ``t_min`` is the exposure start as an MJD. It agrees with the ``EXPSTART``
   header keyword of the ``_flc`` file to 2 ms or better. ``EXPSTART`` is UTC,
   so the adapter declares START, UTC and MJD format. ``t_exptime`` equals the
@@ -63,7 +70,11 @@ README):
   'calibration'`` have five of these names (``BIAS``, ``DARK``, ``DARK-NM``,
   ``DEUTERIUM``, ``TUNGSTEN``) and no others, and no exposure with one of the
   six names has ``intenttype = 'science'``. ``EARTH-CALIB`` (Earth flats) was
-  found in ``ivoa.obscore`` only. ``ANY`` is not a calibration target: it is
+  found in ``ivoa.obscore`` only. Those counts are for level 2. At level 3
+  (2026-12-29) the calibration names are ``BIAS``, ``DARK``, ``DARK-NM``, ``EARTH-CALIB``,
+  ``TUNGSTEN``, and also ``DARK-EARTH-CALIB`` and ``NONE``. ``NONE`` is used for 28
+  calibration exposures and for 18 science ones. Leaving it out can miss those
+  18, but never confirms a wrong observation. ``ANY`` is not a calibration target: it is
   a pure-parallel exposure of the sky.
 * No row has a NULL or empty ``target_name`` (2026-12-22). ``NOT IN`` leaves
   a NULL one out, which can only miss an exposure, never confirm a wrong
@@ -115,9 +126,11 @@ INSTRUMENTS = ("ACS/WFC", "WFC3/UVIS")
 CALIBRATION_TARGETS = (
     "BIAS",
     "DARK",
+    "DARK-EARTH-CALIB",
     "DARK-NM",
     "DEUTERIUM",
     "EARTH-CALIB",
+    "NONE",
     "TUNGSTEN",
 )
 # Units that MAST declares for the time columns (checked live, 2026-12-20).
@@ -156,9 +169,10 @@ class MastHstAdapter(ArchiveAdapter):
         where = [
             "obs_collection = 'HST'",
             "dataproduct_type = 'image'",
-            "calib_level = 2",
+            "calib_level IN (2, 3)",
             "instrument_name IN (" + ", ".join(f"'{i}'" for i in INSTRUMENTS) + ")",
             "obs_id NOT LIKE 'hst%'",
+            "obs_id NOT LIKE '%0'",  # associations
             "target_name NOT IN ("
             + ", ".join(f"'{t}'" for t in CALIBRATION_TARGETS)
             + ")",
@@ -201,6 +215,10 @@ class MastHstAdapter(ArchiveAdapter):
         obs_id = row["obs_id"]
         if not obs_id:
             raise ArchiveAPIError("MAST row has no obs_id")
+        if not str(obs_id)[-1].isalpha():
+            # A group of exposures. Its start and summed exposure time give a
+            # wrong mid-time. The query leaves these out.
+            raise ArchiveAPIError(f"MAST row {obs_id} is not a single exposure")
         target = str(row["target_name"] or "").strip().upper()
         if not target:
             # Without a name, a calibration frame cannot be told from the sky.
