@@ -1,4 +1,4 @@
-# Format for Astrometric Observations of Comets, Minor Planets and Natural Satellites
+# MPC1992 (80-column) Data Format
 
 This page describes the MPC1992 80-column record format for submitting astrometric observations
 of comets, minor planets and natural satellites for publication in the
@@ -161,7 +161,8 @@ Examples:
       P/Encke                   2P          0002
       P/Biela                   3D          0003
       P/Wild 4                116P          0116
-   ```
+```
+
 See the complete list of [periodic comet numbers](https://minorplanetcenter.net/iau/lists/PeriodicCodes.html).
 
 
@@ -185,7 +186,7 @@ Examples:
    1995 A1   = J95A010
    1994 P1-B = J94P01b   refers to fragment B of 1994 P1
    1994 P1   = J94P010   refers to the whole comet 1994 P1
- ```
+```
 
 Columns 6-12 may contain a minor planet provisional designation. In such situations, column 12 will contain a capital letter.
 
@@ -251,37 +252,37 @@ contains `A`, to indicate that the value has been adjusted. For those
 observations reduced in the J2000.0 system this column is used to indicate
 how the observation was made. The following codes will be used:
 
-    ```
-      P   Photographic
-      e   Encoder
-      C   CCD
-      B   CMOS
-      T   Meridian or transit circle
-      M   Micrometer
-     V/v  "Roving Observer" observation
-     R/r  Radar observation
-     S/s  Satellite observation
-      c   Corrected-without-republication CCD observation [MUST NOT be used on submissions]
-      E   Occultation-derived observations
-      O   Offset observations (used only for observations of natural satellites)
-      H   Hipparcos geocentric observations
-      N   Normal place
-      n   Mini-normal place derived from averaging observations from video frames
+```
+P   Photographic
+e   Encoder
+C   CCD
+B   CMOS
+T   Meridian or transit circle
+M   Micrometer
+V/v  "Roving Observer" observation
+R/r  Radar observation
+S/s  Satellite observation
+c   Corrected-without-republication CCD observation [MUST NOT be used on submissions]
+E   Occultation-derived observations
+O   Offset observations (used only for observations of natural satellites)
+H   Hipparcos geocentric observations
+N   Normal place
+n   Mini-normal place derived from averaging observations from video frames
 
-      D   CCD observation converted from original XML-formatted submission [MUST NOT be used on submissions]
-      Z   Photographic observation converted from original XML-formatted submission [MUST NOT be used on submissions]
-     W/w  "Roving observer" observation converted from original XML-formatted submission [MUST NOT be used on submissions]
-     Q/q  Radar observation converted from original XML-formatted submission [MUST NOT be used on submissions]
-     T/t  Satellite observation converted from original XML-formatted submission [MUST NOT be used on submissions]
-    ```
+D   CCD observation converted from original XML-formatted submission [MUST NOT be used on submissions]
+Z   Photographic observation converted from original XML-formatted submission [MUST NOT be used on submissions]
+W/w  "Roving observer" observation converted from original XML-formatted submission [MUST NOT be used on submissions]
+Q/q  Radar observation converted from original XML-formatted submission [MUST NOT be used on submissions]
+T/t  Satellite observation converted from original XML-formatted submission [MUST NOT be used on submissions]
+```
 
-    In addition, there are `X` and `x` which are used only for already-filed observations.
-    `X` was given originally only to discovery observations that were approximate or
-    semi-accurate and that had accurate measures corresponding to the time
+In addition, there are `X` and `x` which are used only for already-filed observations.
+`X` was given originally only to discovery observations that were approximate or
+semi-accurate and that had accurate measures corresponding to the time
 of discovery; this has been extended to other replaced discovery observations.
-    Observations marked `X`/`x` are to be suppressed in residual blocks.
-    They are retained so that there exists an original record of a discovery.
-    **These codes MUST NOT be used on observation submissions.**
+Observations marked `X`/`x` are to be suppressed in residual blocks.
+They are retained so that there exists an original record of a discovery.
+**These codes MUST NOT be used on observation submissions.**
 
 #### Date of Observation
 Columns 16-32 contain the date and UTC time, usually corresponding to the
