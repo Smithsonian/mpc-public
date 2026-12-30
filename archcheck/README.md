@@ -257,7 +257,7 @@ WIRCam file holds several separate exposures (for example five of 5 s over
 See `TODO.md`, section 2.
 
 250 is Hubble alone. `mast_hst` asks MAST for single calibrated exposures
-(calibration level 2) from ACS/WFC and WFC3/UVIS, the two Hubble cameras
+(calibration level 2 or 3) from ACS/WFC and WFC3/UVIS, the two Hubble cameras
 most used for asteroids. It leaves out associations, Hubble Advanced
 Products and calibration frames. Hubble takes few exposures, so the query
 asks for every exposure in the time window, anywhere on the sky, and the
