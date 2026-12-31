@@ -194,6 +194,8 @@ code that applies them is `archcheck/verdicts.py`.
     tolerance for each listed obscode. Every other obscode uses the defaults
     in `Settings` (1 s and 1 arcsec). The edge margin (rule 7) is the same for
     every obscode. X05 (Rubin LSSTCam) uses 0.1 arcsec and, for now, 0.3 s.
+    T09 (Subaru) uses 3.5 s, because observers use three different middles of an
+    HSC exposure ([docs/subaru/README.md](docs/subaru/README.md)).
 16. **Rubin's reported time** is `DiaSource.midpointMjdTai`, converted from
     TAI to UTC, as Rubin's guidance for submitters requires. The X05 time
     tolerance is **temporarily 0.3 s instead of 0.1 s**, because Rubin's own
@@ -238,6 +240,8 @@ and its cassette README say how the service behaves):
 | T14 (CFHT MegaCam) | CADC TAP, CAOM tables (`cadc_cfht`) | authoritative | mosaic outline polygon | testing |
 | X05 (Rubin LSSTCam) | Rubin PPDB, `ppdb.DiaSource` by `obsSubID` (`rubin_ppdb`; needs a Rubin token) | authoritative detection source | the detection's own position | testing |
 | 250 (Hubble Space Telescope) | MAST ObsCore, through TAP (`mast_hst`) | authoritative | each CCD's polygon | testing |
+| T09 (Subaru HSC) | SMOKA, yearly lists of exposures (`smoka_hsc`) | authoritative, confirms only | exposure (field circle) | testing |
+| T09 (Subaru HSC) | CADC TAP, CAOM tables, 2014 to 2016 (`cadc_subaru`) | fallback 1 | exposure (field circle) | testing |
 
 Every source stays `testing` until there is a reviewed validation record and
 a period in shadow mode (see `TODO.md`). T14 is CFHT alone, so CADC can
@@ -262,6 +266,13 @@ can confirm an observation but cannot reject one, because it does not ask
 for Hubble's other cameras (`covers_all_telescopes = false`). MAST also gives
 only one polygon for each WFC3/UVIS exposure, so a position on the other
 WFC3/UVIS CCD is not covered. See `TODO.md`, sections 2 and 6.
+
+T09 is the whole Subaru Telescope. `smoka_hsc` reads the lists that SMOKA, Subaru's
+public archive, publishes for Hyper Suprime-Cam (HSC). It sends no search. It can
+confirm an observation, but it does not reject a missing exposure, because Subaru
+has other cameras (`covers_all_telescopes = false`). SMOKA's `robots.txt` asks
+robots to stay away. So the source stays `testing` until NAOJ, which runs SMOKA,
+has agreed. The MPC is best placed to ask. See [docs/subaru/README.md](docs/subaru/README.md).
 
 X05 waits until the MPC has a Rubin service token and has told Rubin
 submitters that X05 observations must carry an `obsSubID`. Only
@@ -393,6 +404,6 @@ check the obscodes again before you register an adapter):
 | Gaia DR4 (258) | `sso_observation` table | | a table lookup, not an exposure search |
 
 For some surveys we found no public archive of single exposures: LS4, GOTO,
-WFST, BlackGEM, KMTNet, LINEAR, MOA, Subaru HSC and Tomo-e. They cannot be
+WFST, BlackGEM, KMTNet, LINEAR, MOA and Tomo-e. They cannot be
 checked until their teams publish one, or give the MPC a credential and an
 adapter.

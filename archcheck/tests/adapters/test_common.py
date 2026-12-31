@@ -31,13 +31,19 @@ class Case:
     bad_query: FakeResponse  # what the archive says to a bad query
     schema_changed: FakeResponse  # ``full`` with a needed column renamed
     ids: tuple[str, ...] = ()  # detection sources only: the IDs to look up
+    # An adapter that selects on date and position itself needs a window and a
+    # region that fit ``full`` and ``empty``.
+    window: TimeWindow | None = None
+    region: SkyRegion | None = None
 
 
 NSC = text("datalab_nsc/tap_fixture_227.525_-27.026.xml")
 SSOIS_TSV = text("cadc_ssois/fixed_227.525_-27.026.tsv")
 CFHT = text("cadc_cfht/tap_1605920_150.121_2.206.xml")
+CADC_SUBARU = text("cadc_subaru/tap_HSCA021804_177.775_3.905.xml")
 MAST = text("mast_hst/tap_jf560_112.126_26.105.xml")
 PPDB = text("rubin_ppdb/diasource_synthetic_three.xml")
+SMOKA = text("smoka_hsc/HSC_2015_example.txt")
 
 CASES = [
     Case(
@@ -77,6 +83,17 @@ CASES = [
         FakeResponse(200, raw_text=CFHT.replace('name="time_exposure"', 'name="texp"')),
     ),
     Case(
+        "cadc_subaru",
+        "T09",
+        FakeResponse(200, raw_text=CADC_SUBARU),
+        2,
+        FakeResponse(200, raw_text=text("cadc_subaru/tap_empty.xml")),
+        FakeResponse(400, raw_text=text("cadc_subaru/tap_bad_column.xml")),
+        FakeResponse(
+            200, raw_text=CADC_SUBARU.replace('name="time_exposure"', 'name="texp"')
+        ),
+    ),
+    Case(
         "mast_hst",
         "250",
         FakeResponse(200, raw_text=MAST),
@@ -96,6 +113,18 @@ CASES = [
         # Two IDs, so that the three-row answer can test the row limit.
         ids=("LSST-AP-DS-9099010100001000001", "LSST-AP-DS-9099010100001000002"),
     ),
+    Case(
+        "smoka_hsc",
+        "T09",
+        FakeResponse(200, raw_text=SMOKA),
+        2,
+        # The same list with another date: nothing on the asked date.
+        FakeResponse(200, raw_text=SMOKA.replace("2015-01-25", "2015-01-26")),
+        FakeResponse(404, raw_text="Not Found"),  # a year that has no list
+        FakeResponse(200, raw_text=SMOKA.replace("EXPTIME", "EXPOSED", 1)),
+        window=TimeWindow(start_mjd=57047.5, end_mjd=57047.6),  # 2015-01-25
+        region=SkyRegion(ra_deg=177.77479, dec_deg=3.90456, radius_deg=0.0),
+    ),
 ]
 # Wide enough to hold every row of each ``full`` answer.
 WINDOW = TimeWindow(start_mjd=50000.0, end_mjd=62000.0)  # 1995 to 2028
@@ -105,9 +134,12 @@ REGION = SkyRegion(ra_deg=180.0, dec_deg=0.0, radius_deg=0.0)
 def run(case, response, **attrs):
     t = FakeTransport([response])
     a = ADAPTER_CLASSES[case.adapter](http=make_client(t), credential="test-token")
+    if case.adapter == "smoka_hsc":
+        a.rows_seen = {}  # the example is shorter than the real list
     for k, v in attrs.items():
         setattr(a, k, v)
-    return a.find_exposures(case.obscode, WINDOW, REGION, case.ids), t
+    window, region = case.window or WINDOW, case.region or REGION
+    return a.find_exposures(case.obscode, window, region, case.ids), t
 
 
 @pytest.fixture(params=CASES, ids=[c.adapter for c in CASES])

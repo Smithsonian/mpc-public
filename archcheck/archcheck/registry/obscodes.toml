@@ -35,7 +35,7 @@
 #   docs_url       = "https://..."
 #   contact        = "..."
 
-registry_version = "2026-12-22.1"
+registry_version = "2026-12-30.1"
 
 [[source]]
 obscode            = "W84"
@@ -155,3 +155,34 @@ coverage_start     = "2002-03-01"
 coverage_end       = "open"
 docs_url           = "https://mast.stsci.edu/vo-tap/"
 contact            = "archive@stsci.edu"
+
+# T09 (Subaru Telescope, Hyper Suprime-Cam). SMOKA is Subaru's public archive.
+# docs/subaru/README.md explains the choices below, with the numbers.
+[[source]]
+obscode            = "T09"
+adapter            = "smoka_hsc"
+role               = "authoritative"
+priority           = 0
+# Keep "testing" until NAOJ agrees that the MPC reads the lists by machine.
+# SMOKA's robots.txt asks robots to stay away.
+status             = "testing"
+# T09 is the whole telescope. The adapter asks only for Hyper Suprime-Cam. A few
+# single exposures are not listed. So a missing exposure never rejects.
+covers_all_telescopes = false
+coverage_start     = "2014-03-25"
+# The last month that SMOKA says is public. Move it when more is public (TODO.md).
+coverage_end       = "2025-05-31"
+docs_url           = "https://smoka.nao.ac.jp/help/help_afl.jsp"
+contact            = "https://smoka.nao.ac.jp/about/helpdesk.jsp"
+
+[[source]]
+obscode            = "T09"
+adapter            = "cadc_subaru"
+role               = "fallback"
+priority           = 1
+status             = "testing"
+# A copy of a part of SMOKA's list. It ends on 2016-06-02.
+coverage_start     = "2014-03-25"
+coverage_end       = "2016-06-02"
+docs_url           = "https://www.cadc-ccda.hia-iha.nrc-cnrc.gc.ca/en/doc/tap/"
+contact            = "cadc@nrc-cnrc.gc.ca"
