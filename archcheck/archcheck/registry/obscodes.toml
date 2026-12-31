@@ -14,6 +14,11 @@
 #                   obscode (for example, not a shared site such as 568). If
 #                   false, the source never rejects: an observation that it
 #                   does not confirm is UNVERIFIED / INCONCLUSIVE.
+#                   A wrong time during a covering exposure (its start, its end,
+#                   or another instant that is not its middle) is still rejected.
+#   shared_site     authoritative only; default false. Set it to true if several
+#                   telescopes report under the obscode (for example 568). Then
+#                   a wrong time during an exposure is not rejected either.
 #   coverage_start, coverage_end
 #                   the observation dates the archive can hold ("open" for no
 #                   end). Outside them, an observation is NOT_CHECKABLE, never
@@ -35,7 +40,7 @@
 #   docs_url       = "https://..."
 #   contact        = "..."
 
-registry_version = "2026-12-22.1"
+registry_version = "2026-12-29.3"
 
 [[source]]
 obscode            = "W84"
@@ -149,9 +154,66 @@ priority           = 0
 # four _flc files on 2026-12-20. It stays "testing" until the MPC reviews it.
 status             = "testing"
 # MAST holds every Hubble exposure, but the adapter asks only for ACS/WFC
-# and WFC3/UVIS. So it confirms and never rejects.
+# and WFC3/UVIS. So a missing exposure never rejects.
 covers_all_telescopes = false
 coverage_start     = "2002-03-01"
 coverage_end       = "open"
 docs_url           = "https://mast.stsci.edu/vo-tap/"
 contact            = "archive@stsci.edu"
+
+# ZTF (I41). The dates below follow IRSA's releases. Move them when a new release
+# is out (TODO.md, section 2). docs/ztf/README.md explains them.
+[[source]]
+obscode            = "I41"
+adapter            = "irsa_ztf"
+role               = "authoritative"
+priority           = 0
+status             = "testing"
+# Before 2018-03, I41 is mostly the Palomar Transient Factory, which is not in
+# these tables. For these dates, IRSA lists the exposures of all three access
+# groups, and every published observation that was tested, so it can reject.
+covers_all_telescopes = true
+coverage_start     = "2018-04-01"
+coverage_end       = "2021-08-31"
+docs_url           = "https://irsa.ipac.caltech.edu/docs/program_interface/ztf_api.html"
+contact            = "https://irsa.ipac.caltech.edu/docs/help_desk.html"
+
+[[source]]
+obscode            = "I41"
+adapter            = "irsa_ztf"
+role               = "authoritative"
+priority           = 0
+status             = "testing"
+# Some exposures of these dates are not in IRSA's lists: 9 of 15 published
+# observations from November 2021 have none. The private programs are also
+# released only after about 18 months. So it can only confirm.
+covers_all_telescopes = false
+coverage_start     = "2021-09-01"
+coverage_end       = "2026-10-31"
+docs_url           = "https://irsa.ipac.caltech.edu/docs/program_interface/ztf_api.html"
+contact            = "https://irsa.ipac.caltech.edu/docs/help_desk.html"
+
+[[source]]
+obscode            = "I41"
+adapter            = "fink_ztf"
+role               = "authoritative"
+priority           = 0
+status             = "testing"
+# IRSA has released nothing for these dates yet. Fink holds only detections that
+# have an alert, so it can only confirm.
+covers_all_telescopes = false
+coverage_start     = "2026-11-01"
+coverage_end       = "open"
+docs_url           = "https://api.ztf.fink-portal.org"
+contact            = "contact@fink-broker.org"
+
+[[source]]
+obscode            = "I41"
+adapter            = "fink_ztf"
+role               = "fallback"
+priority           = 1
+status             = "testing"
+coverage_start     = "2019-11-01"
+coverage_end       = "2026-10-31"
+docs_url           = "https://api.ztf.fink-portal.org"
+contact            = "contact@fink-broker.org"

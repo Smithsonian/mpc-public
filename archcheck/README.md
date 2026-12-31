@@ -73,11 +73,11 @@ flowchart TD
     R -- yes --> AUTH[Ask the official archive]
     AUTH -- answered --> DEC{Exposure covering the position<br/>at the reported time?}
     DEC -- yes, at mid-time --> PASS([PASS: MID_MATCH])
-    DEC -- yes, but the time is the<br/>start, the end, or another instant --> ALL1{Archive holds every<br/>telescope at this obscode?}
+    DEC -- yes, but the time is the<br/>start, the end, or another instant --> ALL1{Do several telescopes<br/>share this obscode?}
     DEC -- no --> ALL2{Archive holds every<br/>telescope at this obscode?}
-    ALL1 -- yes --> REJ1([REJECT: START_TIME / END_TIME /<br/>TIME_MISMATCH])
+    ALL1 -- no --> REJ1([REJECT: START_TIME / END_TIME /<br/>TIME_MISMATCH])
     ALL2 -- yes --> REJ2([REJECT: NO_EXPOSURE])
-    ALL1 -- no --> INC([UNVERIFIED: INCONCLUSIVE])
+    ALL1 -- yes --> INC([UNVERIFIED: INCONCLUSIVE])
     ALL2 -- no --> INC
     AUTH -- unreachable, API error<br/>or credential failure --> FB[Ask every fallback, in priority order]
     FB --> FBD{Any fallback shows an exposure<br/>covering the position at mid-time?}
@@ -98,7 +98,7 @@ The dashed box is the MPC's own processing, not this package.
 | REJECT | NO_EXPOSURE | The official archive answered and has no covering exposure at that time |
 | REJECT | NO_DETECTION | A detection source answered, but has no usable detection with the quoted ID at the reported position (not found, withdrawn, or too far away; the hint says which) |
 | UNVERIFIED | SOURCE_DOWN, API_ERROR, CREDENTIAL_FAILED | The official archive could not be asked, and no fallback confirmed |
-| UNVERIFIED | INCONCLUSIVE | The official archive does not hold every telescope at the site, and did not confirm (rule 2) |
+| UNVERIFIED | INCONCLUSIVE | The official archive can only confirm, and did not. It has no covering exposure at the reported time, or several telescopes share the obscode (rule 2) |
 | NOT_CHECKABLE | NO_ADAPTER | archcheck has no adapter for this obscode's archive yet. See [Contributing](#contributing). |
 | NOT_CHECKABLE | OUT_OF_COVERAGE | The observation date is outside the dates the archive covers |
 | NOT_CHECKABLE | NOT_VALIDATED | The adapter is built but not yet validated (status `testing`) |
@@ -126,6 +126,15 @@ code that applies them is `archcheck/verdicts.py`.
    telescope that reports under the obscode (`covers_all_telescopes`). At a
    shared site, such as 568 (Maunakea), it does not. Then a result that would
    be REJECT is UNVERIFIED / INCONCLUSIVE, with the same hint.
+   One exception: **a wrong time during a known exposure is always rejected.** The
+   archive has an exposure that covers the position. The reported time is its
+   start, its end, or another instant while it was open, but not its middle. Then
+   the result is REJECT / START_TIME, END_TIME or TIME_MISMATCH, also when the
+   archive can otherwise only confirm. The telescope was busy with this exposure,
+   so it cannot have taken another one of that position with its middle at that
+   time. The result says which exposure it is, and asks for the middle. This does
+   not apply at a shared site (`shared_site`), because another telescope could
+   have been observing the same field. A fallback never rejects.
 3. **Outages never reject.** UNVERIFIED is used when the official archive
    cannot be asked, or the adapter fails in any way. This includes a
    bad row in an answer, and two rows for the same exposure and CCD that
@@ -194,6 +203,8 @@ code that applies them is `archcheck/verdicts.py`.
     tolerance for each listed obscode. Every other obscode uses the defaults
     in `Settings` (1 s and 1 arcsec). The edge margin (rule 7) is the same for
     every obscode. X05 (Rubin LSSTCam) uses 0.1 arcsec and, for now, 0.3 s.
+    I41 (ZTF) uses 2 s, because IRSA gives three different start times
+    ([docs/ztf/README.md](docs/ztf/README.md)).
 16. **Rubin's reported time** is `DiaSource.midpointMjdTai`, converted from
     TAI to UTC, as Rubin's guidance for submitters requires. The X05 time
     tolerance is **temporarily 0.3 s instead of 0.1 s**, because Rubin's own
@@ -236,6 +247,9 @@ and its cassette README say how the service behaves):
 | W84 (DECam) | Data Lab NSC DR2 image table (not its detection catalogue), through TAP (`datalab_nsc`) | fallback 1 | each CCD's four corners | testing |
 | W84 (DECam) | CADC SSOIS (`cadc_ssois`) | fallback 2 | none: SSOIS tests containment itself | testing |
 | T14 (CFHT MegaCam) | CADC TAP, CAOM tables (`cadc_cfht`) | authoritative | mosaic outline polygon | testing |
+| I41 (ZTF), 2018-04 to 2021-08 | IRSA (`irsa_ztf`) | authoritative | CCD quadrant corners | testing |
+| I41 (ZTF), 2021-09 to 2026-10 | IRSA (`irsa_ztf`) | authoritative, confirms only | CCD quadrant corners | testing |
+| I41 (ZTF), from 2026-11 | Fink alerts (`fink_ztf`) | authoritative, confirms only; fallback 1 before | none: detections within 2 arcsec | testing |
 | X05 (Rubin LSSTCam) | Rubin PPDB, `ppdb.DiaSource` by `obsSubID` (`rubin_ppdb`; needs a Rubin token) | authoritative detection source | the detection's own position | testing |
 | 250 (Hubble Space Telescope) | MAST ObsCore, through TAP (`mast_hst`) | authoritative | each CCD's polygon | testing |
 
@@ -246,6 +260,12 @@ T14. The older code 568 covers all of Maunakea; the MPC refuses CFHT
 observations reported under it before archcheck is called (rule 12), so 568
 has no source here and is NOT_CHECKABLE / NO_ADAPTER. T14 has no fallback,
 because SSOIS's MegaCam times are not reliable enough.
+
+ZTF: IRSA does not list some exposures from September 2021 on, so it can reject
+for a missing exposure only before that. Many older published ZTF times are the
+start of the exposure. A new submission with that error gets REJECT / START_TIME
+for every date (rule 2). See
+[docs/ztf/README.md](docs/ztf/README.md).
 
 Known limit: `cadc_cfht` asks CADC only for MegaCam (CADC's instrument name
 `MegaPrime`). A real T14 observation from another CFHT camera, such as WIRCam
@@ -258,8 +278,10 @@ See `TODO.md`, section 2.
 (calibration level 2) from ACS/WFC and WFC3/UVIS, the two Hubble cameras
 most used for asteroids. It leaves out associations and Hubble Advanced
 Products. Coverage starts on 2002-03-01, when ACS was installed. The adapter
-can confirm an observation but cannot reject one, because it does not ask
-for Hubble's other cameras (`covers_all_telescopes = false`). MAST also gives
+can confirm an observation, or reject a wrong time during an exposure that it
+has (rule 2). It cannot reject a
+missing exposure, because it does not ask for Hubble's other cameras
+(`covers_all_telescopes = false`). MAST also gives
 only one polygon for each WFC3/UVIS exposure, so a position on the other
 WFC3/UVIS CCD is not covered. See `TODO.md`, sections 2 and 6.
 
@@ -384,7 +406,6 @@ check the obscodes again before you register an adapter):
 | Catalina Sky Survey (703, G96, I52, V06, V00) | PDS SBN CSS bundle | SBN CATCH | archived nightly |
 | ATLAS (T05, T08, W68, M22) | PDS SBN ATLAS bundle | SBN CATCH; ADAM | |
 | Pan-STARRS1 (F51) | MAST PS1 DR2 | SBN CATCH; CADC SSOIS | 2009 to 2015 only; warp times are TAI |
-| ZTF (I41) | IRSA | ADAM | check whether `obsjd` is the exposure start |
 | Roman (obscode to confirm) | MAST | none yet | commissioning data public since Dec 8 2026 |
 | SkyMapper (Q55) | SkyMapper DR4 | MAST DR4 mirror; ADAM | |
 | ESO: VST/OmegaCAM, VISTA (309) | ESO TAP | | |

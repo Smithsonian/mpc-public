@@ -126,6 +126,45 @@ DECam (W84), added by #122 (review, 2026-12-13):
 - [ ] Decide the two section 5 items that change how often W84 rejects:
       recent data (ingest lag), and exposures in their proprietary period.
 
+Start and end times (rule 2, 2026-12-29):
+
+- [x] Run published Hubble (250) observations through the new rule (2026-12-29).
+      None was rejected. But see the next item.
+- [ ] `mast_hst` misses most published Hubble observations. It asks for
+      `calib_level = 2` only. Of 26 published observations of trans-Neptunian
+      objects (2007 to 2016), it matched none. For many exposures, MAST's
+      `ivoa.obscore` gives level 3 for the single exposure itself (for example
+      `id5905bsq`, WFC3/UVIS, 2016). A trial with `calib_level IN (2, 3)`, without
+      names that end in "0" (associations), confirmed 23 of 48, all within 0.5 s of
+      the mid-time. It rejected none. The other 25 are not explained one by one;
+      one that was looked at is from WFPC2, which the adapter does not cover.
+      Before using this, check that level 3 rows never repeat an exposure or give
+      a combined time.
+- [ ] When this is combined with #148 and #151: an exposure whose time is not
+      reliable (`time_error_s`) must not reject a wrong time (rule 2).
+- [ ] Before 250 is switched on: interrupted Hubble exposures. For these,
+      `EXPEND - EXPSTART` is longer than `EXPTIME`, so START + EXPTIME / 2 is not
+      the middle, and rule 2 could reject a correct time. MAST's `t_max` may show
+      which exposures these are (section 2, Hubble).
+- [ ] Before T09 is switched on (#156): check its estimated shutter time with
+      published observations up to 2025. Rule 2 will reject times that are more
+      than 0.5 s from the middle.
+- [ ] Rule 2 also rejects the middle of a stack, or the end of a trail, if it is
+      not labelled and falls inside a known exposure. A label is still planned
+      (README.md, "stacked and trailed data").
+
+ZTF (I41), `irsa_ztf` and `fink_ztf` (the study is in `docs/ztf/README.md`):
+
+- [ ] The MPC must review the 2 s time tolerance and the dates in the registry.
+- [x] archcheck may send unpublished positions to the Fink broker (decided by
+      Matt, 2026-12-29).
+- [ ] Ask IRSA or ZTF which exposures since September 2021 are not on the lists.
+- [ ] Move the IRSA and Fink dates in the registry at each IRSA release (about
+      every 2 months), or let the registry express "older than N days".
+- [ ] Published I41 observations before 2020-12-22 seem to be 15 s early. Tell the
+      people at the MPC who can correct them.
+- [ ] Test on submissions from outside users, and on faint objects.
+
 CFHT (T14), `cadc_cfht` (no fallback):
 
 - [ ] Known limit (decided 2026-12-16): only MegaCam (`MegaPrime`) is asked
@@ -430,7 +469,7 @@ NOIRLab Astro Data Archive and Data Lab:
         detections on masked pixels, and a fast object is trailed. The
         criterion must check the mask and the trail length.
 - [ ] The next authoritative adapter: SBN CATCH (CSS, ATLAS, PS1 DR2). Then
-      IRSA for ZTF, and MAST for PS1 and Roman.
+      MAST for PS1 and Roman.
 - [ ] A persistent cache keyed on exposure ID.
 - [ ] Contribution kit: CONTRIBUTING.md, registry and fixture JSON schemas, a
       pull request template, REVIEWING.md, conformance checks in CI.
@@ -438,6 +477,16 @@ NOIRLab Astro Data Archive and Data Lab:
 
 ## Done
 
+- 2026-12-31: general rule, made wider (decided by Matt): any reported time during a
+  covering exposure that is not its middle is REJECT for every official source,
+  also one that can otherwise only confirm. Before, this was so only for the start
+  and the end. The exceptions are the same.
+- 2026-12-29: general rule (decided by Matt): a reported time that is the start or
+  end of a covering exposure is REJECT / START_TIME or END_TIME for every official
+  source, also one that can otherwise only confirm. Exceptions: a `shared_site`
+  entry, and fallbacks.
+- 2026-12-29: ZTF (I41): `irsa_ztf` and `fink_ztf`, both `testing`, and a time
+  tolerance of 2 s for I41.
 - 2026-12-14: reviews of #118. CADC's CFHT times were checked against raw
   headers, which are public with the full `.fits.fz` file name. SSOIS is no
   longer a fallback for 568, because its MegaCam mid-times can be 2 s early.

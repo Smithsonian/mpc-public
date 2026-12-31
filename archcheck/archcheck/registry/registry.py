@@ -44,6 +44,10 @@ class SourceEntry(BaseModel):
     # reports under this obscode, so that "no exposure" means the observation
     # is wrong. If False, the source can only confirm (README rule 2).
     covers_all_telescopes: bool = False
+    # Authoritative only. True if several telescopes report under this obscode
+    # (for example 568). Then a wrong time for one telescope's exposure could be
+    # the middle of another's, so it is not rejected (README rule 2).
+    shared_site: bool = False
     sub_id_pattern: str | None = Field(
         default=None,
         description=(
@@ -65,6 +69,16 @@ class SourceEntry(BaseModel):
             raise ValueError(
                 f"{self.obscode}/{self.adapter}: covers_all_telescopes is only"
                 " for the authoritative source"
+            )
+        if self.shared_site and self.role != "authoritative":
+            raise ValueError(
+                f"{self.obscode}/{self.adapter}: shared_site is only"
+                " for the authoritative source"
+            )
+        if self.shared_site and self.covers_all_telescopes:
+            raise ValueError(
+                f"{self.obscode}/{self.adapter}: a shared_site entry cannot also"
+                " say covers_all_telescopes"
             )
         if self.coverage_end != "open" and self.coverage_end < self.coverage_start:
             raise ValueError(

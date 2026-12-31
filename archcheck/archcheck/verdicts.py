@@ -35,7 +35,14 @@ this module.
 * An authoritative source whose registry entry does not say
   ``covers_all_telescopes`` can only confirm. Instead of REJECT, its result
   is UNVERIFIED / INCONCLUSIVE, with the same match and hint. At a shared
-  site, another telescope may have taken the observation.
+  site, another telescope may have taken the observation. There is one
+  exception. If a covering exposure was open at the reported time, or the
+  reported time is its start or end, but the time is not its middle, the result
+  is still REJECT / START_TIME, END_TIME or TIME_MISMATCH. The archive has the
+  exposure, so gaps in its list do not matter. The telescope was busy with this
+  exposure, so no other exposure of that position can have its middle at that
+  time. This exception does not apply if the entry says ``shared_site``, because
+  then another telescope could have such an exposure.
 * If the authoritative archive could not be asked, a MID match from a fallback
   gives PASS. Anything else is UNVERIFIED (SOURCE_DOWN, API_ERROR or
   CREDENTIAL_FAILED). If a fallback finds nothing, this never counts against
@@ -98,6 +105,9 @@ _REASON = {
     TimeMatch.IN_WINDOW: (Decision.REJECT, Reason.TIME_MISMATCH),
     TimeMatch.OUTSIDE: (Decision.REJECT, Reason.NO_EXPOSURE),
 }
+# The time is wrong for an exposure that the archive has (README.md, rule 2).
+_WRONG_TIME = frozenset({TimeMatch.START, TimeMatch.END, TimeMatch.IN_WINDOW})
+_EDGE_NAME = {Reason.START_TIME: "start", Reason.END_TIME: "end"}
 _FAILURE = {
     "unavailable": Reason.SOURCE_DOWN,
     "api_error": Reason.API_ERROR,
@@ -266,7 +276,24 @@ def decide_group(
                     "the archive has an exposure at the reported time, but it"
                     " does not cover the reported position"
                 )
-            if decision is Decision.REJECT and not auth.entry.covers_all_telescopes:
+            wrong_time = m is not None and m.time_match in _WRONG_TIME
+            if m and reason in _EDGE_NAME:
+                hint = (
+                    f"the reported time is the {_EDGE_NAME[reason]} of exposure"
+                    f" {m.exposure.exposure_id}. Report the middle of the exposure"
+                    " instead"
+                )
+            elif m and wrong_time:
+                mismatch = (
+                    f"the reported time is {m.offset_from_mid_s:+.2f} s from the"
+                    f" middle of exposure {m.exposure.exposure_id}. Report the"
+                    " middle of the exposure instead"
+                )
+                hint = f"{hint}. {mismatch}" if hint else mismatch
+            can_reject = auth.entry.covers_all_telescopes or (
+                wrong_time and not auth.entry.shared_site
+            )
+            if decision is Decision.REJECT and not can_reject:
                 decision, reason = Decision.UNVERIFIED, Reason.INCONCLUSIVE
                 limited = (
                     f"{auth.entry.adapter} may not hold every telescope that"
