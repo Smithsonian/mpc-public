@@ -141,7 +141,17 @@ Start and end times (rule 2, 2026-12-29):
       Before using this, check that level 3 rows never repeat an exposure or give
       a combined time.
 - [ ] When this is combined with #148 and #151: an exposure whose time is not
-      reliable (`time_error_s`) must not reject a start or end time.
+      reliable (`time_error_s`) must not reject a wrong time (rule 2).
+- [ ] Before 250 is switched on: interrupted Hubble exposures. For these,
+      `EXPEND - EXPSTART` is longer than `EXPTIME`, so START + EXPTIME / 2 is not
+      the middle, and rule 2 could reject a correct time. MAST's `t_max` may show
+      which exposures these are (section 2, Hubble).
+- [ ] Before T09 is switched on (#156): check its estimated shutter time with
+      published observations up to 2025. Rule 2 will reject times that are more
+      than 0.5 s from the middle.
+- [ ] Rule 2 also rejects the middle of a stack, or the end of a trail, if it is
+      not labelled and falls inside a known exposure. A label is still planned
+      (README.md, "stacked and trailed data").
 
 ZTF (I41), `irsa_ztf` and `fink_ztf` (the study is in `docs/ztf/README.md`):
 
@@ -467,6 +477,10 @@ NOIRLab Astro Data Archive and Data Lab:
 
 ## Done
 
+- 2026-12-31: general rule, made wider (decided by Matt): any reported time during a
+  covering exposure that is not its middle is REJECT for every official source,
+  also one that can otherwise only confirm. Before, this was so only for the start
+  and the end. The exceptions are the same.
 - 2026-12-29: general rule (decided by Matt): a reported time that is the start or
   end of a covering exposure is REJECT / START_TIME or END_TIME for every official
   source, also one that can otherwise only confirm. Exceptions: a `shared_site`

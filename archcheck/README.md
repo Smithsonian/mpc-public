@@ -73,11 +73,11 @@ flowchart TD
     R -- yes --> AUTH[Ask the official archive]
     AUTH -- answered --> DEC{Exposure covering the position<br/>at the reported time?}
     DEC -- yes, at mid-time --> PASS([PASS: MID_MATCH])
-    DEC -- yes, but the time is the<br/>start, the end, or another instant --> ALL1{Archive holds every<br/>telescope at this obscode?}
+    DEC -- yes, but the time is the<br/>start, the end, or another instant --> ALL1{Do several telescopes<br/>share this obscode?}
     DEC -- no --> ALL2{Archive holds every<br/>telescope at this obscode?}
-    ALL1 -- yes --> REJ1([REJECT: START_TIME / END_TIME /<br/>TIME_MISMATCH])
+    ALL1 -- no --> REJ1([REJECT: START_TIME / END_TIME /<br/>TIME_MISMATCH])
     ALL2 -- yes --> REJ2([REJECT: NO_EXPOSURE])
-    ALL1 -- no --> INC([UNVERIFIED: INCONCLUSIVE])
+    ALL1 -- yes --> INC([UNVERIFIED: INCONCLUSIVE])
     ALL2 -- no --> INC
     AUTH -- unreachable, API error<br/>or credential failure --> FB[Ask every fallback, in priority order]
     FB --> FBD{Any fallback shows an exposure<br/>covering the position at mid-time?}
@@ -98,7 +98,7 @@ The dashed box is the MPC's own processing, not this package.
 | REJECT | NO_EXPOSURE | The official archive answered and has no covering exposure at that time |
 | REJECT | NO_DETECTION | A detection source answered, but has no usable detection with the quoted ID at the reported position (not found, withdrawn, or too far away; the hint says which) |
 | UNVERIFIED | SOURCE_DOWN, API_ERROR, CREDENTIAL_FAILED | The official archive could not be asked, and no fallback confirmed |
-| UNVERIFIED | INCONCLUSIVE | The official archive does not hold every telescope at the site, and did not confirm (rule 2) |
+| UNVERIFIED | INCONCLUSIVE | The official archive can only confirm, and did not. It has no covering exposure at the reported time, or several telescopes share the obscode (rule 2) |
 | NOT_CHECKABLE | NO_ADAPTER | archcheck has no adapter for this obscode's archive yet. See [Contributing](#contributing). |
 | NOT_CHECKABLE | OUT_OF_COVERAGE | The observation date is outside the dates the archive covers |
 | NOT_CHECKABLE | NOT_VALIDATED | The adapter is built but not yet validated (status `testing`) |
@@ -126,13 +126,15 @@ code that applies them is `archcheck/verdicts.py`.
    telescope that reports under the obscode (`covers_all_telescopes`). At a
    shared site, such as 568 (Maunakea), it does not. Then a result that would
    be REJECT is UNVERIFIED / INCONCLUSIVE, with the same hint.
-   One exception: **a start or end time is always rejected.** If the reported time
-   is the start or end of an exposure that covers the position, the result is
-   REJECT / START_TIME or END_TIME, also when the archive can otherwise only
-   confirm. This is a common mistake of submitters. The result says which
-   exposure it is, and asks for the middle. It does not apply at a shared site
-   (`shared_site`), because another telescope could have been observing the
-   same field. A fallback never rejects.
+   One exception: **a wrong time during a known exposure is always rejected.** The
+   archive has an exposure that covers the position. The reported time is its
+   start, its end, or another instant while it was open, but not its middle. Then
+   the result is REJECT / START_TIME, END_TIME or TIME_MISMATCH, also when the
+   archive can otherwise only confirm. The telescope was busy with this exposure,
+   so it cannot have taken another one of that position with its middle at that
+   time. The result says which exposure it is, and asks for the middle. This does
+   not apply at a shared site (`shared_site`), because another telescope could
+   have been observing the same field. A fallback never rejects.
 3. **Outages never reject.** UNVERIFIED is used when the official archive
    cannot be asked, or the adapter fails in any way. This includes a
    bad row in an answer, and two rows for the same exposure and CCD that
@@ -276,7 +278,8 @@ See `TODO.md`, section 2.
 (calibration level 2) from ACS/WFC and WFC3/UVIS, the two Hubble cameras
 most used for asteroids. It leaves out associations and Hubble Advanced
 Products. Coverage starts on 2002-03-01, when ACS was installed. The adapter
-can confirm an observation, or reject a start or end time. It cannot reject a
+can confirm an observation, or reject a wrong time during an exposure that it
+has (rule 2). It cannot reject a
 missing exposure, because it does not ask for Hubble's other cameras
 (`covers_all_telescopes = false`). MAST also gives
 only one polygon for each WFC3/UVIS exposure, so a position on the other

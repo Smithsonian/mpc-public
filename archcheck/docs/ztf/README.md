@@ -64,7 +64,7 @@ not answer, the result is UNVERIFIED, because Fink is then only a fallback.
 - For 2018-09 to 2021-08, all 169 published observations have an exposure.
 
 So `irsa_ztf` can reject from 2018-04-01 to 2021-08-31. After that it can only
-confirm, or reject a start time.
+confirm, or reject a wrong time during an exposure that it has.
 
 ## Fink
 

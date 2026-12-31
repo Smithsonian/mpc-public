@@ -14,11 +14,11 @@
 #                   obscode (for example, not a shared site such as 568). If
 #                   false, the source never rejects: an observation that it
 #                   does not confirm is UNVERIFIED / INCONCLUSIVE.
-#                   The start or end time of a covering exposure is still
-#                   rejected.
+#                   A wrong time during a covering exposure (its start, its end,
+#                   or another instant that is not its middle) is still rejected.
 #   shared_site     authoritative only; default false. Set it to true if several
 #                   telescopes report under the obscode (for example 568). Then
-#                   a start or end time is not rejected either.
+#                   a wrong time during an exposure is not rejected either.
 #   coverage_start, coverage_end
 #                   the observation dates the archive can hold ("open" for no
 #                   end). Outside them, an observation is NOT_CHECKABLE, never

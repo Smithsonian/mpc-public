@@ -28,6 +28,9 @@ NOW = datetime(2026, 12, 9, tzinfo=UTC)
 MID = "2017-08-16T09:58:42.000"
 START = "2017-08-16T09:57:57.000"
 END = "2017-08-16T09:59:27.000"
+IN_EXPOSURE = "2017-08-16T09:58:47.000"  # 5 s after the middle
+BEFORE = "2017-08-16T09:57:50.000"  # 7 s before the start
+AFTER = "2017-08-16T09:59:34.000"  # 7 s after the end
 CENTER = (351.0, -1.5)
 INSIDE = (351.3, -1.4)
 OUTSIDE = (348.0, -1.4)
@@ -226,9 +229,10 @@ SHARED_SITE = Registry(
     [
         (MID, Decision.PASS, Reason.MID_MATCH),
         (START, Decision.UNVERIFIED, Reason.INCONCLUSIVE),
+        (IN_EXPOSURE, Decision.UNVERIFIED, Reason.INCONCLUSIVE),
         ("2017-08-16T12:00:00.000", Decision.UNVERIFIED, Reason.INCONCLUSIVE),
     ],
-    ids=["match", "start time", "no exposure"],
+    ids=["match", "start time", "during the exposure", "no exposure"],
 )
 def test_an_archive_that_may_not_hold_every_telescope_only_confirms(
     time, decision, reason
@@ -250,11 +254,17 @@ def test_an_archive_that_may_not_hold_every_telescope_only_confirms(
         (START, 351.3, Decision.REJECT, Reason.START_TIME, "start of exposure"),
         (END, 351.3, Decision.REJECT, Reason.END_TIME, "end of exposure"),
         (MID, 351.3, Decision.PASS, Reason.MID_MATCH, ""),
+        # Open at this time, but this is not the middle.
+        (IN_EXPOSURE, 351.3, Decision.REJECT, Reason.TIME_MISMATCH, "of exposure"),
+        # Before the start and after the end: another exposure may be missing.
+        (BEFORE, 351.3, Decision.UNVERIFIED, Reason.INCONCLUSIVE, "only confirm"),
+        (AFTER, 351.3, Decision.UNVERIFIED, Reason.INCONCLUSIVE, "only confirm"),
         # The exposure does not cover this position, so it proves nothing.
+        (IN_EXPOSURE, 21.3, Decision.UNVERIFIED, Reason.INCONCLUSIVE, "only confirm"),
         (START, 21.3, Decision.UNVERIFIED, Reason.INCONCLUSIVE, "only confirm"),
     ],
 )
-def test_start_and_end_times_are_rejected_even_by_an_incomplete_archive(
+def test_a_wrong_time_in_an_exposure_is_rejected_even_by_an_incomplete_archive(
     time, ra, decision, reason, word
 ):
     one_telescope = Registry(
