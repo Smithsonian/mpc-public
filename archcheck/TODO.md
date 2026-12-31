@@ -193,6 +193,24 @@ Hubble (250), `mast_hst` (2026-12-22):
       would get NO_EXPOSURE. Find out from MAST whether this is intended, or
       add the second CCD from another source.
 
+Subaru HSC (T09), `smoka_hsc` and `cadc_subaru` (docs/subaru/README.md):
+
+- [ ] **Ask NAOJ before the first live use** (section 3). Do not run
+      the SMOKA test in `test_live_subaru.py` before that.
+- [ ] Review the time tolerance of 3.5 s. It is MPC policy.
+- [ ] Decide whether the tolerance should depend on the exposure time. With 3.5 s,
+      the start and the end of an exposure of 7 s or less also PASS, and a start in
+      TAI passes for exposures of about 67 to 81 s. None of the T09 observations
+      that we collected is from an exposure shorter than 10 s.
+- [ ] Move `coverage_end` when SMOKA publishes more months, and renew
+      `ROWS_SEEN` in `smoka_hsc.py` at the same time. The date is on
+      its help page ("As of ..., Subaru data which is observed by the date
+      of ...").
+- [ ] Measure the field circle on exposures newer than 2019 and in the g, z and
+      Y bands. No published observation with the right time lies just outside the
+      circle, but this is weak evidence (docs/subaru/README.md).
+- [ ] Shadow mode.
+
 ## 3. Questions for outside groups
 
 Rubin (draft reply to Mario Jurić, kept outside the repository; not yet sent):
@@ -227,9 +245,18 @@ Rubin (draft reply to Mario Jurić, kept outside the repository; not yet sent):
 - [ ] The example `obsSubID` in Rubin's guidance (`LSST-AP-DS-170046089977660741`)
       is not in `ppdb.DiaSource`. Is it made up, or is a row missing?
 
+NAOJ (SMOKA, for Subaru HSC): the questions in `docs/subaru/README.md`. The
+first one decides whether the source can be used at all.
+
+- [ ] May the MPC read the yearly lists by machine?
+- [ ] May some real lines replace the made-up ones in
+      `tests/adapters/cassettes/smoka_hsc/`?
+
 CADC:
 
 - How SSOIS makes its MegaCam mid-times: see the CFHT item in section 2.
+- [ ] Tell CADC that SSOIS's HSC times are wrong by up to 59 s
+      (`docs/subaru/README.md`).
 - [ ] The missing `userephem` search format. It would let SSOIS queries carry
       a time window.
 - [ ] Agree a usage pattern for SSOIS before heavy use (answers of up to

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VOTABLE xmlns="http://www.ivoa.net/xml/VOTable/v1.3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.4">
+  <RESOURCE type="results">
+    <INFO name="QUERY_STATUS" value="OK" />
+    <INFO name="QUERY_TIMESTAMP" value="2026-12-30T22:08:33.655" />
+    <INFO name="QUERY" value="SELECT o.observationID, p.productID, p.time_bounds_lower, p.time_exposure, p.position_bounds, o.target_name FROM caom2.Observation o JOIN caom2.Plane p ON p.obsID = o.obsID WHERE o.collection = 'SUBARU' AND o.instrument_name = 'HSC' AND o.type IN ('OBJECT', 'STANDARD_STAR') AND (o.target_name IS NULL OR o.target_name &lt;&gt; 'TEST') AND p.time_bounds_lower BETWEEN 57047.56618032407 AND 57047.58145810185 AND INTERSECTS(CIRCLE('ICRS', 177.77479, 3.90456, 0.027777777777777797), p.position_bounds) = 1" />
+    <TABLE>
+      <FIELD name="observationID" datatype="char" arraysize="128*" utype="caom2:Observation.observationID">
+        <DESCRIPTION>collection-specific unique observation identifier</DESCRIPTION>
+      </FIELD>
+      <FIELD name="productID" datatype="char" arraysize="64*" utype="caom2:Plane.productID">
+        <DESCRIPTION>name of this product</DESCRIPTION>
+      </FIELD>
+      <FIELD name="time_bounds_lower" datatype="double" unit="d" utype="caom2:Plane.time.bounds.lower">
+        <DESCRIPTION>lower bound on time axis (Modified Julian Day)</DESCRIPTION>
+      </FIELD>
+      <FIELD name="time_exposure" datatype="double" unit="s" utype="caom2:Plane.time.exposure">
+        <DESCRIPTION>median exposure time per pixel</DESCRIPTION>
+      </FIELD>
+      <FIELD name="position_bounds" datatype="char" arraysize="*" unit="deg" utype="caom2:Plane.position.bounds" xtype="shape">
+        <DESCRIPTION>positional coverage of the data</DESCRIPTION>
+      </FIELD>
+      <FIELD name="target_name" datatype="char" arraysize="32*" utype="caom2:Observation.target.name">
+        <DESCRIPTION>name of intended target</DESCRIPTION>
+      </FIELD>
+      <DATA>
+        <TABLEDATA>
+<TR><TD>HSCA02180200</TD><TD>HSCA021802XX</TD><TD>57047.57267717593</TD><TD>3.0</TD><TD>polygon 176.4479009792714 2.618042368326841 176.44623596699338 4.382343302133743 178.21571139828004 4.38234323660084 178.21404628121124 2.618042329226184</TD><TD>K2C01T011</TD></TR>
+<TR><TD>HSCA02180400</TD><TD>HSCA021804XX</TD><TD>57047.57312434028</TD><TD>60.0</TD><TD>polygon 176.4479051459381 2.618042368326841 176.4462401336601 4.382343302133743 178.21571556494675 4.38234323660084 178.21405044787795 2.618042329226184</TD><TD>K2C01T011</TD></TR></TABLEDATA>
+      </DATA>
+    </TABLE>
+    <INFO name="placeholder" value="ignore" />
+  </RESOURCE>
+</VOTABLE>

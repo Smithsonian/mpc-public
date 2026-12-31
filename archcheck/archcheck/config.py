@@ -86,6 +86,17 @@ STATION_TOLERANCES: Mapping[str, Tolerances] = MappingProxyType(
         # for example when Rubin publishes the corrected time for every
         # detection. See README.md, rule 16, and TODO.md.
         "X05": Tolerances(time_s=0.3, detection_deg=0.1 / 3600.0),
+        # Subaru (T09), measured on Hyper Suprime-Cam. The archive gives the start
+        # and the exposure time, but not the end of the exposure. Observers use
+        # three different middles: UT-STR + EXPTIME / 2, the middle of
+        # UT-STR and UT-END (about 0.9 s later), and UT-END - EXPTIME / 2 (about
+        # 1.8 s later, and up to 2.3 s for long exposures). Times with 5 decimals
+        # of a day add 0.4 s. Of 1,295,864 published positions in HSC exposures,
+        # 53.6 % agree within 1 s, 99.90 % within 2 s, and 99.95 % within 3.5 s.
+        # The cost: for exposures of 7 s or less, the start and the end also pass, and
+        # so does a start in TAI for exposures of about 67 to 81 s (since 2017).
+        # See docs/subaru/README.md. (2026-12-30; the MPC has not reviewed it yet.)
+        "T09": Tolerances(time_s=3.5, detection_deg=1.0 / 3600.0),
     }
 )
 

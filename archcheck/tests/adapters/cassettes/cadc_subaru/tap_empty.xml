@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<VOTABLE xmlns="http://www.ivoa.net/xml/VOTable/v1.3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.4">
+  <RESOURCE type="results">
+    <INFO name="QUERY_STATUS" value="OK" />
+    <INFO name="QUERY_TIMESTAMP" value="2026-12-30T22:08:34.639" />
+    <INFO name="QUERY" value="SELECT o.observationID, p.productID, p.time_bounds_lower, p.time_exposure, p.position_bounds, o.target_name FROM caom2.Observation o JOIN caom2.Plane p ON p.obsID = o.obsID WHERE o.collection = 'SUBARU' AND o.instrument_name = 'HSC' AND o.type IN ('OBJECT', 'STANDARD_STAR') AND (o.target_name IS NULL OR o.target_name &lt;&gt; 'TEST') AND p.time_bounds_lower BETWEEN 57047.06618032407 AND 57047.08145810185 AND INTERSECTS(CIRCLE('ICRS', 177.77479, 3.90456, 0.027777777777777797), p.position_bounds) = 1" />
+    <TABLE>
+      <FIELD name="observationID" datatype="char" arraysize="128*" utype="caom2:Observation.observationID">
+        <DESCRIPTION>collection-specific unique observation identifier</DESCRIPTION>
+      </FIELD>
+      <FIELD name="productID" datatype="char" arraysize="64*" utype="caom2:Plane.productID">
+        <DESCRIPTION>name of this product</DESCRIPTION>
+      </FIELD>
+      <FIELD name="time_bounds_lower" datatype="double" unit="d" utype="caom2:Plane.time.bounds.lower">
+        <DESCRIPTION>lower bound on time axis (Modified Julian Day)</DESCRIPTION>
+      </FIELD>
+      <FIELD name="time_exposure" datatype="double" unit="s" utype="caom2:Plane.time.exposure">
+        <DESCRIPTION>median exposure time per pixel</DESCRIPTION>
+      </FIELD>
+      <FIELD name="position_bounds" datatype="char" arraysize="*" unit="deg" utype="caom2:Plane.position.bounds" xtype="shape">
+        <DESCRIPTION>positional coverage of the data</DESCRIPTION>
+      </FIELD>
+      <FIELD name="target_name" datatype="char" arraysize="32*" utype="caom2:Observation.target.name">
+        <DESCRIPTION>name of intended target</DESCRIPTION>
+      </FIELD>
+      <DATA>
+        <TABLEDATA></TABLEDATA>
+      </DATA>
+    </TABLE>
+    <INFO name="placeholder" value="ignore" />
+  </RESOURCE>
+</VOTABLE>
